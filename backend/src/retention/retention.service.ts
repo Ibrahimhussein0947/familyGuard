@@ -4,6 +4,7 @@ import { PrismaService } from '../common/prisma.service';
 const DAY = 24 * 3600_000;
 export const RETENTION = {
   usageDays: 90, commandDays: 180, notificationDays: 90, auditDays: 730, tokenAndPairingDays: 30, deletionGraceDays: 14,
+  locationDays: 14, // far more sensitive than usage minutes, so kept for a much shorter time
 };
 
 /** Enforces the documented data-retention policy. `run(now)` takes the clock so tests can fast-forward. */
@@ -18,6 +19,7 @@ export class RetentionService {
     const out: Record<string, number> = {};
 
     out.usage = (await this.prisma.applicationUsage.deleteMany({ where: { usageDate: { lt: ago(r.usageDays) } } })).count;
+    out.locations = (await this.prisma.deviceLocation.deleteMany({ where: { capturedAt: { lt: ago(r.locationDays) } } })).count;
     // only finished commands are removed; their logs cascade
     out.commands = (await this.prisma.remoteCommand.deleteMany({ where: { createdAt: { lt: ago(r.commandDays) }, status: { in: ['EXECUTED', 'FAILED', 'EXPIRED'] } } })).count;
     out.notifications = (await this.prisma.notification.deleteMany({ where: { createdAt: { lt: ago(r.notificationDays) } } })).count;

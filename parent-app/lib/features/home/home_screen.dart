@@ -68,6 +68,13 @@ class _Dashboard extends ConsumerWidget {
       ),
       const SizedBox(height: 12),
       SectionCard(
+        onTap: () => context.push('/location'),
+        title: 'Location',
+        trailing: const Icon(Icons.chevron_right),
+        child: Text('See where ${child.name}\'s phone was last. Off by default.', style: TextStyle(color: context.fg.muted)),
+      ),
+      const SizedBox(height: 12),
+      SectionCard(
         title: 'Devices',
         trailing: TextButton(onPressed: () => context.push('/devices'), child: const Text('Manage')),
         child: Column(children: [

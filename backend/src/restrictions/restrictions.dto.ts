@@ -41,6 +41,10 @@ export class SetWebsitesDto {
   @IsArray() @ArrayMaxSize(500) @ValidateNested({ each: true }) @Type(() => WebsiteRuleDto) rules: WebsiteRuleDto[];
 }
 
+export class SetLocationSharingDto {
+  @IsBoolean() enabled: boolean;
+}
+
 export class AppActionDto {
   @Matches(PKG) packageName: string;
   @IsOptional() @IsString() @MaxLength(200) reason?: string;

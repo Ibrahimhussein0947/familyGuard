@@ -122,6 +122,16 @@ final appsProvider = FutureProvider.autoDispose.family<List<AppEntry>, String>((
 
 typedef Range = ({String childId, String from, String to});
 
+/// GET /children/:id/location/latest: {sharingEnabled, devices: [{deviceId, deviceName, locationPermission, latitude, longitude, accuracyM, capturedAt}]}.
+/// Fields are null, not fabricated, when there is no fix yet.
+final latestLocationProvider = FutureProvider.autoDispose.family<Map<String, dynamic>, String>((ref, childId) async =>
+    await _get(ref, '/children/$childId/location/latest') as Map<String, dynamic>);
+
+final locationHistoryProvider = FutureProvider.autoDispose.family<List<Map<String, dynamic>>, Range>((ref, r) async {
+  final list = await _get(ref, '/children/${r.childId}/location/history', {'from': r.from, 'to': r.to}) as List;
+  return list.cast<Map<String, dynamic>>();
+});
+
 final usageProvider = FutureProvider.autoDispose.family<Map<String, dynamic>, Range>((ref, r) async =>
     await _get(ref, '/children/${r.childId}/usage', {'from': r.from, 'to': r.to}) as Map<String, dynamic>);
 

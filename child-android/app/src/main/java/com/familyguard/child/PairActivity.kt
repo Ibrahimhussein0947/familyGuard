@@ -93,11 +93,12 @@ class PairActivity : Activity() {
             "• Which apps are installed on this phone\n• How long and how often you use each app, per day\n" +
             "• Whether this phone is online, and whether FamilyGuard still has the permissions it needs"
         private const val CONSENT_NOT_COLLECTED =
-            "Messages, calls, passwords, what you type, photos, what is on your screen, websites you visit, or your location."
+            "Messages, calls, passwords, what you type, photos, what is on your screen, or websites you visit."
         private const val CONSENT_CAN_DO =
             "• See the same usage numbers you can see in this app\n• Block specific apps (you will see a screen saying the app is blocked)\n" +
             "• Set daily time limits, bedtime, school and study time, and hours when games, social and video apps are allowed (you will see a screen when a rule applies)\n" +
-            "• Block websites by domain. This uses a local VPN that only looks at website name lookups (DNS) on this phone; you will be asked to approve it, and Android shows a key icon while it is on."
+            "• Block websites by domain. This uses a local VPN that only looks at website name lookups (DNS) on this phone; you will be asked to approve it, and Android shows a key icon while it is on.\n" +
+            "• See this phone's approximate last-known location — but only if your parent turns location sharing on later (it is off by default), and only after you are asked and separately agree to the location permission on this phone."
         private const val CONSENT_YOU =
             "• See everything your parent sees, on the main screen\n• Ask for more time\n" +
             "• Ask your parent to allow removing FamilyGuard. It cannot be removed without your parent's OK, and your parent is told if its protection is switched off.\n" +

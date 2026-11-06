@@ -1,0 +1,70 @@
+import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/common';
+import { AccessService } from '../common/access.service';
+import { PrismaService } from '../common/prisma.service';
+import { IngestLocationDto } from './location.dto';
+
+const MAX_RANGE_MS = 7 * 24 * 3600_000;
+const MAX_HISTORY_ROWS = 2000;
+const FUTURE_SLACK_MS = 5 * 60_000; // allow a little device/server clock drift
+
+/**
+ * Location is the most sensitive data this app collects, so it is handled differently from everything else:
+ * off by default, a guardian must turn it on (ChildProfile.locationSharingEnabled, part of the signed policy),
+ * and the server refuses fixes while it is off even if a device sends them (defence in depth, not just UI).
+ */
+@Injectable()
+export class LocationService {
+  constructor(private readonly prisma: PrismaService, private readonly access: AccessService) {}
+
+  async ingest(device: { id: string; childId: string }, dto: IngestLocationDto) {
+    const child = await this.prisma.childProfile.findUniqueOrThrow({ where: { id: device.childId } });
+    if (!child.locationSharingEnabled) {
+      throw new ForbiddenException('Location sharing is turned off for this child; ask your parent to turn it on.');
+    }
+    const now = Date.now();
+    const rows = dto.fixes
+      .map((f) => ({ ...f, t: Date.parse(f.capturedAt) }))
+      .filter((f) => !Number.isNaN(f.t) && f.t <= now + FUTURE_SLACK_MS)
+      .map((f) => ({
+        deviceId: device.id, childId: device.childId, latitude: f.latitude, longitude: f.longitude,
+        accuracyM: f.accuracyM ?? null, capturedAt: new Date(f.t),
+      }));
+    if (rows.length) await this.prisma.deviceLocation.createMany({ data: rows });
+    return { accepted: rows.length };
+  }
+
+  /**
+   * Every currently-active device of this child, each with its most recent fix if it has one, and whether the child
+   * has granted the permission. One device can be "waiting for permission" and another "last known 2 min ago" at
+   * the same time, so every device is listed, never only the ones that already have a fix.
+   */
+  async latest(userId: string, childId: string) {
+    const child = await this.access.child(userId, childId);
+    const devices = await this.prisma.device.findMany({ where: { childId, status: 'ACTIVE' }, select: { id: true, name: true, locationPermission: true } });
+    const rows = await Promise.all(devices.map(async (d) => {
+      const f = await this.prisma.deviceLocation.findFirst({ where: { deviceId: d.id }, orderBy: { capturedAt: 'desc' } });
+      return {
+        deviceId: d.id, deviceName: d.name, locationPermission: d.locationPermission,
+        latitude: f?.latitude ?? null, longitude: f?.longitude ?? null, accuracyM: f?.accuracyM ?? null, capturedAt: f?.capturedAt.toISOString() ?? null,
+      };
+    }));
+    return { sharingEnabled: child.locationSharingEnabled, devices: rows };
+  }
+
+  async history(userId: string, childId: string, from: string, to: string, deviceId?: string) {
+    await this.access.child(userId, childId);
+    const f = new Date(from); const t = new Date(to);
+    if (Number.isNaN(f.getTime()) || Number.isNaN(t.getTime())) throw new BadRequestException('from and to must be valid timestamps');
+    if (f > t) throw new BadRequestException('from must not be after to');
+    if (t.getTime() - f.getTime() > MAX_RANGE_MS) throw new BadRequestException('Range is limited to 7 days');
+    if (deviceId) {
+      const owns = await this.prisma.device.findFirst({ where: { id: deviceId, childId } });
+      if (!owns) throw new BadRequestException('Unknown device for this child');
+    }
+    const rows = await this.prisma.deviceLocation.findMany({
+      where: { childId, capturedAt: { gte: f, lte: t }, ...(deviceId ? { deviceId } : {}) },
+      orderBy: { capturedAt: 'asc' }, take: MAX_HISTORY_ROWS,
+    });
+    return rows.map((r) => ({ deviceId: r.deviceId, latitude: r.latitude, longitude: r.longitude, accuracyM: r.accuracyM, capturedAt: r.capturedAt.toISOString() }));
+  }
+}

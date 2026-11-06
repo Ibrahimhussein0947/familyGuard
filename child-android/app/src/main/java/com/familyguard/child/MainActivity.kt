@@ -71,6 +71,7 @@ class MainActivity : Activity() {
             else "Enforcement: basic (blocked apps are covered by a screen; this can be bypassed)") + "\n" +
             Push.statusLine(this) + "\n" +
             RemovalProtection.describe(RemovalProtection.level(this)) + "\n" +
+            locationStatusLine() + "\n" +
             "Last sync: " + (if (last == 0L) "never" else android.text.format.DateUtils.getRelativeTimeSpanString(last).toString()) +
             (Store.lastError(this)?.let { "\nLast problem: $it" } ?: "") + "\n" +
             "Blocked on this phone: " + (Store.blocked(this).takeIf { it.isNotEmpty() }?.joinToString() ?: "none")
@@ -85,6 +86,16 @@ class MainActivity : Activity() {
         if (!owner) permRow("Removal protection (FamilyGuard cannot be removed without your parent's OK)", RemovalProtection.isAdminActive(this)) {
             startActivityForResult(RemovalProtection.adminRequestIntent(this), 78)
         }
+        if (Store.policy(this)?.optBoolean("locationSharingEnabled", false) == true) {
+            permRow("Location (your parent turned sharing on; lets your parent see this phone's last known location)", LocationReporter.hasFineLocation(this)) {
+                requestPermissions(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION), 79)
+            }
+            if (LocationReporter.hasFineLocation(this) && android.os.Build.VERSION.SDK_INT >= 29) {
+                permRow("Location, all the time (so it still works when FamilyGuard is not open)", LocationReporter.hasBackgroundLocation(this)) {
+                    requestPermissions(arrayOf(android.Manifest.permission.ACCESS_BACKGROUND_LOCATION), 80)
+                }
+            }
+        }
         if (!DnsFilterService.rulesFromPolicy(Store.policy(this)).isEmpty) {
             val vpnIntent = DnsFilterService.permissionIntent(this)
             permRow("VPN permission (needed to block websites; only DNS lookups are filtered)", vpnIntent == null) {
@@ -98,6 +109,15 @@ class MainActivity : Activity() {
             Device.usageForDay(this, 0).take(10).joinToString("\n") { "${it.pkg}  ${Ui.fmtMs(it.foregroundMs)}  (${it.launches} opens)" }
                 .ifEmpty { "No usage recorded yet today." }
         log.text = Store.logText(this)
+    }
+
+    private fun locationStatusLine(): String {
+        val enabled = Store.policy(this)?.optBoolean("locationSharingEnabled", false) == true
+        return when {
+            !enabled -> "Location sharing: off"
+            LocationReporter.isReady(this) -> "Location sharing: on (your parent can see this phone's last known location)"
+            else -> "Location sharing: on, but needs the location permission below"
+        }
     }
 
     private fun permRow(label: String, ok: Boolean, fix: () -> Unit) {

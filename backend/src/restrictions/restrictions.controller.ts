@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Headers, HttpCode, Param, ParseUUIDPipe, Post, Put, UseGuards } from '@nestjs/common';
 import { AuthDevice, AuthUser, CurrentDevice, CurrentUser, DeviceAuthGuard, UserAuthGuard } from '../common/guards';
-import { AppActionDto, SetLimitsDto, SetSchedulesDto, SetWebsitesDto } from './restrictions.dto';
+import { AppActionDto, SetLimitsDto, SetLocationSharingDto, SetSchedulesDto, SetWebsitesDto } from './restrictions.dto';
 import { RestrictionsService } from './restrictions.service';
 
 @Controller()
@@ -26,6 +26,9 @@ export class RestrictionsController {
 
   @Put('children/:childId/websites') @UseGuards(UserAuthGuard)
   websites(@CurrentUser() u: AuthUser, @Param('childId', ParseUUIDPipe) c: string, @Body() dto: SetWebsitesDto) { return this.svc.setWebsites(u.id, c, dto); }
+
+  @Put('children/:childId/location-sharing') @UseGuards(UserAuthGuard)
+  locationSharing(@CurrentUser() u: AuthUser, @Param('childId', ParseUUIDPipe) c: string, @Body() dto: SetLocationSharingDto) { return this.svc.setLocationSharing(u.id, c, dto); }
 
   @Post('children/:childId/apps/block') @HttpCode(200) @UseGuards(UserAuthGuard)
   block(@CurrentUser() u: AuthUser, @Param('childId', ParseUUIDPipe) c: string, @Body() dto: AppActionDto, @Headers('idempotency-key') key?: string) {

@@ -44,6 +44,7 @@ object Sync {
             .put("osVersion", Build.VERSION.RELEASE)
             .put("permissionsOk", Enforcement.permissionsOk(c))
             .put("removalProtection", RemovalProtection.level(c))
+            .put("locationPermission", LocationReporter.isReady(c))
         Store.pushToken(c)?.let { hb.put("fcmToken", it) } // lets the server wake this phone instead of waiting for the next poll
         val r = JSONObject(Api.call(c, "POST", "/device/heartbeat", hb))
         val after = System.currentTimeMillis()
@@ -104,6 +105,13 @@ object Sync {
                 if (policy == null) Result(false, Enforcement.tier(c), "BAD_PAYLOAD")
                 else { Store.setPolicy(c, policy); DnsFilterService.apply(c, policy) } // verified only if the DNS filter is really up
             }
+            "UPDATE_LOCATION_SHARING" -> {
+                // Nothing to enforce here beyond storing the flag: the next sync pass starts or stops reporting
+                // fixes on its own, and only once the child has separately granted the location permission.
+                val policy = cmd.optJSONObject("payload")?.optJSONObject("policy")
+                if (policy == null) Result(false, Enforcement.tier(c), "BAD_PAYLOAD")
+                else { Store.setPolicy(c, policy); Result(true, Enforcement.tier(c), if (policy.optBoolean("locationSharingEnabled", false)) "LOCATION_SHARING_ON" else "LOCATION_SHARING_OFF") }
+            }
             else -> Result(false, Enforcement.tier(c), "UNSUPPORTED_COMMAND")
         }
         val res = JSONObject().put("verified", r.verified).put("tier", r.tier).put("code", r.code)
@@ -133,6 +141,7 @@ object Sync {
         // Keep the DNS filter in line with the signed policy (e.g. after a reboot or a restart of the app).
         val wf = DnsFilterService.apply(c, policy) // idempotent: updates rules, starts or stops the tunnel as needed
         if (wf.code != lastWebsiteCode) { lastWebsiteCode = wf.code; if (!wf.verified) Store.log(c, "policy: website filter -> ${wf.code}") } // log changes only, not every pass
+        reportLocation(c, policy)
         val want = HashSet<String>()
         policy.optJSONArray("blockedApps")?.let { for (i in 0 until it.length()) want.add(it.getJSONObject(i).getString("packageName")) }
         for (pkg in want - Store.blocked(c)) {
@@ -142,6 +151,24 @@ object Sync {
         for (pkg in Store.blocked(c) - want) {
             val r = Enforcement.unblock(c, pkg)
             Store.log(c, "policy: unblock $pkg -> ${r.code}")
+        }
+    }
+
+    /**
+     * One fix per sync pass, only while the family has turned sharing on (the signed policy flag) and the child has
+     * granted the permission. A 403 means a guardian switched sharing off in the narrow window since the policy was
+     * read; that is not an error, just a race that resolves itself on the next pass.
+     */
+    private fun reportLocation(c: Context, policy: JSONObject) {
+        if (!policy.optBoolean("locationSharingEnabled", false)) return
+        val fix = LocationReporter.fetchOne(c) ?: return
+        val entry = JSONObject().put("latitude", fix.latitude).put("longitude", fix.longitude)
+            .put("capturedAt", java.time.Instant.ofEpochMilli(fix.time).toString())
+        fix.accuracyM?.let { entry.put("accuracyM", it.toDouble()) }
+        try {
+            Api.call(c, "POST", "/device/location", JSONObject().put("fixes", JSONArray().put(entry)))
+        } catch (e: ApiException) {
+            if (e.status != 403) throw e
         }
     }
 

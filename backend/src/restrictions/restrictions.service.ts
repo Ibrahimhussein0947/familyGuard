@@ -6,7 +6,7 @@ import { CryptoService } from '../common/crypto.service';
 import { PrismaService } from '../common/prisma.service';
 import { isoDate, localDate } from '../common/time';
 import { CommandsService } from '../commands/commands.service';
-import { AppActionDto, SetLimitsDto, SetSchedulesDto, SetWebsitesDto } from './restrictions.dto';
+import { AppActionDto, SetLimitsDto, SetLocationSharingDto, SetSchedulesDto, SetWebsitesDto } from './restrictions.dto';
 
 @Injectable()
 export class RestrictionsService {
@@ -39,6 +39,7 @@ export class RestrictionsService {
       })),
       blockedApps: restrictions.map((r) => ({ packageName: r.packageName, reason: r.reason })),
       websiteRules: websites.map((w) => ({ mode: w.mode, domain: w.domain })),
+      locationSharingEnabled: child.locationSharingEnabled,
       extraMinutesToday: grants._sum.minutes ?? 0,
       latestTimeRequest: latestRequest
         ? { id: latestRequest.id, status: latestRequest.status, requestedMinutes: latestRequest.requestedMinutes, grantedMinutes: latestRequest.grantedMinutes }
@@ -84,6 +85,13 @@ export class RestrictionsService {
       this.prisma.schedule.createMany({ data: dto.schedules.map((s) => ({ ...s, childId, enabled: s.enabled ?? true })) }),
     ]);
     return this.afterPolicyChange(userId, child, 'SCHEDULES_UPDATED', 'UPDATE_BEDTIME');
+  }
+
+  /** On by nothing but a guardian's own action; off again if they change their mind. Either way the device is told. */
+  async setLocationSharing(userId: string, childId: string, dto: SetLocationSharingDto) {
+    const child = await this.access.child(userId, childId);
+    await this.prisma.childProfile.update({ where: { id: childId }, data: { locationSharingEnabled: dto.enabled } });
+    return this.afterPolicyChange(userId, child, dto.enabled ? 'LOCATION_SHARING_ENABLED' : 'LOCATION_SHARING_DISABLED', 'UPDATE_LOCATION_SHARING');
   }
 
   async setWebsites(userId: string, childId: string, dto: SetWebsitesDto) {

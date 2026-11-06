@@ -36,6 +36,8 @@ export class HeartbeatDto {
   @IsOptional() @IsBoolean() permissionsOk?: boolean;
   /** How well this phone resists the app being removed. A drop is reported to the guardians straight away. */
   @IsOptional() @IsEnum(RemovalProtection) removalProtection?: RemovalProtection;
+  /** Whether the child has granted the location permission. Meaningless (and ignored by the parent app) while sharing is off. */
+  @IsOptional() @IsBoolean() locationPermission?: boolean;
 }
 
 export class RemovalRequestDto {

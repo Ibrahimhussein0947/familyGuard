@@ -85,6 +85,7 @@ enum CommandType {
   UPDATE_WEBSITE_RULE
   REQUEST_USAGE_SYNC
   UNPAIR_DEVICE
+  UPDATE_LOCATION_SHARING
 }
 
 enum CommandStatus {
@@ -257,6 +258,7 @@ model ChildProfile {
   displayName String   @map("display_name") @db.VarChar(60)
   birthYear   Int      @map("birth_year") @db.SmallInt // year only: data minimisation
   avatar      String?  @db.VarChar(40)
+  locationSharingEnabled Boolean @default(false) @map("location_sharing_enabled") // off by default; a guardian must turn it on
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
@@ -309,6 +311,7 @@ model Device {
   fcmToken        String?         @map("fcm_token") @db.VarChar(255)
   enforcementTier EnforcementTier @default(BASIC) @map("enforcement_tier")
   removalProtection RemovalProtection @default(NONE) @map("removal_protection")
+  locationPermission Boolean @default(false) @map("location_permission") // reported on heartbeat: has the child granted it
   status          DeviceStatus    @default(ACTIVE)
   lastSeenAt      DateTime?       @map("last_seen_at") @db.Timestamptz(6)
   lastSyncAt      DateTime?       @map("last_sync_at") @db.Timestamptz(6)
@@ -323,10 +326,28 @@ model Device {
   usage       ApplicationUsage[]
   commands    RemoteCommand[]
   timeRequests AdditionalTimeRequest[]
+  locations    DeviceLocation[]
 
   @@index([childId])
   @@index([lastSeenAt])
   @@map("devices")
+}
+
+model DeviceLocation {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  deviceId   String   @map("device_id") @db.Uuid
+  childId    String   @map("child_id") @db.Uuid // denormalized: lets the parent query by child without a join
+  latitude   Float
+  longitude  Float
+  accuracyM  Float?   @map("accuracy_m") // metres; null if the device did not report one
+  capturedAt DateTime @map("captured_at") @db.Timestamptz(6) // the device's clock at the moment of the fix
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  device Device @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@index([deviceId, capturedAt(sort: Desc)])
+  @@index([childId, capturedAt(sort: Desc)])
+  @@map("device_locations")
 }
 
 model DeviceCredential {

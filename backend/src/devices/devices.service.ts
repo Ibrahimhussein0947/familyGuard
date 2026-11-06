@@ -105,7 +105,10 @@ export class DevicesService {
     const before = dto.removalProtection ? await this.prisma.device.findUnique({ where: { id: deviceId }, select: { removalProtection: true } }) : null;
     await this.prisma.device.update({
       where: { id: deviceId },
-      data: { lastSeenAt: new Date(), fcmToken: dto.fcmToken, enforcementTier: dto.enforcementTier, appVersion: dto.appVersion, osVersion: dto.osVersion, removalProtection: dto.removalProtection },
+      data: {
+        lastSeenAt: new Date(), fcmToken: dto.fcmToken, enforcementTier: dto.enforcementTier, appVersion: dto.appVersion, osVersion: dto.osVersion,
+        removalProtection: dto.removalProtection, ...(dto.locationPermission !== undefined ? { locationPermission: dto.locationPermission } : {}),
+      },
     });
     // The phone reports protection on every heartbeat; losing it is the moment the app becomes removable, so tell the family now.
     if (before && dto.removalProtection && RANK[dto.removalProtection] < RANK[before.removalProtection]) {
@@ -142,7 +145,7 @@ export class DevicesService {
     await this.access.child(userId, childId);
     return this.prisma.device.findMany({
       where: { childId }, orderBy: { createdAt: 'asc' },
-      select: { id: true, name: true, model: true, osVersion: true, appVersion: true, enforcementTier: true, removalProtection: true, status: true, lastSeenAt: true, lastSyncAt: true, createdAt: true },
+      select: { id: true, name: true, model: true, osVersion: true, appVersion: true, enforcementTier: true, removalProtection: true, locationPermission: true, status: true, lastSeenAt: true, lastSyncAt: true, createdAt: true },
     });
   }
 

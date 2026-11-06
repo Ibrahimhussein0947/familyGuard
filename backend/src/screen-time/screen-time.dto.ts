@@ -1,0 +1,36 @@
+import { Type } from 'class-transformer';
+import {
+  ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsInt, IsOptional, IsString, Length, Matches, Max, MaxLength, Min, ValidateNested,
+} from 'class-validator';
+
+const PKG = /^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+$/;
+
+export class UsageEntryDto {
+  @Matches(/^\d{4}-\d{2}-\d{2}$/) date: string; // device-local date
+  @Matches(PKG) packageName: string;
+  @IsInt() @Min(0) @Max(86_400_000) foregroundMs: number;
+  @IsInt() @Min(0) @Max(100_000) launchCount: number;
+}
+export class UsageBatchDto {
+  @IsArray() @ArrayMinSize(1) @ArrayMaxSize(500) @ValidateNested({ each: true }) @Type(() => UsageEntryDto) entries: UsageEntryDto[];
+}
+
+export class AppEntryDto {
+  @Matches(PKG) packageName: string;
+  @IsString() @Length(1, 120) label: string;
+  @IsOptional() @IsString() @MaxLength(40) categoryKey?: string;
+  @IsOptional() @IsBoolean() isSystem?: boolean;
+}
+export class AppsBatchDto {
+  @IsArray() @ArrayMinSize(1) @ArrayMaxSize(1000) @ValidateNested({ each: true }) @Type(() => AppEntryDto) apps: AppEntryDto[];
+}
+
+export class TimeRequestDto {
+  @IsInt() @Min(1) @Max(240) requestedMinutes: number;
+  @IsOptional() @IsString() @MaxLength(300) reason?: string;
+}
+
+export class TimeDecisionDto {
+  @IsBoolean() approve: boolean;
+  @IsOptional() @IsInt() @Min(1) @Max(240) grantedMinutes?: number;
+}

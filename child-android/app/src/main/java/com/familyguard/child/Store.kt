@@ -1,0 +1,76 @@
+package com.familyguard.child
+
+import android.content.Context
+import org.json.JSONObject
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+/** Non-secret local state: pairing identity, last policy snapshot, enforced block list, finished commands, log. */
+object Store {
+    private fun p(c: Context) = c.getSharedPreferences("fg_state", Context.MODE_PRIVATE)
+
+    fun isPaired(c: Context) = p(c).getString("deviceId", null) != null && SecretStore.get(c, "refresh") != null
+    fun deviceId(c: Context): String? = p(c).getString("deviceId", null)
+    fun childName(c: Context): String = p(c).getString("childName", "") ?: ""
+    fun serverKey(c: Context): String? = p(c).getString("serverKey", null)
+
+    fun savePairing(c: Context, deviceId: String, childId: String, childName: String, serverKey: String, access: String, refresh: String) {
+        p(c).edit().putString("deviceId", deviceId).putString("childId", childId).putString("childName", childName)
+            .putString("serverKey", serverKey).commit()
+        SecretStore.put(c, "access", access)
+        SecretStore.put(c, "refresh", refresh)
+    }
+
+    /** Remove every trace of pairing. Callers must lift enforcement first (see Sync.handleUnpaired). */
+    fun clearPairing(c: Context) {
+        p(c).edit().clear().commit()
+        SecretStore.clear(c)
+    }
+
+    // Packages this device currently enforces a block on (offline enforcement for Tier A).
+    fun blocked(c: Context): Set<String> = p(c).getStringSet("blocked", emptySet()) ?: emptySet()
+    fun setBlocked(c: Context, s: Set<String>) { p(c).edit().putStringSet("blocked", s.toSet()).commit() }
+
+    fun policy(c: Context): JSONObject? = p(c).getString("policy", null)?.let { runCatching { JSONObject(it) }.getOrNull() }
+    fun setPolicy(c: Context, policy: JSONObject) { p(c).edit().putString("policy", policy.toString()).commit() }
+
+    fun pushToken(c: Context): String? = p(c).getString("pushToken", null)
+    fun setPushToken(c: Context, t: String) { p(c).edit().putString("pushToken", t).commit() }
+
+    fun policyRaw(c: Context): String? = p(c).getString("policy", null)
+
+    /** Server time minus device time, measured at the last heartbeat. Lets schedules ignore a changed device clock. */
+    fun clockSkewMs(c: Context): Long = p(c).getLong("skew", 0L)
+    fun setClockSkewMs(c: Context, v: Long) { p(c).edit().putLong("skew", v).commit() }
+
+    // Per-day hash of the last usage upload that the server accepted: only changed days are re-sent, so an
+    // offline stretch is caught up automatically and a quiet phone causes no traffic.
+    fun dayHash(c: Context, date: String): Int? = if (p(c).contains("dh_$date")) p(c).getInt("dh_$date", 0) else null
+    fun setDayHash(c: Context, date: String, h: Int) { p(c).edit().putInt("dh_$date", h).commit() }
+    fun lastBackfill(c: Context): Long = p(c).getLong("backfill", 0L)
+    fun setLastBackfill(c: Context, t: Long) { p(c).edit().putLong("backfill", t).commit() }
+
+    // Result of every finished command, kept so a lost acknowledgement can be re-sent instead of re-executing.
+    fun finished(c: Context, id: String): JSONObject? = p(c).getString("done_$id", null)?.let { runCatching { JSONObject(it) }.getOrNull() }
+    fun setFinished(c: Context, id: String, status: String, result: JSONObject) {
+        p(c).edit().putString("done_$id", JSONObject().put("status", status).put("result", result).toString()).commit()
+    }
+
+    fun lastSync(c: Context): Long = p(c).getLong("lastSync", 0L)
+    fun setLastSync(c: Context, t: Long, error: String?) { p(c).edit().putLong("lastSync", t).putString("lastError", error).commit() }
+    fun lastError(c: Context): String? = p(c).getString("lastError", null)
+
+    fun appsHash(c: Context): Int = p(c).getInt("appsHash", 0)
+    fun setAppsHash(c: Context, h: Int) { p(c).edit().putInt("appsHash", h).commit() }
+
+    fun log(c: Context, line: String) {
+        val ts = SimpleDateFormat("HH:mm:ss", Locale.US).format(Date())
+        synchronized(this) {
+            val old = p(c).getString("log", "") ?: ""
+            val lines = (listOf("$ts $line") + old.lines().filter { it.isNotBlank() }).take(40)
+            p(c).edit().putString("log", lines.joinToString("\n")).commit()
+        }
+    }
+    fun logText(c: Context): String = p(c).getString("log", "") ?: ""
+}

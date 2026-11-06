@@ -1,0 +1,61 @@
+{
+  "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAvhQl2CpXywQR2rr7CKHZS3QO4QgDMzun7r/oy17LH40=\n-----END PUBLIC KEY-----\n",
+  "canonical": "{\"childId\":\"cccccccc-2222-3333-4444-555555555555\",\"deviceId\":\"dddddddd-2222-3333-4444-555555555555\",\"expiresAt\":\"2030-01-01T00:00:00.123Z\",\"id\":\"11111111-2222-3333-4444-555555555555\",\"payload\":{\"policy\":{\"alpha\":[3,2,1],\"extraMinutesToday\":15,\"flag\":true,\"limits\":[{\"enabled\":true,\"packageName\":null,\"scope\":\"DEVICE\",\"weekdayMinutes\":180,\"weekendMinutes\":240}],\"note\":\"qu\\\"ote \\\\ back\\nline\\ttab é ü 日本 \\u0001 /slash\",\"nothing\":null,\"today\":\"2030-01-01\",\"zeta\":1}},\"targetPackage\":null,\"type\":\"UPDATE_SCREEN_TIME_LIMIT\"}",
+  "cmd": {
+    "id": "11111111-2222-3333-4444-555555555555",
+    "deviceId": "dddddddd-2222-3333-4444-555555555555",
+    "childId": "cccccccc-2222-3333-4444-555555555555",
+    "type": "UPDATE_SCREEN_TIME_LIMIT",
+    "targetPackage": null,
+    "payload": {
+      "policy": {
+        "today": "2030-01-01",
+        "extraMinutesToday": 15,
+        "flag": true,
+        "nothing": null,
+        "limits": [
+          {
+            "scope": "DEVICE",
+            "weekdayMinutes": 180,
+            "weekendMinutes": 240,
+            "enabled": true,
+            "packageName": null
+          }
+        ],
+        "note": "qu\"ote \\ back\nline\ttab é ü 日本 \u0001 /slash",
+        "zeta": 1,
+        "alpha": [
+          3,
+          2,
+          1
+        ]
+      }
+    },
+    "expiresAt": "2030-01-01T00:00:00.123Z",
+    "signature": "wctkHtHOXLg6MhqLLekpeSkmK7iLwCo7EogR4KelUM7Bz+zlTqGGop1/OCAKU7fGIwSLExIurHcUTUxJYQweAA=="
+  },
+  "blockCmd": {
+    "id": "66666666-2222-3333-4444-555555555555",
+    "deviceId": "dddddddd-2222-3333-4444-555555555555",
+    "childId": "cccccccc-2222-3333-4444-555555555555",
+    "type": "BLOCK_APPLICATION",
+    "targetPackage": "com.zhiliaoapp.musically",
+    "payload": {
+      "reason": null
+    },
+    "expiresAt": "2030-01-01T00:00:00.123Z",
+    "signature": "D9ppybMGXIl8NFXIUjSM+GZWQvju93lNsb0/Op61eZyRkcEMz46h3dao/hA2wIRfRlBKpIoDe0UV30U4Q1wmAw=="
+  },
+  "policy": {
+    "childId": "cccccccc-2222-3333-4444-555555555555",
+    "today": "2030-01-01",
+    "blockedApps": [
+      {
+        "packageName": "com.x.y",
+        "reason": null
+      }
+    ],
+    "extraMinutesToday": 0,
+    "signature": "x0o8iKxhlWRYYhNjVd4+++j3hlT3n2FnQcOC/dzAkOeCo+x36b5t9QaXb0XLx+buqT/5npcZKW3eIRLG/4wHAw=="
+  }
+}

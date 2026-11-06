@@ -1,0 +1,39 @@
+import { Body, Controller, Get, Headers, HttpCode, Param, ParseUUIDPipe, Post, Put, UseGuards } from '@nestjs/common';
+import { AuthDevice, AuthUser, CurrentDevice, CurrentUser, DeviceAuthGuard, UserAuthGuard } from '../common/guards';
+import { AppActionDto, SetLimitsDto, SetSchedulesDto, SetWebsitesDto } from './restrictions.dto';
+import { RestrictionsService } from './restrictions.service';
+
+@Controller()
+export class RestrictionsController {
+  constructor(private readonly svc: RestrictionsService) {}
+
+  // ── device realm ──
+  @Get('device/policy') @UseGuards(DeviceAuthGuard)
+  devicePolicy(@CurrentDevice() d: AuthDevice) { return this.svc.snapshot(d.childId); }
+
+  // ── parent realm ──
+  @Get('children/:childId/policy') @UseGuards(UserAuthGuard)
+  policy(@CurrentUser() u: AuthUser, @Param('childId', ParseUUIDPipe) c: string) { return this.svc.parentPolicy(u.id, c); }
+
+  @Get('children/:childId/restrictions') @UseGuards(UserAuthGuard)
+  list(@CurrentUser() u: AuthUser, @Param('childId', ParseUUIDPipe) c: string) { return this.svc.listRestrictions(u.id, c); }
+
+  @Put('children/:childId/limits') @UseGuards(UserAuthGuard)
+  limits(@CurrentUser() u: AuthUser, @Param('childId', ParseUUIDPipe) c: string, @Body() dto: SetLimitsDto) { return this.svc.setLimits(u.id, c, dto); }
+
+  @Put('children/:childId/schedules') @UseGuards(UserAuthGuard)
+  schedules(@CurrentUser() u: AuthUser, @Param('childId', ParseUUIDPipe) c: string, @Body() dto: SetSchedulesDto) { return this.svc.setSchedules(u.id, c, dto); }
+
+  @Put('children/:childId/websites') @UseGuards(UserAuthGuard)
+  websites(@CurrentUser() u: AuthUser, @Param('childId', ParseUUIDPipe) c: string, @Body() dto: SetWebsitesDto) { return this.svc.setWebsites(u.id, c, dto); }
+
+  @Post('children/:childId/apps/block') @HttpCode(200) @UseGuards(UserAuthGuard)
+  block(@CurrentUser() u: AuthUser, @Param('childId', ParseUUIDPipe) c: string, @Body() dto: AppActionDto, @Headers('idempotency-key') key?: string) {
+    return this.svc.blockApp(u.id, c, dto, key);
+  }
+
+  @Post('children/:childId/apps/unblock') @HttpCode(200) @UseGuards(UserAuthGuard)
+  unblock(@CurrentUser() u: AuthUser, @Param('childId', ParseUUIDPipe) c: string, @Body() dto: AppActionDto, @Headers('idempotency-key') key?: string) {
+    return this.svc.unblockApp(u.id, c, dto, key);
+  }
+}

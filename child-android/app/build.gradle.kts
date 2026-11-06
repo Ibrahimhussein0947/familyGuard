@@ -1,0 +1,45 @@
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+}
+
+// Push is optional: the Firebase plugin only runs when the project's google-services.json is present.
+// Without it the app builds and works by polling (see documentation/deployment/PUSH-SETUP.md).
+if (file("google-services.json").exists()) apply(plugin = "com.google.gms.google-services")
+
+android {
+    namespace = "com.familyguard.child"
+    compileSdk = 36
+    defaultConfig {
+        applicationId = "com.familyguard.child"
+        minSdk = 26
+        targetSdk = 35
+        versionCode = 1
+        versionName = "0.1.0"
+        // Debug builds talk to the host machine from the emulator over plain http (see src/debug manifest).
+        // Release builds MUST pass -PapiBase=https://... ; the default below is deliberately unusable.
+        buildConfigField("String", "API_BASE", "\"" + (findProperty("apiBase") ?: "https://api.invalid/v1") + "\"")
+    }
+    buildTypes {
+        debug {
+            buildConfigField("String", "API_BASE", "\"" + (findProperty("apiBase") ?: "http://10.0.2.2:3000/v1") + "\"")
+        }
+    }
+    buildFeatures { buildConfig = true }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    kotlinOptions { jvmTarget = "17" }
+}
+
+dependencies {
+    implementation("androidx.work:work-runtime-ktx:2.9.1")
+    implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
+    implementation("com.google.firebase:firebase-messaging")
+    // Ed25519 verification of server-signed commands (java.security Ed25519 only exists on API 33+, minSdk is 26).
+    implementation("org.bouncycastle:bcprov-jdk18on:1.78.1")
+
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303") // android.jar's org.json is a stub on the JVM
+}

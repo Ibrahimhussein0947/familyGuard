@@ -1,0 +1,143 @@
+package com.familyguard.child
+
+import android.content.Context
+import android.content.Intent
+import android.net.VpnService
+import android.os.ParcelFileDescriptor
+import java.io.FileInputStream
+import java.io.FileOutputStream
+import java.net.DatagramPacket
+import java.net.DatagramSocket
+import java.net.InetAddress
+import java.nio.ByteBuffer
+
+/**
+ * Local DNS-only VPN: only traffic to the virtual DNS address enters the tunnel, so no other traffic is touched or
+ * inspected. Queries for blocked domains get NXDOMAIN; the rest are forwarded to a real resolver.
+ * Android shows its own persistent "VPN active" indicator, and the user must approve the VPN once (VpnService.prepare).
+ */
+class DnsFilterService : VpnService() {
+    @Volatile private var tun: ParcelFileDescriptor? = null
+    @Volatile private var thread: Thread? = null
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_STOP) { shutdown(); stopSelf(); return START_NOT_STICKY }
+        if (tun == null) start()
+        return START_STICKY
+    }
+
+    private fun start() {
+        val fd = try {
+            Builder().setSession("FamilyGuard website filter")
+                .addAddress(VPN_ADDR, 32)
+                .addDnsServer(VIRTUAL_DNS)
+                .addRoute(VIRTUAL_DNS, 32)
+                .setBlocking(true)
+                .establish()
+        } catch (e: Exception) { null }
+        if (fd == null) { Store.log(this, "website filter: VPN could not be established"); stopSelf(); return }
+        tun = fd
+        running = true
+        thread = Thread({ loop(fd) }, "dns-filter").also { it.isDaemon = true; it.start() }
+        Store.log(this, "website filter started")
+    }
+
+    private fun loop(fd: ParcelFileDescriptor) {
+        val input = FileInputStream(fd.fileDescriptor)
+        val output = FileOutputStream(fd.fileDescriptor)
+        val buf = ByteArray(32767)
+        val upstream = DatagramSocket().also { protect(it); it.soTimeout = 4000 }
+        try {
+            while (!Thread.currentThread().isInterrupted) {
+                val n = input.read(buf)
+                if (n <= 0) continue
+                handlePacket(buf, n, upstream, output)
+            }
+        } catch (_: Exception) {
+        } finally { upstream.close() }
+    }
+
+    private fun handlePacket(buf: ByteArray, n: Int, upstream: DatagramSocket, out: FileOutputStream) {
+        if (n < 28 || (buf[0].toInt() shr 4) != 4 || buf[9].toInt() != 17) return // IPv4 UDP only
+        val ihl = (buf[0].toInt() and 0x0F) * 4
+        val dstPort = ((buf[ihl + 2].toInt() and 0xFF) shl 8) or (buf[ihl + 3].toInt() and 0xFF)
+        if (dstPort != 53 || n < ihl + 8 + 12) return
+        val dnsLen = n - ihl - 8
+        val dns = buf.copyOfRange(ihl + 8, ihl + 8 + dnsLen)
+        val name = Dns.queryName(dns)
+        val reply: ByteArray? = if (name != null && rules.isBlocked(name)) {
+            Store.log(this, "website blocked: $name")
+            Dns.nxdomain(dns)
+        } else try {
+            upstream.send(DatagramPacket(dns, dns.size, InetAddress.getByName(UPSTREAM_DNS), 53))
+            val rb = ByteArray(4096)
+            val rp = DatagramPacket(rb, rb.size)
+            upstream.receive(rp)
+            rb.copyOf(rp.length)
+        } catch (e: Exception) { null }
+        if (reply == null) return
+        out.write(buildResponse(buf, ihl, reply))
+    }
+
+    /** Wrap a DNS payload in IPv4+UDP with source and destination swapped relative to the request. */
+    private fun buildResponse(req: ByteArray, ihl: Int, dns: ByteArray): ByteArray {
+        val total = 20 + 8 + dns.size
+        val b = ByteBuffer.allocate(total)
+        b.put(0x45.toByte()); b.put(0); b.putShort(total.toShort())
+        b.putShort(0); b.putShort(0x4000.toShort()) // id, DF
+        b.put(64); b.put(17); b.putShort(0)
+        b.put(req, 16, 4) // src = original dst
+        b.put(req, 12, 4) // dst = original src
+        b.putShort(53); b.put(req, ihl, 2)  // src port 53, dst port = original src port
+        b.putShort((8 + dns.size).toShort()); b.putShort(0) // UDP checksum 0 = not used (valid for IPv4)
+        b.put(dns)
+        val a = b.array()
+        var sum = 0
+        for (i in 0 until 20 step 2) sum += ((a[i].toInt() and 0xFF) shl 8) or (a[i + 1].toInt() and 0xFF)
+        while (sum shr 16 != 0) sum = (sum and 0xFFFF) + (sum shr 16)
+        val ck = sum.inv() and 0xFFFF
+        a[10] = (ck shr 8).toByte(); a[11] = ck.toByte()
+        return a
+    }
+
+    private fun shutdown() {
+        running = false
+        thread?.interrupt(); thread = null
+        runCatching { tun?.close() }; tun = null
+    }
+
+    override fun onRevoke() { shutdown(); Store.log(this, "website filter: VPN permission revoked by the user"); super.onRevoke() }
+    override fun onDestroy() { shutdown(); super.onDestroy() }
+
+    companion object {
+        private const val ACTION_STOP = "com.familyguard.child.STOP_DNS_FILTER"
+        private const val VPN_ADDR = "10.77.0.2"
+        private const val VIRTUAL_DNS = "10.77.0.1"
+        private const val UPSTREAM_DNS = "8.8.8.8"
+        @Volatile var running = false
+        @Volatile var rules: WebsiteRules = WebsiteRules(emptyList())
+
+        fun rulesFromPolicy(policy: org.json.JSONObject?): WebsiteRules {
+            val arr = policy?.optJSONArray("websiteRules") ?: return WebsiteRules(emptyList())
+            return WebsiteRules((0 until arr.length()).map { val o = arr.getJSONObject(it); o.getString("mode") to o.getString("domain") })
+        }
+
+        /** Intent to ask the user for VPN permission, or null if already granted. */
+        fun permissionIntent(c: Context): Intent? = prepare(c)
+
+        /** Make the filter match the policy. Verified only when the tunnel is really up (or no rules need it). */
+        fun apply(c: Context, policy: org.json.JSONObject?): Result {
+            val r = rulesFromPolicy(policy)
+            rules = r
+            if (r.isEmpty) {
+                if (running) c.startService(Intent(c, DnsFilterService::class.java).setAction(ACTION_STOP))
+                return Result(true, Enforcement.tier(c), "WEBSITE_RULES_CLEARED")
+            }
+            if (prepare(c) != null) return Result(false, Enforcement.tier(c), "PERMISSION_VPN_MISSING")
+            c.startService(Intent(c, DnsFilterService::class.java))
+            val deadline = System.currentTimeMillis() + 3000
+            while (!running && System.currentTimeMillis() < deadline) Thread.sleep(100)
+            return Result(running, Enforcement.tier(c), if (running) "WEBSITE_FILTER_ACTIVE_DNS" else "WEBSITE_FILTER_NOT_RUNNING")
+        }
+    }
+}

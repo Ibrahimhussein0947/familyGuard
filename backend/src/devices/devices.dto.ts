@@ -1,0 +1,37 @@
+import { Type } from 'class-transformer';
+import { Equals, IsBoolean, IsDefined, IsEnum, IsOptional, IsString, Length, Matches, MaxLength, ValidateNested } from 'class-validator';
+import { EnforcementTier } from '@prisma/client';
+
+export class CreatePairingDto {
+  /** The guardian confirms they are authorised to supervise this child's device. */
+  @Equals(true, { message: 'Guardian consent is required' }) guardianConsent: boolean;
+  @IsString() @MaxLength(20) policyVersion: string;
+}
+
+class ChildConsentDto {
+  @Equals(true, { message: 'The child must be shown and accept the monitoring notice' }) accepted: boolean;
+  @IsString() @MaxLength(20) policyVersion: string;
+}
+
+export class PairDeviceDto {
+  @Matches(/^\d{6}$/) code: string;
+  @IsString() @Length(1, 80) deviceName: string;
+  @IsOptional() @IsString() @MaxLength(80) model?: string;
+  @IsOptional() @IsString() @MaxLength(20) osVersion?: string;
+  @IsOptional() @IsString() @MaxLength(20) appVersion?: string;
+  @IsOptional() @IsString() @MaxLength(255) fcmToken?: string;
+  @IsOptional() @IsEnum(EnforcementTier) enforcementTier?: EnforcementTier;
+  @IsDefined() @ValidateNested() @Type(() => ChildConsentDto) consent: ChildConsentDto;
+}
+
+export class DeviceRefreshDto {
+  @IsString() @MaxLength(200) refreshToken: string;
+}
+
+export class HeartbeatDto {
+  @IsOptional() @IsString() @MaxLength(255) fcmToken?: string;
+  @IsOptional() @IsEnum(EnforcementTier) enforcementTier?: EnforcementTier;
+  @IsOptional() @IsString() @MaxLength(20) appVersion?: string;
+  @IsOptional() @IsString() @MaxLength(20) osVersion?: string;
+  @IsOptional() @IsBoolean() permissionsOk?: boolean;
+}

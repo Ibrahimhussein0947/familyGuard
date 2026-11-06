@@ -1,0 +1,209 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/format.dart';
+import '../../core/theme.dart';
+import '../../state/models.dart';
+import '../../state/providers.dart';
+import '../../widgets/child_page.dart';
+import '../../widgets/common.dart';
+
+class SchedulesScreen extends ConsumerWidget {
+  const SchedulesScreen({super.key});
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => ChildPage(
+        title: 'Limits and schedules',
+        subtitle: (c) => c.name,
+        onRefresh: (c) async => ref.invalidate(policyProvider(c.id)),
+        builder: (context, child) => AsyncBody<Map<String, dynamic>>(
+          value: ref.watch(policyProvider(child.id)),
+          onRetry: () => ref.invalidate(policyProvider(child.id)),
+          // keyed by child so switching children rebuilds the form with that child's values
+          builder: (policy) => _Editor(key: ValueKey('${child.id}-${policy['serverTime']}'), child: child, policy: policy),
+        ),
+      );
+}
+
+class _Editor extends ConsumerStatefulWidget {
+  const _Editor({required this.child, required this.policy, super.key});
+  final Child child;
+  final Map<String, dynamic> policy;
+  @override
+  ConsumerState<_Editor> createState() => _EditorState();
+}
+
+class _EditorState extends ConsumerState<_Editor> {
+  late double weekday, weekend, social, games;
+  late bool socialOn, gamesOn, studyOn, entOn;
+  late int bedStart, bedEnd, studyStart, studyEnd, entStart, entEnd, entDays;
+  bool saving = false;
+  List<CommandView> sent = [];
+
+  List get _limits => (widget.policy['limits'] as List?) ?? [];
+  List get _schedules => (widget.policy['schedules'] as List?) ?? [];
+
+  Map? _limit(String scope, [String? cat]) {
+    for (final l in _limits) {
+      if (l['scope'] == scope && (cat == null || l['categoryKey'] == cat)) return l as Map;
+    }
+    return null;
+  }
+
+  Map? _sched(String type) {
+    for (final s in _schedules) {
+      if (s['type'] == type) return s as Map;
+    }
+    return null;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    final dev = _limit('DEVICE');
+    weekday = (dev?['weekdayMinutes'] ?? 180).toDouble();
+    weekend = (dev?['weekendMinutes'] ?? 240).toDouble();
+    final so = _limit('CATEGORY', 'social');
+    final ga = _limit('CATEGORY', 'games');
+    socialOn = so != null; social = (so?['weekdayMinutes'] ?? 45).toDouble();
+    gamesOn = ga != null; games = (ga?['weekdayMinutes'] ?? 30).toDouble();
+    final bed = _sched('BEDTIME');
+    bedStart = bed?['startMinute'] ?? 21 * 60 + 30;
+    bedEnd = bed?['endMinute'] ?? 6 * 60;
+    final st = _sched('STUDY');
+    studyOn = st != null;
+    studyStart = st?['startMinute'] ?? 19 * 60;
+    studyEnd = st?['endMinute'] ?? 21 * 60;
+    final en = _firstEntertainment;
+    entOn = en != null;
+    entStart = en?['startMinute'] ?? 16 * 60;
+    entEnd = en?['endMinute'] ?? 18 * 60;
+    entDays = en?['daysMask'] ?? 127;
+  }
+
+  /// This screen edits one entertainment window; any further windows (made elsewhere) are kept untouched on save.
+  Map? get _firstEntertainment {
+    for (final s in _schedules) {
+      if (s['type'] == 'ENTERTAINMENT') return s as Map;
+    }
+    return null;
+  }
+
+  Future<int> _pick(int current) async {
+    final t = await showTimePicker(context: context, initialTime: TimeOfDay(hour: current ~/ 60, minute: current % 60));
+    return t == null ? current : t.hour * 60 + t.minute;
+  }
+
+  Future<void> _save() async {
+    final tz = (ref.read(authProvider).me?['timezone'] as String?) ?? 'UTC';
+    setState(() => saving = true);
+    try {
+      final api = ref.read(apiProvider);
+      // keep every limit/schedule this screen does not edit, so saving never silently deletes rules
+      final keepLimits = _limits.where((l) => !(l['scope'] == 'DEVICE' || (l['scope'] == 'CATEGORY' && (l['categoryKey'] == 'social' || l['categoryKey'] == 'games'))));
+      Map<String, dynamic> lim(l) => {
+            'scope': l['scope'], if (l['categoryKey'] != null) 'categoryKey': l['categoryKey'], if (l['packageName'] != null) 'packageName': l['packageName'],
+            'weekdayMinutes': l['weekdayMinutes'], 'weekendMinutes': l['weekendMinutes'], 'enabled': l['enabled'] ?? true,
+          };
+      final limits = [
+        {'scope': 'DEVICE', 'weekdayMinutes': weekday.round(), 'weekendMinutes': weekend.round()},
+        if (socialOn) {'scope': 'CATEGORY', 'categoryKey': 'social', 'weekdayMinutes': social.round(), 'weekendMinutes': social.round()},
+        if (gamesOn) {'scope': 'CATEGORY', 'categoryKey': 'games', 'weekdayMinutes': games.round(), 'weekendMinutes': games.round()},
+        ...keepLimits.map(lim),
+      ];
+      final firstEnt = _firstEntertainment;
+      final keepSched = _schedules.where((s) => s['type'] != 'BEDTIME' && s['type'] != 'STUDY' && !identical(s, firstEnt));
+      Map<String, dynamic> sc(s) => {
+            'type': s['type'], if (s['name'] != null) 'name': s['name'], 'daysMask': s['daysMask'], 'startMinute': s['startMinute'],
+            'endMinute': s['endMinute'], 'timezone': s['timezone'], 'enabled': s['enabled'] ?? true,
+          };
+      if (bedStart == bedEnd || (studyOn && studyStart == studyEnd) || (entOn && entStart == entEnd)) throw ArgumentError('Start and end times must differ.');
+      final schedules = [
+        {'type': 'BEDTIME', 'daysMask': 127, 'startMinute': bedStart, 'endMinute': bedEnd, 'timezone': tz},
+        if (studyOn) {'type': 'STUDY', 'daysMask': 31, 'startMinute': studyStart, 'endMinute': studyEnd, 'timezone': tz},
+        if (entOn) {'type': 'ENTERTAINMENT', 'daysMask': entDays, 'startMinute': entStart, 'endMinute': entEnd, 'timezone': tz},
+        ...keepSched.map(sc),
+      ];
+      final r1 = await api.put('/children/${widget.child.id}/limits', body: {'limits': limits}) as Map<String, dynamic>;
+      final r2 = await api.put('/children/${widget.child.id}/schedules', body: {'schedules': schedules}) as Map<String, dynamic>;
+      sent = [...(r1['commands'] as List), ...(r2['commands'] as List)].map((c) => CommandView.fromJson(c as Map<String, dynamic>)).toList();
+      ref.invalidate(policyProvider(widget.child.id));
+      ref.invalidate(commandsProvider(widget.child.id));
+      if (mounted) {
+        showInfo(context, sent.isEmpty ? 'Saved. It will apply when a device is paired.' : 'Saved and sent to ${widget.child.activeDevices.length} device(s). Track it under Alerts.');
+      }
+    } on ArgumentError catch (e) {
+      if (mounted) showInfo(context, e.message.toString());
+    } catch (e) {
+      if (mounted) showError(context, e);
+    } finally {
+      if (mounted) setState(() => saving = false);
+    }
+  }
+
+  Widget _slider(String label, double v, double max, ValueChanged<double> on) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text(label), Text(v == 0 ? 'No time' : fmtMinutes(v.round()), style: const TextStyle(fontWeight: FontWeight.w700))]),
+        Slider(value: v, min: 0, max: max, divisions: (max / 15).round(), label: fmtMinutes(v.round()), onChanged: on),
+      ]);
+
+  Widget _time(String label, int minute, ValueChanged<int> on) => ListTile(
+        contentPadding: EdgeInsets.zero, dense: true, title: Text(label), trailing: Text(fmtClock(minute), style: const TextStyle(fontWeight: FontWeight.w700)),
+        onTap: () async { final m = await _pick(minute); setState(() => on(m)); },
+      );
+
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        SectionCard(title: 'Daily screen time', child: Column(children: [
+          _slider('Weekdays', weekday, 480, (v) => setState(() => weekday = v)),
+          _slider('Weekends', weekend, 480, (v) => setState(() => weekend = v)),
+        ])),
+        const SizedBox(height: 12),
+        SectionCard(title: 'Category limits (per day)', child: Column(children: [
+          SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Social media'), value: socialOn, onChanged: (v) => setState(() => socialOn = v)),
+          if (socialOn) _slider('Social media', social, 240, (v) => setState(() => social = v)),
+          SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Games'), value: gamesOn, onChanged: (v) => setState(() => gamesOn = v)),
+          if (gamesOn) _slider('Games', games, 240, (v) => setState(() => games = v)),
+        ])),
+        const SizedBox(height: 12),
+        SectionCard(title: 'Bedtime (every day)', child: Column(children: [
+          _time('Starts', bedStart, (m) => bedStart = m),
+          _time('Ends', bedEnd, (m) => bedEnd = m),
+          Text('Overnight is fine: 9:30 PM to 6:00 AM runs through the night.', style: TextStyle(fontSize: 12, color: context.fg.muted)),
+        ])),
+        const SizedBox(height: 12),
+        SectionCard(title: 'Study time (school days)', child: Column(children: [
+          SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Enable'), value: studyOn, onChanged: (v) => setState(() => studyOn = v)),
+          if (studyOn) ...[_time('Starts', studyStart, (m) => studyStart = m), _time('Ends', studyEnd, (m) => studyEnd = m)],
+        ])),
+        const SizedBox(height: 12),
+        SectionCard(title: 'Entertainment hours', child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Only allow games, social and video during these hours'), value: entOn, onChanged: (v) => setState(() => entOn = v)),
+          if (entOn) ...[
+            _time('From', entStart, (m) => entStart = m),
+            _time('Until', entEnd, (m) => entEnd = m),
+            const SizedBox(height: 8),
+            SegmentedButton<int>(
+              segments: const [
+                ButtonSegment(value: 127, label: Text('Every day')),
+                ButtonSegment(value: 31, label: Text('Mon-Fri')),
+                ButtonSegment(value: 96, label: Text('Sat-Sun')),
+              ],
+              selected: {entDays},
+              onSelectionChanged: (s) => setState(() => entDays = s.first),
+            ),
+            const SizedBox(height: 8),
+            Text('At all other times, including days you did not pick, these apps are blocked. Other apps are not affected. Apps that do not declare a category are not covered.', style: TextStyle(fontSize: 12, color: context.fg.muted)),
+          ],
+        ])),
+        const SizedBox(height: 16),
+        FilledButton(onPressed: saving ? null : _save, child: saving ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2)) : const Text('Save and send to device')),
+        if (sent.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          SectionCard(title: 'Delivery status', child: Column(children: [
+            for (final c in sent)
+              Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Row(children: [Expanded(child: Text(c.type == 'UPDATE_SCREEN_TIME_LIMIT' ? 'Limits' : 'Schedules')), commandChip(c, desiredBlocked: false)])),
+            Text('Status updates when the device confirms. See Alerts for results.', style: TextStyle(fontSize: 12, color: context.fg.muted)),
+          ])),
+        ],
+        const SizedBox(height: 24),
+      ]);
+}

@@ -1,0 +1,138 @@
+import { BadRequestException, Injectable, UnauthorizedException } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
+import { randomInt, randomUUID } from 'node:crypto';
+import { AccessService } from '../common/access.service';
+import { AuditService } from '../common/audit.service';
+import { CryptoService } from '../common/crypto.service';
+import { PrismaService } from '../common/prisma.service';
+import { NotificationsService } from '../notifications/notifications.service';
+import { CreatePairingDto, HeartbeatDto, PairDeviceDto } from './devices.dto';
+
+const PAIRING_TTL_MS = 10 * 60_000;
+const DEVICE_ACCESS_TTL_S = 3600;
+const DEVICE_REFRESH_TTL_MS = 90 * 24 * 3600_000;
+
+@Injectable()
+export class DevicesService {
+  constructor(
+    private readonly prisma: PrismaService, private readonly access: AccessService, private readonly crypto: CryptoService,
+    private readonly jwt: JwtService, private readonly audit: AuditService, private readonly notifications: NotificationsService,
+  ) {}
+
+  /** Parent creates a single-use 6-digit code (valid 10 min). Only its hash is stored; older open codes are cancelled. */
+  async createPairing(userId: string, childId: string, dto: CreatePairingDto) {
+    const child = await this.access.child(userId, childId);
+    const now = new Date();
+    await this.prisma.devicePairing.updateMany({ where: { childId, usedAt: null, expiresAt: { gt: now } }, data: { expiresAt: now } });
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
+      try {
+        const p = await this.prisma.devicePairing.create({
+          data: { childId, createdBy: userId, codeHash: this.crypto.sha256(code), expiresAt: new Date(now.getTime() + PAIRING_TTL_MS) },
+        });
+        await this.prisma.consentRecord.create({ data: { childId, userId, kind: 'GUARDIAN_CONSENT', policyVersion: dto.policyVersion } });
+        await this.audit.record({ actorUserId: userId, familyId: child.familyId, action: 'PAIRING_CODE_CREATED', entity: 'device_pairings', entityId: p.id });
+        return { code, expiresAt: p.expiresAt }; // the code is returned exactly once
+      } catch (e) {
+        if ((e as { code?: string }).code !== 'P2002' && !/unique/i.test((e as Error).message)) throw e; // hash collision: retry
+      }
+    }
+    throw new BadRequestException('Could not generate a pairing code, try again');
+  }
+
+  /** Unauthenticated: the child device presents the code and its consent. */
+  async pair(dto: PairDeviceDto, ip: string | null) {
+    const now = new Date();
+    const pairing = await this.prisma.devicePairing.findFirst({
+      where: { codeHash: this.crypto.sha256(dto.code), usedAt: null, expiresAt: { gt: now } }, include: { child: true },
+    });
+    if (!pairing) {
+      await this.audit.record({ action: 'PAIRING_FAILED', entity: 'device_pairings', ip });
+      throw new BadRequestException('Invalid or expired pairing code');
+    }
+    const refreshToken = this.crypto.token(48);
+    const device = await this.prisma.$transaction(async (tx) => {
+      const claim = await tx.devicePairing.updateMany({ where: { id: pairing.id, usedAt: null }, data: { usedAt: now } });
+      if (claim.count !== 1) throw new BadRequestException('Invalid or expired pairing code');
+      const d = await tx.device.create({
+        data: {
+          childId: pairing.childId, name: dto.deviceName, model: dto.model, osVersion: dto.osVersion, appVersion: dto.appVersion,
+          fcmToken: dto.fcmToken, enforcementTier: dto.enforcementTier ?? 'BASIC', lastSeenAt: now,
+        },
+      });
+      await tx.devicePairing.update({ where: { id: pairing.id }, data: { deviceId: d.id } });
+      await tx.deviceCredential.create({
+        data: { deviceId: d.id, tokenHash: this.crypto.sha256(refreshToken), familyId: randomUUID(), expiresAt: new Date(now.getTime() + DEVICE_REFRESH_TTL_MS) },
+      });
+      await tx.consentRecord.create({
+        data: { childId: pairing.childId, deviceId: d.id, kind: 'CHILD_ACKNOWLEDGEMENT', policyVersion: dto.consent.policyVersion },
+      });
+      return d;
+    });
+    const familyId = pairing.child.familyId;
+    await this.notifications.notifyGuardians(familyId, 'DEVICE_PAIRED', 'New device paired',
+      `${dto.deviceName} was paired to ${pairing.child.displayName}.`, { deviceId: device.id, childId: pairing.childId });
+    await this.audit.record({ actorDeviceId: device.id, familyId, action: 'DEVICE_PAIRED', entity: 'devices', entityId: device.id, ip });
+    return {
+      deviceId: device.id, childId: pairing.childId, childName: pairing.child.displayName,
+      accessToken: await this.deviceAccessToken(device.id), refreshToken, expiresIn: DEVICE_ACCESS_TTL_S,
+      serverPublicKey: this.crypto.publicKeyPem, // verify command signatures with this (Ed25519)
+    };
+  }
+
+  /** Device refresh-token rotation with reuse detection (mirrors the parent flow). */
+  async refresh(token: string) {
+    const row = await this.prisma.deviceCredential.findUnique({ where: { tokenHash: this.crypto.sha256(token) }, include: { device: true } });
+    if (!row) throw new UnauthorizedException();
+    if (row.revokedAt) {
+      await this.prisma.deviceCredential.updateMany({ where: { familyId: row.familyId, revokedAt: null }, data: { revokedAt: new Date() } });
+      await this.audit.record({ actorDeviceId: row.deviceId, action: 'DEVICE_REFRESH_REUSE_DETECTED', entity: 'device_credentials', entityId: row.familyId });
+      throw new UnauthorizedException();
+    }
+    if (row.expiresAt <= new Date() || row.device.status !== 'ACTIVE') throw new UnauthorizedException();
+    const next = this.crypto.token(48);
+    await this.prisma.$transaction([
+      this.prisma.deviceCredential.update({ where: { id: row.id }, data: { revokedAt: new Date() } }),
+      this.prisma.deviceCredential.create({
+        data: { deviceId: row.deviceId, tokenHash: this.crypto.sha256(next), familyId: row.familyId, expiresAt: new Date(Date.now() + DEVICE_REFRESH_TTL_MS) },
+      }),
+    ]);
+    return { accessToken: await this.deviceAccessToken(row.deviceId), refreshToken: next, expiresIn: DEVICE_ACCESS_TTL_S };
+  }
+
+  async heartbeat(deviceId: string, dto: HeartbeatDto) {
+    await this.prisma.device.update({
+      where: { id: deviceId },
+      data: { lastSeenAt: new Date(), fcmToken: dto.fcmToken, enforcementTier: dto.enforcementTier, appVersion: dto.appVersion, osVersion: dto.osVersion },
+    });
+    if (dto.permissionsOk === false) {
+      const d = await this.prisma.device.findUniqueOrThrow({ where: { id: deviceId }, include: { child: true } });
+      await this.notifications.notifyGuardians(d.child.familyId, 'RESTRICTION_FAILED', 'Permission turned off',
+        `A required permission was turned off on ${d.name}. Restrictions may not be enforced.`, { deviceId });
+    }
+    return { serverTime: new Date().toISOString() };
+  }
+
+  async listForChild(userId: string, childId: string) {
+    await this.access.child(userId, childId);
+    return this.prisma.device.findMany({
+      where: { childId }, orderBy: { createdAt: 'asc' },
+      select: { id: true, name: true, model: true, osVersion: true, appVersion: true, enforcementTier: true, status: true, lastSeenAt: true, lastSyncAt: true, createdAt: true },
+    });
+  }
+
+  /** Unpair: revoke credentials; the device loses API access immediately (guard checks status). */
+  async unpair(userId: string, deviceId: string) {
+    const d = await this.access.device(userId, deviceId);
+    await this.prisma.$transaction([
+      this.prisma.device.update({ where: { id: deviceId }, data: { status: 'UNPAIRED', fcmToken: null } }),
+      this.prisma.deviceCredential.updateMany({ where: { deviceId, revokedAt: null }, data: { revokedAt: new Date() } }),
+    ]);
+    await this.audit.record({ actorUserId: userId, familyId: d.child.familyId, action: 'DEVICE_UNPAIRED', entity: 'devices', entityId: deviceId });
+    return { ok: true };
+  }
+
+  private deviceAccessToken(deviceId: string) {
+    return this.jwt.signAsync({ sub: deviceId, typ: 'device' }, { expiresIn: DEVICE_ACCESS_TTL_S });
+  }
+}

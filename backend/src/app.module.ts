@@ -1,0 +1,30 @@
+import { Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
+import { ScheduleModule } from '@nestjs/schedule';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { AdminController } from './admin/admin.controller';
+import { PlansController } from './admin/plans.controller';
+import { AuthModule } from './auth/auth.module';
+import { CommandsModule } from './commands/commands.module';
+import { CommonModule } from './common/common.module';
+import { DevicesModule } from './devices/devices.module';
+import { FamiliesModule } from './families/families.module';
+import { RestrictionsModule } from './restrictions/restrictions.module';
+import { RetentionModule } from './retention/retention.module';
+import { ScreenTimeModule } from './screen-time/screen-time.module';
+import { ReportsModule } from './reports/reports.module';
+import { InsightsModule } from './insights/insights.module';
+
+@Module({
+  imports: [
+    ThrottlerModule.forRoot({
+      throttlers: [{ ttl: 60_000, limit: 300 }], // baseline per IP; sensitive routes set tighter limits
+      skipIf: () => process.env.FG_DISABLE_THROTTLE === '1',
+    }),
+    ScheduleModule.forRoot(),
+    CommonModule, RetentionModule, AuthModule, FamiliesModule, DevicesModule, CommandsModule, RestrictionsModule, ScreenTimeModule, ReportsModule, InsightsModule,
+  ],
+  controllers: [AdminController, PlansController],
+  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
+})
+export class AppModule {}

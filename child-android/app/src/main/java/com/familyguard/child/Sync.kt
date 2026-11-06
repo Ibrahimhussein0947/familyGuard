@@ -1,0 +1,181 @@
+package com.familyguard.child
+
+import android.content.Context
+import android.os.Build
+import androidx.work.WorkManager
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * One sync pass: heartbeat, fetch and execute commands, reconcile with the signed policy, upload usage.
+ * Push (FCM) is not wired yet, so this runs every ~15 s while the guard service is alive and every 15 min via WorkManager.
+ */
+object Sync {
+    private val lock = Any()
+    private var lastWebsiteCode: String? = null
+
+    fun runOnce(c: Context): String = synchronized(lock) {
+        if (!Store.isPaired(c)) return "not paired"
+        val deviceId = Store.deviceId(c)!!
+        try {
+            val verifier = CommandVerifier(Store.serverKey(c)!!, deviceId)
+            heartbeat(c)
+            processCommands(c, verifier)
+            reconcilePolicy(c, verifier)
+            uploadUsage(c, force = false)
+            Store.setLastSync(c, System.currentTimeMillis(), null)
+            "ok"
+        } catch (e: CredentialsRevoked) {
+            handleUnpaired(c)
+            "unpaired"
+        } catch (e: Exception) {
+            val where = e.stackTrace.firstOrNull { it.className.startsWith("com.familyguard") }?.let { " @${it.fileName}:${it.lineNumber}" } ?: ""
+            Store.setLastSync(c, Store.lastSync(c), (e.message ?: e.javaClass.simpleName) + where)
+            "error: ${e.message}"
+        }
+    }
+
+    private fun heartbeat(c: Context) {
+        val before = System.currentTimeMillis()
+        val hb = JSONObject()
+            .put("enforcementTier", Enforcement.tier(c))
+            .put("appVersion", BuildConfig.VERSION_NAME)
+            .put("osVersion", Build.VERSION.RELEASE)
+            .put("permissionsOk", Enforcement.permissionsOk(c))
+        Store.pushToken(c)?.let { hb.put("fcmToken", it) } // lets the server wake this phone instead of waiting for the next poll
+        val r = JSONObject(Api.call(c, "POST", "/device/heartbeat", hb))
+        val after = System.currentTimeMillis()
+        // Midpoint of the round trip approximates when the server stamped its time.
+        runCatching { java.time.Instant.parse(r.getString("serverTime")).toEpochMilli() }.onSuccess {
+            val skew = it - (before + after) / 2
+            if (Math.abs(skew) > 120_000 && Math.abs(skew - Store.clockSkewMs(c)) > 120_000) Store.log(c, "device clock differs from server by ${skew / 1000}s; schedules use server time")
+            Store.setClockSkewMs(c, skew)
+        }
+    }
+
+    private fun processCommands(c: Context, v: CommandVerifier) {
+        val cmds = Api.arr(c, "/device/commands/pending")
+        for (i in 0 until cmds.length()) handle(c, v, cmds.getJSONObject(i))
+    }
+
+    private fun handle(c: Context, v: CommandVerifier, cmd: JSONObject) {
+        val id = cmd.getString("id")
+        val type = cmd.optString("type")
+
+        // A previous run finished this command but its acknowledgement was lost: re-send, never re-execute.
+        Store.finished(c, id)?.let { report(c, id, it.getString("status"), it.getJSONObject("result")); return }
+
+        val bad = v.check(cmd)
+        if (bad != null) {
+            Store.log(c, "[$id] REJECTED $type: $bad")
+            finish(c, id, "FAILED", JSONObject().put("verified", false).put("code", bad).put("tier", Enforcement.tier(c)))
+            return
+        }
+        Store.log(c, "[$id] RECEIVED $type ${cmd.optString("targetPackage")}")
+        if (!report(c, id, "RECEIVED", JSONObject())) return // 409: already terminal or expired on the server
+
+        val pkg = if (cmd.isNull("targetPackage")) "" else cmd.optString("targetPackage")
+        val r: Result = when (type) {
+            "BLOCK_APPLICATION" -> Enforcement.block(c, pkg)
+            "UNBLOCK_APPLICATION" -> Enforcement.unblock(c, pkg)
+            "REQUEST_USAGE_SYNC" -> { uploadUsage(c, force = true); Result(true, Enforcement.tier(c), "USAGE_SYNCED") }
+            "UPDATE_SCREEN_TIME_LIMIT", "UPDATE_BEDTIME" -> {
+                val policy = cmd.optJSONObject("payload")?.optJSONObject("policy")
+                if (policy == null) Result(false, Enforcement.tier(c), "BAD_PAYLOAD")
+                else { Store.setPolicy(c, policy); Enforcement.applyPolicyRules(c) } // verified only if the guard is really running
+            }
+            "UPDATE_WEBSITE_RULE" -> {
+                val policy = cmd.optJSONObject("payload")?.optJSONObject("policy")
+                if (policy == null) Result(false, Enforcement.tier(c), "BAD_PAYLOAD")
+                else { Store.setPolicy(c, policy); DnsFilterService.apply(c, policy) } // verified only if the DNS filter is really up
+            }
+            else -> Result(false, Enforcement.tier(c), "UNSUPPORTED_COMMAND")
+        }
+        val res = JSONObject().put("verified", r.verified).put("tier", r.tier).put("code", r.code)
+        Store.log(c, "[$id] " + (if (r.verified) "EXECUTED" else "FAILED") + " tier=${r.tier} ${r.code}")
+        finish(c, id, if (r.verified) "EXECUTED" else "FAILED", res)
+    }
+
+    /** Persist the outcome first, then acknowledge, so a network drop between the two cannot cause a second execution. */
+    private fun finish(c: Context, id: String, status: String, result: JSONObject) {
+        Store.setFinished(c, id, status, result)
+        report(c, id, status, result)
+    }
+
+    /** @return false when the server says the command is no longer actionable (409). */
+    private fun report(c: Context, id: String, status: String, result: JSONObject): Boolean = try {
+        Api.call(c, "POST", "/device/commands/$id/status", JSONObject().put("status", status).put("result", result))
+        true
+    } catch (e: ApiException) {
+        if (e.status == 409) { Store.log(c, "[$id] server refused $status (already finished/expired)"); false } else throw e
+    }
+
+    /** The signed policy is the desired state; make local enforcement match it (covers devices paired after a block was set). */
+    private fun reconcilePolicy(c: Context, v: CommandVerifier) {
+        val policy = Api.obj(c, "GET", "/device/policy")
+        if (!v.policyAuthentic(policy)) { Store.log(c, "policy signature invalid, ignored"); return }
+        Store.setPolicy(c, policy)
+        // Keep the DNS filter in line with the signed policy (e.g. after a reboot or a restart of the app).
+        val wf = DnsFilterService.apply(c, policy) // idempotent: updates rules, starts or stops the tunnel as needed
+        if (wf.code != lastWebsiteCode) { lastWebsiteCode = wf.code; if (!wf.verified) Store.log(c, "policy: website filter -> ${wf.code}") } // log changes only, not every pass
+        val want = HashSet<String>()
+        policy.optJSONArray("blockedApps")?.let { for (i in 0 until it.length()) want.add(it.getJSONObject(i).getString("packageName")) }
+        for (pkg in want - Store.blocked(c)) {
+            val r = Enforcement.block(c, pkg)
+            Store.log(c, "policy: block $pkg -> ${r.code}")
+        }
+        for (pkg in Store.blocked(c) - want) {
+            val r = Enforcement.unblock(c, pkg)
+            Store.log(c, "policy: unblock $pkg -> ${r.code}")
+        }
+    }
+
+    fun uploadUsage(c: Context, force: Boolean) {
+        if (!Enforcement.hasUsageAccess(c)) return
+        val apps = Device.appsBatch(c)
+        val h = apps.toString().hashCode()
+        if (apps.length() > 0 && (force || h != Store.appsHash(c))) {
+            Api.call(c, "POST", "/device/apps", JSONObject().put("apps", apps))
+            Store.setAppsHash(c, h)
+        }
+        // Today every pass; the previous six days only every 30 min (or on demand). A day is sent only when it
+        // differs from what the server last accepted, so offline stretches are caught up and idle phones are quiet.
+        val now = System.currentTimeMillis()
+        val backfill = force || now - Store.lastBackfill(c) > 30 * 60_000
+        val pending = ArrayList<Pair<String, JSONArray>>()
+        for (d in 0..(if (backfill) 6 else 0)) {
+            val entries = Device.usageEntries(c, d)
+            if (entries.length() == 0) continue
+            val date = Device.dateString(Device.dayStart(d))
+            if (!force && entries.toString().hashCode() == Store.dayHash(c, date)) continue
+            pending.add(date to entries)
+        }
+        for ((date, entries) in pending) {
+            var i = 0
+            while (i < entries.length()) { // the server accepts at most 500 entries per request
+                val chunk = JSONArray()
+                for (j in i until minOf(i + 400, entries.length())) chunk.put(entries.get(j))
+                Api.call(c, "POST", "/device/usage", JSONObject().put("entries", chunk))
+                i += 400
+            }
+            Store.setDayHash(c, date, entries.toString().hashCode()) // only after the server accepted it
+        }
+        if (backfill) Store.setLastBackfill(c, now)
+    }
+
+    /** Child asks for extra time. Runs on the caller's (background) thread. */
+    fun requestTime(c: Context, minutes: Int, reason: String) {
+        val body = JSONObject().put("requestedMinutes", minutes)
+        if (reason.isNotBlank()) body.put("reason", reason.take(300))
+        Api.call(c, "POST", "/device/time-requests", body)
+    }
+
+    /** The guardian removed this device (or its credentials were revoked): lift every restriction and forget the pairing. */
+    fun handleUnpaired(c: Context) {
+        Store.log(c, "Device was unpaired by a guardian; lifting restrictions")
+        for (pkg in Store.blocked(c)) Enforcement.unblock(c, pkg)
+        GuardService.stop(c)
+        WorkManager.getInstance(c).cancelUniqueWork(SyncWorker.NAME)
+        Store.clearPairing(c)
+    }
+}

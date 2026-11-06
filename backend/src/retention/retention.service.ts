@@ -1,0 +1,42 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { PrismaService } from '../common/prisma.service';
+
+const DAY = 24 * 3600_000;
+export const RETENTION = {
+  usageDays: 90, commandDays: 180, notificationDays: 90, auditDays: 730, tokenAndPairingDays: 30, deletionGraceDays: 14,
+};
+
+/** Enforces the documented data-retention policy. `run(now)` takes the clock so tests can fast-forward. */
+@Injectable()
+export class RetentionService {
+  private readonly log = new Logger('Retention');
+  constructor(private readonly prisma: PrismaService) {}
+
+  async run(now = new Date()) {
+    const ago = (days: number) => new Date(now.getTime() - days * DAY);
+    const r = RETENTION;
+    const out: Record<string, number> = {};
+
+    out.usage = (await this.prisma.applicationUsage.deleteMany({ where: { usageDate: { lt: ago(r.usageDays) } } })).count;
+    // only finished commands are removed; their logs cascade
+    out.commands = (await this.prisma.remoteCommand.deleteMany({ where: { createdAt: { lt: ago(r.commandDays) }, status: { in: ['EXECUTED', 'FAILED', 'EXPIRED'] } } })).count;
+    out.notifications = (await this.prisma.notification.deleteMany({ where: { createdAt: { lt: ago(r.notificationDays) } } })).count;
+    // audit rows are append-only for updates; deleting past the retention window is the only removal path
+    out.audit = (await this.prisma.auditLog.deleteMany({ where: { createdAt: { lt: ago(r.auditDays) } } })).count;
+    out.pairings = (await this.prisma.devicePairing.deleteMany({ where: { expiresAt: { lt: ago(r.tokenAndPairingDays) } } })).count;
+    out.refreshTokens = (await this.prisma.refreshToken.deleteMany({ where: { OR: [{ expiresAt: { lt: ago(r.tokenAndPairingDays) } }, { revokedAt: { lt: ago(r.tokenAndPairingDays) } }] } })).count;
+    out.deviceCredentials = (await this.prisma.deviceCredential.deleteMany({ where: { OR: [{ expiresAt: { lt: ago(r.tokenAndPairingDays) } }, { revokedAt: { lt: ago(r.tokenAndPairingDays) } }] } })).count;
+
+    // account deletion after the grace period: owned families first (cascade), then the user
+    const doomed = await this.prisma.user.findMany({
+      where: { status: 'PENDING_DELETION', deletionRequestedAt: { lt: ago(r.deletionGraceDays) } }, select: { id: true },
+    });
+    for (const u of doomed) {
+      await this.prisma.familyAccount.deleteMany({ where: { ownerId: u.id } });
+      await this.prisma.user.delete({ where: { id: u.id } });
+    }
+    out.accountsDeleted = doomed.length;
+    this.log.log(`retention ${JSON.stringify(out)}`);
+    return out;
+  }
+}

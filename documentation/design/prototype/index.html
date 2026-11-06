@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FamilyGuard Prototype</title>
+<style>
+:root{
+  --navy-900:#0B1F3A;--navy-700:#16345F;--bg:#F4F6FA;--surface:#fff;--text:#0B1F3A;--muted:#5B6B83;
+  --border:#E1E6EF;--accent:#2F6BFF;--ok:#12805C;--warn:#B26A00;--danger:#C23B3B;
+  --social:#7C5CFF;--games:#FF8A3D;--video:#E5484D;--edu:#12805C;--other:#8A97AB;
+  --okbg:#E3F5EE;--warnbg:#FFF1DB;--dangerbg:#FBE6E6;--accentbg:#E6EEFF;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --bg:#0A1424;--surface:#122036;--text:#E8EEF8;--muted:#9FB0C8;--border:#223552;--accent:#5B8CFF;
+  --ok:#34C38F;--warn:#F5B547;--danger:#FF7A7A;--okbg:#10372C;--warnbg:#3A2C10;--dangerbg:#3C1B1B;--accentbg:#17294D}}
+:root[data-theme=dark]{
+  --bg:#0A1424;--surface:#122036;--text:#E8EEF8;--muted:#9FB0C8;--border:#223552;--accent:#5B8CFF;
+  --ok:#34C38F;--warn:#F5B547;--danger:#FF7A7A;--okbg:#10372C;--warnbg:#3A2C10;--dangerbg:#3C1B1B;--accentbg:#17294D}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;background:#E9EDF5;color:var(--text)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) body{background:#050B16}}
+:root[data-theme=dark] body{background:#050B16}
+.shell{display:flex;gap:32px;max-width:980px;margin:0 auto;padding:24px 16px;align-items:flex-start;justify-content:center}
+.side{width:230px;flex:none;position:sticky;top:16px}
+.side h1{font-size:18px;margin:0 0 4px}.side p{font-size:13px;color:var(--muted);margin:0 0 14px}
+.grp{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:14px 0 6px}
+.side button{display:block;width:100%;text-align:left;border:0;background:transparent;color:var(--text);padding:8px 10px;border-radius:10px;font:inherit;font-size:14px;cursor:pointer}
+.side button:hover{background:var(--surface)}
+.side button[aria-current=true]{background:var(--surface);font-weight:600;box-shadow:0 0 0 1px var(--border)}
+.theme{margin-top:16px;font-size:13px;color:var(--muted)}
+.phone{width:390px;height:800px;border-radius:44px;background:#000;padding:10px;flex:none;box-shadow:0 20px 50px rgba(11,31,58,.25)}
+.screen{width:100%;height:100%;border-radius:34px;background:var(--bg);overflow:hidden;display:flex;flex-direction:column;position:relative}
+.status{height:30px;flex:none;display:flex;justify-content:space-between;align-items:center;padding:0 22px;font-size:12px;font-weight:600;background:var(--navy-900);color:#fff}
+.appbar{background:var(--navy-900);color:#fff;padding:6px 20px 18px;flex:none}
+.appbar .t{font-size:22px;font-weight:650;line-height:1.2}.appbar .s{font-size:13px;opacity:.8;margin-top:2px}
+.body{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+.nav{flex:none;display:flex;background:var(--surface);border-top:1px solid var(--border);padding:6px 4px 10px}
+.nav button{flex:1;border:0;background:none;color:var(--muted);font:inherit;font-size:11px;padding:6px 0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+.nav button svg{width:22px;height:22px}.nav button[aria-current=true]{color:var(--accent);font-weight:650}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:14px 16px}
+.card h3{margin:0 0 8px;font-size:15px}
+.row{display:flex;align-items:center;gap:12px}.sp{justify-content:space-between}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile .n{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums}.tile .l{font-size:13px;color:var(--muted)}
+.muted{color:var(--muted);font-size:13px}
+.btn{border:0;border-radius:14px;padding:14px 16px;font:inherit;font-weight:600;font-size:15px;cursor:pointer;min-height:48px;background:var(--accent);color:#fff;width:100%}
+.btn.sec{background:var(--accentbg);color:var(--accent)}.btn.ghost{background:transparent;border:1px solid var(--border);color:var(--text)}
+.btn.sm{min-height:36px;padding:8px 14px;width:auto;font-size:13px;border-radius:12px}
+.btn:focus-visible,.side button:focus-visible,.nav button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:600;background:var(--accentbg);color:var(--accent)}
+.chip.ok{background:var(--okbg);color:var(--ok)}.chip.warn{background:var(--warnbg);color:var(--warn)}.chip.bad{background:var(--dangerbg);color:var(--danger)}
+.chip.grey{background:var(--border);color:var(--muted)}
+.ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:#fff;font-weight:700;flex:none}
+.bar{height:8px;background:var(--border);border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .6s}
+.grow{flex:1;min-width:0}.name{font-weight:600;font-size:15px}
+input,textarea,select{width:100%;font:inherit;padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:var(--surface);color:var(--text)}
+label{font-size:13px;color:var(--muted);display:block;margin:6px 0 4px}
+.seg{display:flex;background:var(--border);border-radius:12px;padding:3px}.seg button{flex:1;border:0;background:none;padding:8px;border-radius:10px;font:inherit;font-size:13px;color:var(--text);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--surface);font-weight:650}
+.ring{width:120px;height:120px;flex:none}
+.banner{background:var(--warnbg);color:var(--warn);border-radius:14px;padding:10px 12px;font-size:13px;font-weight:550}
+.hero{background:linear-gradient(160deg,var(--navy-900),var(--navy-700));color:#fff;border-radius:0;flex:1;display:flex;flex-direction:column;justify-content:center;padding:28px;gap:14px}
+.hero h2{font-size:30px;margin:0;line-height:1.15}.hero p{margin:0;opacity:.85}
+.hero .btn.ghost{color:#fff;border-color:rgba(255,255,255,.4)}
+.blockscreen{background:var(--navy-900);color:#fff;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:28px;gap:12px}
+.timeline{display:flex;gap:6px;align-items:center;font-size:12px;flex-wrap:wrap}
+.step{display:inline-flex;gap:4px;align-items:center;color:var(--muted)}.step.on{color:var(--ok);font-weight:650}.step.cur{color:var(--accent);font-weight:650}
+.note{font-size:12px;color:var(--muted);margin-top:6px}
+@media (prefers-reduced-motion:reduce){.bar i{transition:none}}
+@media (max-width:760px){.shell{flex-direction:column;align-items:center}.side{position:static;width:100%;max-width:390px}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <nav class="side" aria-label="Prototype screens">
+    <h1>FamilyGuard prototype</h1>
+    <p>Phase 2 design. Click screens, press Block on Applications.</p>
+    <div id="list"></div>
+    <div class="theme"><label style="display:inline"><input type="checkbox" id="dark" style="width:auto"> Dark mode</label></div>
+  </nav>
+  <div class="phone"><div class="screen" id="screen" aria-live="polite"></div></div>
+</div>
+<script>
+const I={
+ home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>',
+ apps:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>',
+ clock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+ chart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>',
+ bell:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 21h4"/></svg>',
+ shield:'<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg>'
+};
+const nav=(items,cur,go)=>`<div class="nav" role="navigation">${items.map(([k,l,i])=>`<button ${k===cur?'aria-current="true"':''} onclick="show('${k}')">${I[i]}<span>${l}</span></button>`).join('')}</div>`;
+const sb=t=>`<div class="status"><span>9:41</span><span>${t||''}</span></div>`;
+const bar=(t,s)=>`<div class="appbar"><div class="t">${t}</div>${s?`<div class="s">${s}</div>`:''}</div>`;
+const pNav=c=>nav([['p_dash','Home','home'],['p_apps','Apps','apps'],['p_sched','Schedules','clock'],['p_reports','Reports','chart'],['p_notif','Alerts','bell']],c);
+const ring=(pct,txt,sub,col='var(--accent)')=>{const r=48,c=2*Math.PI*r;return `<svg class="ring" viewBox="0 0 120 120" role="img" aria-label="${txt} ${sub}"><circle cx="60" cy="60" r="${r}" fill="none" stroke="var(--border)" stroke-width="12"/><circle cx="60" cy="60" r="${r}" fill="none" stroke="${col}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${c*pct} ${c}" transform="rotate(-90 60 60)"/><text x="60" y="58" text-anchor="middle" font-size="20" font-weight="700" fill="var(--text)">${txt}</text><text x="60" y="76" text-anchor="middle" font-size="10" fill="var(--muted)">${sub}</text></svg>`};
+const bars=(vals,labels,hl)=>{const m=Math.max(...vals);return `<svg viewBox="0 0 300 120" width="100%" role="img" aria-label="Daily screen time, hours: ${vals.join(', ')}">${vals.map((v,i)=>{const h=v/m*80;return `<rect x="${i*42+10}" y="${90-h}" width="26" height="${h}" rx="7" fill="${i===hl?'var(--accent)':'var(--border)'}"/><text x="${i*42+23}" y="106" font-size="10" text-anchor="middle" fill="var(--muted)">${labels[i]}</text><text x="${i*42+23}" y="${84-h}" font-size="10" text-anchor="middle" fill="var(--muted)">${v}</text>`}).join('')}</svg>`};
+const app=(n,col,t,lim,pct,right)=>`<div class="card"><div class="row"><div class="ic" style="background:${col}" aria-hidden="true">${n[0]}</div><div class="grow"><div class="name">${n}</div><div class="muted">${t}${lim?` of ${lim}`:''}</div>${pct!=null?`<div class="bar" style="margin-top:6px"><i style="width:${pct}%;background:${pct>=100?'var(--danger)':'var(--accent)'}"></i></div>`:''}</div>${right||''}</div></div>`;
+
+let blockState=0; // 0 unblocked, 1..4 lifecycle
+const steps=['Queued','Sent','Received','Enforced'];
+const S={
+ welcome:{g:'Parent',t:'Welcome',r:()=>`${sb()}<div class="hero"><div style="font-size:14px;opacity:.8">FamilyGuard AI</div><h2>Healthy screen habits, together.</h2><p>See how your child uses their phone and set limits that are clear, fair and visible to them.</p><div class="note" style="color:#fff;opacity:.75">Your child always knows what is monitored. Nothing is hidden.</div><button class="btn" onclick="show('register')">Create account</button><button class="btn ghost" onclick="show('login')">I already have an account</button></div>`},
+ register:{g:'Parent',t:'Register',r:()=>`${sb()}${bar('Create your account','Step 1 of 2')}<div class="body"><div><label for="a">Full name</label><input id="a" value="Sara Ahmed"><label for="b">Email</label><input id="b" value="sara@example.com"><label for="c">Password</label><input id="c" type="password" value="••••••••••"></div><label style="display:flex;gap:10px;align-items:flex-start;color:var(--text)"><input type="checkbox" checked style="width:20px;margin-top:2px"> I am the parent or legal guardian of the children I will add, and I will tell them how their device is supervised.</label><button class="btn" onclick="show('p_dash')">Continue</button></div>`},
+ login:{g:'Parent',t:'Login',r:()=>`${sb()}${bar('Welcome back')}<div class="body"><label for="e">Email</label><input id="e" value="sara@example.com"><label for="p">Password</label><input id="p" type="password" value="••••••••"><button class="btn" onclick="show('p_dash')">Log in</button><button class="btn ghost">Forgot password</button></div>`},
+ p_dash:{g:'Parent',t:'Family dashboard',nav:1,r:()=>`${sb()}${bar('Good evening, Sara','2 children · 2 devices online')}<div class="body">
+  <div class="seg" role="group" aria-label="Child"><button aria-pressed="true">Ali</button><button aria-pressed="false">Mona</button></div>
+  <div class="card row">${ring(.62,'2h 05m','of 3h limit')}<div class="grow"><div class="name">Ali · today</div><div class="muted">55 min left</div><div style="margin-top:8px"><span class="chip ok">${I.shield} Strong enforcement</span></div></div></div>
+  <div class="tiles"><div class="card tile"><div class="n">3</div><div class="l">Apps restricted</div></div><div class="card tile" onclick="show('p_req')" style="cursor:pointer"><div class="n">1</div><div class="l">Time request waiting</div></div></div>
+  <div class="card"><h3>This week</h3>${bars([2.4,3.1,2.2,2.9,2.1,3.8,2.0],['M','T','W','T','F','S','S'],6)}</div>
+  <div class="card"><h3>Most used today</h3>
+    <div class="row sp" style="margin-bottom:8px"><span>YouTube</span><span class="muted">52 min</span></div>
+    <div class="row sp" style="margin-bottom:8px"><span>Roblox</span><span class="muted">31 min</span></div>
+    <div class="row sp"><span>Khan Academy</span><span class="muted">24 min</span></div></div>
+  <div class="card"><h3>Wellbeing overview</h3><div class="row sp"><div><div style="font-size:28px;font-weight:700">78<span class="muted"> / 100</span></div><div class="muted">Up 6 from last week</div></div><button class="btn sec sm" onclick="show('p_ai')">Why?</button></div><div class="note">A guide to habits, not a medical or psychological assessment.</div></div>
+  </div>${pNav('p_dash')}`},
+ p_apps:{g:'Parent',t:'Application management',nav:1,r:()=>{
+   const chip=blockState===0?'':blockState<4?`<span class="chip">${steps[blockState-1]}…</span>`:`<span class="chip ok">${I.shield} Enforced</span>`;
+   const tl=blockState===0?'':`<div class="timeline" aria-label="Command status">${steps.map((s,i)=>`<span class="step ${i<blockState-(blockState<4?1:0)||blockState===4?'on':''} ${i===blockState-1&&blockState<4?'cur':''}">${i<blockState-(blockState<4?1:0)||blockState===4?'✓':'○'} ${s}</span>`).join('<span class="muted">›</span>')}</div>`;
+   return `${sb()}${bar('Applications','Ali’s phone · Strong enforcement')}<div class="body">
+  <div class="seg" role="group"><button aria-pressed="true">All</button><button aria-pressed="false">Social</button><button aria-pressed="false">Games</button><button aria-pressed="false">Video</button></div>
+  <div class="card"><div class="row"><div class="ic" style="background:var(--social)" aria-hidden="true">T</div><div class="grow"><div class="name">TikTok</div><div class="muted">Social · 48 min today</div></div>${chip}</div>
+   ${tl}<div style="margin-top:10px" class="row">${blockState===0||blockState===4?`<button class="btn sm" style="${blockState===4?'background:var(--accentbg);color:var(--accent)':''}" onclick="doBlock(${blockState===4?'true':'false'})">${blockState===4?'Unblock':'Block'}</button>`:`<button class="btn sm ghost" disabled>Working…</button>`}<span class="muted">${blockState===4?'Confirmed by the device just now.':'Push delivery is not proof; we wait for the device.'}</span></div></div>
+  ${app('YouTube','var(--video)','52 min','1h',87,'<span class="chip warn">Limit soon</span>')}
+  ${app('Roblox','var(--games)','31 min','30 min',100,'<span class="chip bad">Over limit</span>')}
+  ${app('Khan Academy','var(--edu)','24 min','',null,'<span class="chip grey">Always allowed</span>')}
+  <div class="note">Basic-tier devices show “Basic enforcement (can be bypassed)” next to every block.</div></div>${pNav('p_apps')}`}},
+ p_sched:{g:'Parent',t:'Schedules and limits',nav:1,r:()=>`${sb()}${bar('Schedules','Ali')}<div class="body">
+  <div class="card"><h3>Daily limit</h3><div class="row sp"><span>Weekdays</span><b>3 h</b></div><input type="range" min="0" max="8" value="3" aria-label="Weekday limit hours"><div class="row sp"><span>Weekends</span><b>4 h</b></div><input type="range" min="0" max="8" value="4" aria-label="Weekend limit hours"></div>
+  <div class="card"><h3>Category limits</h3><div class="row sp"><span>Social media</span><b>45 min</b></div><div class="row sp" style="margin-top:6px"><span>Games</span><b>30 min</b></div></div>
+  <div class="card"><h3>Daily timeline</h3><svg viewBox="0 0 300 54" width="100%" role="img" aria-label="Sleep 9:30 PM to 6 AM, study 7 PM to 9 PM"><rect x="0" y="14" width="300" height="22" rx="8" fill="var(--border)"/><rect x="0" y="14" width="75" height="22" rx="8" fill="var(--navy-700)"/><rect x="236" y="14" width="64" height="22" rx="8" fill="var(--navy-700)"/><rect x="196" y="14" width="40" height="22" fill="var(--accent)"/><text x="4" y="50" font-size="10" fill="var(--muted)">12a</text><text x="146" y="50" font-size="10" fill="var(--muted)">12p</text><text x="276" y="50" font-size="10" fill="var(--muted)">12a</text></svg>
+   <div class="row" style="gap:16px;margin-top:6px;font-size:12px"><span><b style="color:var(--navy-700)">■</b> Bedtime 9:30 PM–6 AM</span><span><b style="color:var(--accent)">■</b> Study 7–9 PM</span></div></div>
+  <button class="btn">Add schedule</button><button class="btn ghost">Grant extra time today</button></div>${pNav('p_sched')}`},
+ p_reports:{g:'Parent',t:'Reports',nav:1,r:()=>`${sb()}${bar('Reports','Ali')}<div class="body">
+  <div class="seg" role="group"><button aria-pressed="false">Daily</button><button aria-pressed="true">Weekly</button><button aria-pressed="false">Monthly</button></div>
+  <div class="card"><h3>Screen time by day</h3>${bars([2.4,3.1,2.2,2.9,2.1,3.8,2.0],['M','T','W','T','F','S','S'],5)}</div>
+  <div class="card"><h3>By category</h3><div class="bar" style="display:flex;height:14px"><i style="width:34%;background:var(--video)"></i><i style="width:26%;background:var(--games)"></i><i style="width:22%;background:var(--social)"></i><i style="width:18%;background:var(--edu)"></i></div>
+   <div class="muted" style="margin-top:8px">Video 34% · Games 26% · Social 22% · Education 18%</div></div>
+  <div class="card"><h3>Insight</h3><div>Entertainment time rose 20% vs last week, mostly after 9 PM on Saturday.</div><div class="note">Based on 7 days of data from Ali’s phone.</div></div>
+  <button class="btn">Export PDF</button></div>${pNav('p_reports')}`},
+ p_notif:{g:'Parent',t:'Notifications',nav:1,r:()=>`${sb()}${bar('Notifications')}<div class="body">
+  <div class="card row"><span class="chip warn">Request</span><div class="grow">Ali asked for 30 more minutes<div class="muted">5 min ago</div></div><button class="btn sm" onclick="show('p_req')">Open</button></div>
+  <div class="card row"><span class="chip ok">Enforced</span><div class="grow">Roblox blocked on Ali’s phone<div class="muted">1 h ago</div></div></div>
+  <div class="card row"><span class="chip bad">Failed</span><div class="grow">Usage access turned off on Mona’s phone<div class="muted">Yesterday · tap for fix</div></div></div>
+  <div class="card row"><span class="chip grey">Info</span><div class="grow">Mona’s phone was offline for 40 min</div></div></div>${pNav('p_notif')}`},
+ p_req:{g:'Parent',t:'Time request',r:()=>`${sb()}${bar('Time request','From Ali · 5 min ago')}<div class="body"><div class="card"><div class="name">30 more minutes today</div><p style="margin:8px 0">“Finishing my group project video.”</p><div class="muted">Used today: 3 h of 3 h limit</div></div><button class="btn" onclick="show('p_notif')">Approve 30 min</button><button class="btn sec">Give 15 min instead</button><button class="btn ghost" onclick="show('p_notif')">Decline</button><div class="note">Ali will see your answer right away.</div></div>`},
+ p_ai:{g:'Parent',t:'AI assistant',r:()=>`${sb()}${bar('Ask about Ali’s habits','Answers use only your family’s data')}<div class="body"><div class="card" style="align-self:flex-end;background:var(--accentbg)">How much time on social media this week?</div>
+  <div class="card"><b>2 h 35 min</b> across TikTok (1 h 48) and Instagram (47 min). That is 18 min less than last week.<div class="note">Based on 7 days · Ali’s phone · updated 2 min ago</div></div>
+  <div class="card" style="align-self:flex-end;background:var(--accentbg)">Should I change his bedtime?</div>
+  <div class="card">Ali used his phone after bedtime on 3 of 7 nights, usually 10:00–10:40 PM. You could try a 10:00 PM wind-down, then review in two weeks.<div class="note">Suggestion only. Based on usage events 29 Oct–4 Nov.</div></div>
+  <input aria-label="Ask a question" placeholder="Ask a question…"></div>`},
+ p_settings:{g:'Parent',t:'Devices and settings',r:()=>`${sb()}${bar('Devices and settings')}<div class="body">
+  <div class="card"><div class="row sp"><div class="name">Ali’s phone</div><span class="chip ok">${I.shield} Strong</span></div><div class="muted">Online · synced 2 min ago · battery 64%</div></div>
+  <div class="card"><div class="row sp"><div class="name">Mona’s phone</div><span class="chip warn">Basic</span></div><div class="muted">Offline 40 min · synced 1 h ago</div><div class="note">Basic: blocks can be bypassed (force-stop, permission changes). <u>Learn how to upgrade</u></div></div>
+  <button class="btn">Add a device</button><div class="card"><h3>Pairing code</h3><div style="font-size:32px;letter-spacing:.2em;font-weight:700">483 921</div><div class="muted">Expires in 9:42 · single use</div></div>
+  <div class="card"><h3>Family</h3><div class="muted">Sara (owner) · Omar (guardian). Policy changes are visible to both.</div></div></div>`},
+ c_pair:{g:'Child',t:'Pair and consent',r:()=>`${sb()}${bar('Connect to your parent','Enter the code on your parent’s phone')}<div class="body"><input aria-label="Pairing code" value="483 921" style="font-size:24px;letter-spacing:.2em;text-align:center"><div class="card"><h3>What your parent can see</h3><div class="muted">✓ Which apps you use and for how long<br>✓ Your daily screen time<br>✓ Whether this phone is online</div><h3 style="margin-top:10px">What they can do</h3><div class="muted">✓ Set time limits and bedtime<br>✓ Block apps (you’ll see a message explaining why)</div><h3 style="margin-top:10px">What is never collected</h3><div class="muted">✗ Messages, calls or photos<br>✗ Passwords or what you type<br>✗ Banking information</div></div><label style="display:flex;gap:10px;color:var(--text)"><input type="checkbox" checked style="width:20px"> I understand how this works</label><button class="btn" onclick="show('c_dash')">Accept and connect</button></div>`},
+ c_dash:{g:'Child',t:'Dashboard',r:()=>`${sb()}${bar('Hi Ali','Today with your parents’ limits')}<div class="body">
+  <div class="card row">${ring(.62,'55 min','left today')}<div class="grow"><div class="name">2 h 05 min used</div><div class="muted">of 3 h</div><div class="muted" style="margin-top:6px">Bedtime starts 9:30 PM</div></div></div>
+  <div class="card"><h3>Your limits</h3><div class="row sp"><span>Games</span><span class="chip bad">30/30 min</span></div><div class="row sp" style="margin-top:6px"><span>Social</span><span class="chip">12/45 min</span></div></div>
+  <div class="card"><h3>Blocked apps</h3><div class="muted">TikTok · set by Mom on 4 Nov</div></div>
+  <button class="btn sec" onclick="show('c_req')">Request more time</button><button class="btn ghost" onclick="show('c_block')">See blocked-app screen</button>
+  <div class="note">Last synced 2 min ago · <span style="text-decoration:underline" onclick="show('c_privacy')">What is monitored?</span></div></div>`},
+ c_block:{g:'Child',t:'Block screen',r:()=>`${sb()}<div class="blockscreen"><div style="font-size:42px">🔒</div><div style="font-size:22px;font-weight:650">TikTok is blocked</div><div style="opacity:.85">Your parent blocked this app on 4 Nov.</div><div style="opacity:.7;font-size:13px">Free again at 6:00 AM or when your parent changes the rule.</div><button class="btn" style="margin-top:12px" onclick="show('c_req')">Ask for time</button><button class="btn ghost" style="color:#fff;border-color:rgba(255,255,255,.4)" onclick="show('c_dash')">Back to home</button></div>`},
+ c_req:{g:'Child',t:'Request time',r:()=>`${sb()}${bar('Ask for more time','Your parent will see this')}<div class="body"><div class="seg" role="group"><button aria-pressed="false">15 min</button><button aria-pressed="true">30 min</button><button aria-pressed="false">60 min</button></div><label for="r">Why do you need it?</label><textarea id="r" rows="4">Finishing my group project video.</textarea><button class="btn" onclick="show('c_sent')">Send request</button></div>`},
+ c_sent:{g:'Child',t:'Request sent',r:()=>`${sb()}${bar('Request sent')}<div class="body"><div class="card"><div class="name">Waiting for your parent</div><div class="muted">You will get a notification with their answer.</div></div><button class="btn ghost" onclick="show('c_dash')">Back to home</button></div>`},
+ c_privacy:{g:'Child',t:'Privacy and settings',r:()=>`${sb()}${bar('Privacy and settings')}<div class="body"><div class="banner">Monitoring is on. A notification stays visible while FamilyGuard works on this phone.</div><div class="card"><h3>Who can see your usage</h3><div class="muted">Sara and Omar (your parents). Every rule change is recorded and visible to both.</div></div><div class="card"><h3>Permissions</h3><div class="row sp"><span>Usage access</span><span class="chip ok">On</span></div><div class="row sp" style="margin-top:6px"><span>Display over apps</span><span class="chip ok">On</span></div></div><div class="card"><h3>Connection</h3><div class="muted">Last synced 2 min ago</div></div><button class="btn ghost">Unpair this phone (asks your parent)</button></div>`}
+};
+const order=Object.keys(S);
+let cur='welcome';
+function show(k){cur=k;render()}
+function doBlock(un){if(un){blockState=0;render();return}
+  blockState=1;render();let n=1;const t=setInterval(()=>{n++;blockState=n;if(cur==='p_apps')render();if(n>=4)clearInterval(t)},900)}
+function render(){
+  document.getElementById('screen').innerHTML=S[cur].r();
+  document.getElementById('list').innerHTML=['Parent','Child'].map(g=>`<div class="grp">${g} app</div>`+order.filter(k=>S[k].g===g).map(k=>`<button ${k===cur?'aria-current="true"':''} onclick="show('${k}')">${S[k].t}</button>`).join('')).join('');
+}
+// parent extras are already in order list; hide duplicate by filtering
+const dup=document.createElement('style');
+document.getElementById('dark').addEventListener('change',e=>{document.documentElement.dataset.theme=e.target.checked?'dark':'light'});
+render();
+</script>
+</body>
+</html>

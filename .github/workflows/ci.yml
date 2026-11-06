@@ -1,0 +1,117 @@
+# FamilyGuard CI. Written without being able to run it (this project is not in a Git repository yet and the author's
+# machine has no Docker), so expect to fix small things on the first run. Versions below match what was tested locally:
+# Node 22 (tested on 24), Flutter 3.32.1, JDK 21.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: familyguard
+          POSTGRES_PASSWORD: familyguard_dev # throwaway CI database only
+          POSTGRES_DB: familyguard
+        ports: ['5433:5432']
+        options: >-
+          --health-cmd "pg_isready -U familyguard" --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://familyguard:familyguard_dev@localhost:5433/familyguard?schema=public
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - run: npx prisma generate
+      - run: npx prisma migrate deploy
+      - run: npx tsc --noEmit
+      - run: npm test
+      # Fails the build on high/critical findings in what we ship. Dev-tooling findings are tracked in
+      # documentation/security/DEPENDENCY-AUDIT.md and do not block.
+      - run: npm audit --omit=dev --audit-level=high
+
+  backend-image:
+    runs-on: ubuntu-latest
+    needs: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build runtime image
+        uses: docker/build-push-action@v6
+        with:
+          context: backend
+          target: runtime
+          load: true
+          tags: familyguard-api:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Build migration image
+        uses: docker/build-push-action@v6
+        with:
+          context: backend
+          target: migrate
+          load: true
+          tags: familyguard-migrate:ci
+          cache-from: type=gha
+      - name: The image must refuse to start with unsafe production settings
+        run: |
+          set -e
+          out=$(docker run --rm -e NODE_ENV=production -e FG_DISABLE_THROTTLE=1 familyguard-api:ci 2>&1 || true)
+          echo "$out"
+          echo "$out" | grep -q "Refusing to start with unsafe production configuration"
+      - name: Scan the runtime image
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: familyguard-api:ci
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+
+  parent-app:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: parent-app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.32.1
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+
+  child-android:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: child-android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - run: ./gradlew :app:testDebugUnitTest :app:assembleDebug --console=plain

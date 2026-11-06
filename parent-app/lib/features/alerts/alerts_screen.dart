@@ -1,0 +1,172 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../core/format.dart';
+import '../../core/theme.dart';
+import '../../state/models.dart';
+import '../../state/providers.dart';
+import '../../widgets/common.dart';
+
+class AlertsScreen extends ConsumerStatefulWidget {
+  const AlertsScreen({super.key});
+  @override
+  ConsumerState<AlertsScreen> createState() => _AlertsState();
+}
+
+class _AlertsState extends ConsumerState<AlertsScreen> {
+  Timer? _t;
+  @override
+  void initState() {
+    super.initState();
+    // no push channel to the parent app yet (needs Firebase): refresh while this tab is open
+    _t = Timer.periodic(const Duration(seconds: 15), (_) => ref.invalidate(notificationsProvider));
+  }
+
+  @override
+  void dispose() {
+    _t?.cancel();
+    super.dispose();
+  }
+
+  (IconData, ChipKind) _style(String type) => switch (type) {
+        'RESTRICTION_APPLIED' => (Icons.verified_user, ChipKind.ok),
+        'RESTRICTION_FAILED' => (Icons.error_outline, ChipKind.bad),
+        'TIME_REQUEST' => (Icons.access_time, ChipKind.warn),
+        'DEVICE_DISCONNECTED' => (Icons.cloud_off, ChipKind.warn),
+        'DEVICE_PAIRED' => (Icons.phone_android, ChipKind.info),
+        'LIMIT_REACHED' => (Icons.timer_off, ChipKind.warn),
+        'REPORT_READY' => (Icons.bar_chart, ChipKind.info),
+        _ => (Icons.info_outline, ChipKind.neutral),
+      };
+
+  String _label(String type) => switch (type) {
+        'RESTRICTION_APPLIED' => 'Enforced',
+        'RESTRICTION_FAILED' => 'Failed',
+        'TIME_REQUEST' => 'Request',
+        'DEVICE_DISCONNECTED' => 'Offline',
+        'DEVICE_PAIRED' => 'Paired',
+        'LIMIT_REACHED' => 'Limit',
+        'REPORT_READY' => 'Weekly report',
+        _ => 'Info',
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    final n = ref.watch(notificationsProvider);
+    return Scaffold(
+      appBar: AppBar(
+        toolbarHeight: 72,
+        title: const Text('Alerts', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
+        actions: [
+          TextButton(
+            onPressed: () async {
+              await ref.read(apiProvider).post('/notifications/read-all');
+              ref.invalidate(notificationsProvider);
+            },
+            child: const Text('Mark all read', style: TextStyle(color: Colors.white)),
+          ),
+        ],
+      ),
+      body: RefreshIndicator(
+        onRefresh: () async => ref.invalidate(notificationsProvider),
+        child: n.when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (e, _) => ErrorView(e, onRetry: () => ref.invalidate(notificationsProvider)),
+          data: (list) => list.isEmpty
+              ? ListView(children: const [SizedBox(height: 80), EmptyState(icon: Icons.notifications_none, title: 'Nothing yet', message: 'You will see time requests, confirmed restrictions and device problems here.')])
+              : ListView.separated(
+                  padding: const EdgeInsets.all(16), itemCount: list.length, separatorBuilder: (_, __) => const SizedBox(height: 10),
+                  itemBuilder: (context, i) {
+                    final a = list[i];
+                    final (icon, kind) = _style(a.type);
+                    return SectionCard(
+                      onTap: () async {
+                        if (!a.read) {
+                          await ref.read(apiProvider).post('/notifications/${a.id}/read');
+                          ref.invalidate(notificationsProvider);
+                        }
+                        if (a.type == 'TIME_REQUEST' && context.mounted) context.push('/requests');
+                        if (a.type == 'REPORT_READY' && context.mounted) {
+                          if (a.childId != null) ref.read(selectedChildIdProvider.notifier).state = a.childId;
+                          context.go('/reports');
+                        }
+                      },
+                      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Row(children: [
+                            StatusChip(_label(a.type), kind, icon: icon),
+                            const Spacer(),
+                            Text(ago(a.createdAt), style: TextStyle(fontSize: 12, color: context.fg.muted)),
+                          ]),
+                          const SizedBox(height: 8),
+                          Text(a.title, style: TextStyle(fontWeight: a.read ? FontWeight.w500 : FontWeight.w800)),
+                          Text(a.body, style: TextStyle(color: context.fg.muted)),
+                        ])),
+                        if (!a.read) Padding(padding: const EdgeInsets.only(left: 8, top: 4), child: Icon(Icons.circle, size: 10, color: Theme.of(context).colorScheme.primary, semanticLabel: 'Unread')),
+                      ]),
+                    );
+                  },
+                ),
+        ),
+      ),
+    );
+  }
+}
+
+class RequestsScreen extends ConsumerWidget {
+  const RequestsScreen({super.key});
+
+  Future<void> _decide(BuildContext context, WidgetRef ref, Child child, TimeRequest r, bool approve, {int? minutes}) async {
+    try {
+      await ref.read(apiProvider).post('/time-requests/${r.id}/decision', body: {'approve': approve, 'grantedMinutes': ?minutes});
+      ref.invalidate(requestsProvider(child.id));
+      ref.invalidate(commandsProvider(child.id));
+      if (context.mounted) showInfo(context, approve ? '${minutes ?? r.minutes} minutes granted' : 'Request declined');
+    } catch (e) {
+      if (context.mounted) showError(context, e);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final child = ref.watch(currentChildProvider);
+    return Scaffold(
+      appBar: AppBar(title: const Text('Time requests')),
+      body: child == null
+          ? const EmptyState(icon: Icons.child_care, title: 'No child selected', message: 'Add a child first.')
+          : AsyncBody<List<TimeRequest>>(
+              value: ref.watch(requestsProvider(child.id)), onRetry: () => ref.invalidate(requestsProvider(child.id)),
+              builder: (list) => list.isEmpty
+                  ? const EmptyState(icon: Icons.access_time, title: 'No requests', message: 'When your child asks for more time it shows up here.')
+                  : ListView(padding: const EdgeInsets.all(16), children: [
+                      for (final r in list)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: SectionCard(
+                            title: '${child.name} asked for ${r.minutes} min',
+                            trailing: StatusChip(r.status.toLowerCase(), r.pending ? ChipKind.warn : (r.status == 'APPROVED' ? ChipKind.ok : ChipKind.neutral)),
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              if (r.reason != null) Text('"${r.reason}"'),
+                              Text(ago(r.createdAt), style: TextStyle(fontSize: 12, color: context.fg.muted)),
+                              if (r.pending) ...[
+                                const SizedBox(height: 12),
+                                FilledButton(onPressed: () => _decide(context, ref, child, r, true), child: Text('Approve ${r.minutes} min')),
+                                if (r.minutes > 15) ...[
+                                  const SizedBox(height: 8),
+                                  OutlinedButton(onPressed: () => _decide(context, ref, child, r, true, minutes: 15), child: const Text('Give 15 min instead')),
+                                ],
+                                const SizedBox(height: 8),
+                                TextButton(onPressed: () => _decide(context, ref, child, r, false), child: const Text('Decline')),
+                              ] else if (r.granted != null && r.status == 'APPROVED')
+                                Text('Granted ${r.granted} min', style: TextStyle(color: context.fg.ok)),
+                            ]),
+                          ),
+                        ),
+                    ]),
+            ),
+    );
+  }
+}

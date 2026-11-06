@@ -1,0 +1,265 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../core/api_client.dart';
+import '../core/theme.dart';
+import '../state/models.dart';
+import '../state/providers.dart';
+
+enum ChipKind { info, ok, warn, bad, neutral }
+
+/// Status is never conveyed by colour alone: every chip has an icon and a text label.
+class StatusChip extends StatelessWidget {
+  const StatusChip(this.label, this.kind, {this.icon, super.key});
+  final String label;
+  final ChipKind kind;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = context.fg;
+    final accent = Theme.of(context).colorScheme.primary;
+    final (bg, color) = switch (kind) {
+      ChipKind.ok => (fg.okBg, fg.ok),
+      ChipKind.warn => (fg.warnBg, fg.warn),
+      ChipKind.bad => (fg.dangerBg, fg.danger),
+      ChipKind.neutral => (fg.border, fg.muted),
+      ChipKind.info => (fg.accentBg, accent),
+    };
+    return Semantics(
+      label: 'Status: $label',
+      excludeSemantics: true, // read once ("Status: …"), not again from the inner text
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(99)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          if (icon != null) ...[Icon(icon, size: 14, color: color), const SizedBox(width: 4)],
+          Flexible(child: Text(label, style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis)),
+        ]),
+      ),
+    );
+  }
+}
+
+class TierBadge extends StatelessWidget {
+  const TierBadge({required this.strong, super.key});
+  final bool strong;
+  @override
+  Widget build(BuildContext context) => StatusChip(strong ? 'Strong enforcement' : 'Basic (can be bypassed)',
+      strong ? ChipKind.ok : ChipKind.warn, icon: strong ? Icons.verified_user : Icons.shield_outlined);
+}
+
+/// Honest chip for the latest command on an app. Never says "Blocked" before the device confirms.
+StatusChip commandChip(CommandView? c, {required bool desiredBlocked}) {
+  if (c == null) {
+    return desiredBlocked
+        ? const StatusChip('Waiting for a device', ChipKind.neutral, icon: Icons.hourglass_empty)
+        : const StatusChip('Allowed', ChipKind.neutral, icon: Icons.check);
+  }
+  final undo = c.type == 'UNBLOCK_APPLICATION';
+  switch (c.status) {
+    case 'PENDING':
+      return const StatusChip('Queued', ChipKind.info, icon: Icons.schedule);
+    case 'SENT':
+      return const StatusChip('Sent', ChipKind.info, icon: Icons.send);
+    case 'RECEIVED':
+      return const StatusChip('Received', ChipKind.info, icon: Icons.inbox);
+    case 'EXECUTED':
+      if (undo) return const StatusChip('Allowed (confirmed)', ChipKind.ok, icon: Icons.check_circle);
+      final t = c.tier == 'STRONG' ? 'Strong' : 'Basic';
+      return StatusChip('Enforced · $t', c.tier == 'STRONG' ? ChipKind.ok : ChipKind.warn, icon: Icons.verified_user);
+    case 'FAILED':
+      return StatusChip('Failed: ${c.failureCode ?? 'unknown'}', ChipKind.bad, icon: Icons.error_outline);
+    case 'EXPIRED':
+      return c.failureCode == 'SUPERSEDED'
+          ? const StatusChip('Replaced', ChipKind.neutral, icon: Icons.swap_horiz)
+          : const StatusChip('Not confirmed in time', ChipKind.bad, icon: Icons.timer_off);
+  }
+  return StatusChip(c.status, ChipKind.neutral);
+}
+
+class UsageRing extends StatelessWidget {
+  const UsageRing({required this.fraction, required this.center, required this.caption, this.size = 120, super.key});
+  final double fraction;
+  final String center, caption;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final over = fraction >= 1;
+    return Semantics(
+      label: '$center $caption',
+      child: SizedBox(
+        width: size, height: size,
+        child: Stack(alignment: Alignment.center, children: [
+          CustomPaint(size: Size.square(size), painter: _RingPainter(fraction.clamp(0, 1).toDouble(), context.fg.border, over ? context.fg.danger : Theme.of(context).colorScheme.primary)),
+          Column(mainAxisSize: MainAxisSize.min, children: [
+            Text(center, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+            Text(caption, style: TextStyle(fontSize: 11, color: context.fg.muted)),
+          ]),
+        ]),
+      ),
+    );
+  }
+}
+
+class _RingPainter extends CustomPainter {
+  _RingPainter(this.f, this.track, this.color);
+  final double f;
+  final Color track, color;
+  @override
+  void paint(Canvas canvas, Size s) {
+    const w = 12.0;
+    final r = Rect.fromCircle(center: s.center(Offset.zero), radius: (s.width - w) / 2);
+    final p = Paint()..style = PaintingStyle.stroke..strokeWidth = w..strokeCap = StrokeCap.round;
+    canvas.drawArc(r, 0, math.pi * 2, false, p..color = track);
+    canvas.drawArc(r, -math.pi / 2, math.pi * 2 * f, false, p..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_RingPainter o) => o.f != f || o.color != color;
+}
+
+class MiniBars extends StatelessWidget {
+  const MiniBars({required this.values, required this.labels, this.highlight, this.valueLabel, super.key});
+  final List<double> values;
+  final List<String> labels;
+  final int? highlight;
+  final String Function(double)? valueLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final maxV = values.fold<double>(0, math.max);
+    final summary = [for (var i = 0; i < values.length; i++) '${labels[i]} ${valueLabel?.call(values[i]) ?? values[i]}'].join(', ');
+    return Semantics(
+      label: 'Chart. $summary',
+      child: SizedBox(
+        height: 120,
+        child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          for (var i = 0; i < values.length; i++)
+            Expanded(
+              child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
+                Text(valueLabel?.call(values[i]) ?? '', softWrap: false, maxLines: 1, style: TextStyle(fontSize: 10, color: context.fg.muted)),
+                const SizedBox(height: 2),
+                Container(
+                  height: maxV == 0 ? 2 : math.max(2, 70 * values[i] / maxV), margin: EdgeInsets.symmetric(horizontal: values.length > 12 ? 1 : 6), // dense charts (a month) need thin gaps
+                  decoration: BoxDecoration(color: i == highlight ? Theme.of(context).colorScheme.primary : context.fg.border, borderRadius: BorderRadius.circular(6)),
+                ),
+                const SizedBox(height: 4),
+                Text(labels[i], softWrap: false, maxLines: 1, style: TextStyle(fontSize: 11, color: context.fg.muted)),
+              ]),
+            ),
+        ]),
+      ),
+    );
+  }
+}
+
+class SectionCard extends StatelessWidget {
+  const SectionCard({this.title, required this.child, this.trailing, this.onTap, super.key});
+  final String? title;
+  final Widget child;
+  final Widget? trailing;
+  final VoidCallback? onTap;
+  @override
+  Widget build(BuildContext context) => Card(
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20), onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              if (title != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Row(children: [Expanded(child: Text(title!, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700))), ?trailing]),
+                ),
+              child,
+            ]),
+          ),
+        ),
+      );
+}
+
+class EmptyState extends StatelessWidget {
+  const EmptyState({required this.icon, required this.title, required this.message, this.action, super.key});
+  final IconData icon;
+  final String title, message;
+  final Widget? action;
+  @override
+  Widget build(BuildContext context) => Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Icon(icon, size: 48, color: context.fg.muted),
+            const SizedBox(height: 12),
+            Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700), textAlign: TextAlign.center),
+            const SizedBox(height: 6),
+            Text(message, textAlign: TextAlign.center, style: TextStyle(color: context.fg.muted)),
+            if (action != null) ...[const SizedBox(height: 16), action!],
+          ]),
+        ),
+      );
+}
+
+class ErrorView extends StatelessWidget {
+  const ErrorView(this.error, {required this.onRetry, super.key});
+  final Object error;
+  final VoidCallback onRetry;
+  @override
+  Widget build(BuildContext context) {
+    final offline = error is ApiException && (error as ApiException).isNetwork;
+    return EmptyState(
+      icon: offline ? Icons.cloud_off : Icons.error_outline,
+      title: offline ? 'You appear to be offline' : 'Something went wrong',
+      message: error is ApiException ? (error as ApiException).message : 'Please try again.',
+      action: FilledButton(onPressed: onRetry, child: const Text('Try again')),
+    );
+  }
+}
+
+/// Renders an AsyncValue with consistent loading / error states.
+class AsyncBody<T> extends StatelessWidget {
+  const AsyncBody({required this.value, required this.onRetry, required this.builder, super.key});
+  final AsyncValue<T> value;
+  final VoidCallback onRetry;
+  final Widget Function(T) builder;
+  @override
+  Widget build(BuildContext context) => value.when(
+        data: builder,
+        loading: () => const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator())),
+        error: (e, _) => ErrorView(e, onRetry: onRetry),
+      );
+}
+
+void showError(BuildContext context, Object e) {
+  final msg = e is ApiException ? e.message : 'Something went wrong. Please try again.';
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(msg), behavior: SnackBarBehavior.floating));
+}
+
+void showInfo(BuildContext context, String msg) => ScaffoldMessenger.of(context)
+  ..hideCurrentSnackBar()
+  ..showSnackBar(SnackBar(content: Text(msg), behavior: SnackBarBehavior.floating));
+
+/// Child selector shown at the top of every tab.
+class ChildSwitcher extends ConsumerWidget {
+  const ChildSwitcher({super.key});
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final fams = ref.watch(familiesProvider).valueOrNull;
+    final current = ref.watch(currentChildProvider);
+    final kids = fams?.expand((f) => f.children).toList() ?? [];
+    if (kids.length < 2) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: SegmentedButton<String>(
+        segments: [for (final c in kids) ButtonSegment(value: c.id, label: Text(c.name))],
+        selected: {current?.id ?? kids.first.id},
+        onSelectionChanged: (s) => ref.read(selectedChildIdProvider.notifier).state = s.first,
+      ),
+    );
+  }
+}

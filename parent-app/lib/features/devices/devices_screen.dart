@@ -1,0 +1,147 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/config.dart';
+import '../../core/format.dart';
+import '../../core/theme.dart';
+import '../../state/models.dart';
+import '../../state/providers.dart';
+import '../../widgets/child_page.dart';
+import '../../widgets/common.dart';
+
+class DevicesScreen extends ConsumerWidget {
+  const DevicesScreen({super.key});
+
+  Future<void> _pair(BuildContext context, WidgetRef ref, Child child) async {
+    var consent = false;
+    final go = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, set) => AlertDialog(
+          title: Text('Pair ${child.name}\'s phone'),
+          content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('FamilyGuard will be visible on the phone. Your child will see exactly what is monitored and must accept it before the phone connects.'),
+            const SizedBox(height: 12),
+            CheckboxListTile(
+              contentPadding: EdgeInsets.zero, controlAffinity: ListTileControlAffinity.leading, value: consent,
+              onChanged: (v) => set(() => consent = v ?? false),
+              title: Text('I am authorised to supervise this device and I have told ${child.name}.'),
+            ),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+            FilledButton(style: FilledButton.styleFrom(minimumSize: const Size(120, 44)), onPressed: consent ? () => Navigator.pop(ctx, true) : null, child: const Text('Create code')),
+          ],
+        ),
+      ),
+    );
+    if (go != true || !context.mounted) return;
+    try {
+      final r = await ref.read(apiProvider).post('/children/${child.id}/pairings', body: {'guardianConsent': true, 'policyVersion': policyVersion}) as Map<String, dynamic>;
+      if (!context.mounted) return;
+      await showDialog<void>(context: context, barrierDismissible: false, builder: (_) => _CodeDialog(code: r['code'] as String, expiresAt: DateTime.parse(r['expiresAt'] as String)));
+      ref.invalidate(familiesProvider);
+      ref.invalidate(devicesProvider(child.id));
+    } catch (e) {
+      if (context.mounted) showError(context, e);
+    }
+  }
+
+  Future<void> _unpair(BuildContext context, WidgetRef ref, Child child, DeviceInfo d) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Unpair ${d.name}?'),
+        content: const Text('The phone stops being monitored and all restrictions on it stop being updated. This cannot be undone; you can pair again with a new code.'),
+        actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')), FilledButton(style: FilledButton.styleFrom(minimumSize: const Size(100, 44)), onPressed: () => Navigator.pop(ctx, true), child: const Text('Unpair'))],
+      ),
+    );
+    if (ok != true || !context.mounted) return;
+    try {
+      await ref.read(apiProvider).delete('/devices/${d.id}');
+      ref.invalidate(familiesProvider);
+      ref.invalidate(devicesProvider(child.id));
+    } catch (e) {
+      if (context.mounted) showError(context, e);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final child = ref.watch(currentChildProvider);
+    return Scaffold(
+      appBar: AppBar(title: Text(child == null ? 'Devices' : '${child.name}\'s devices')),
+      body: child == null
+          ? EmptyState(icon: Icons.child_care, title: 'Add a child first', message: 'Devices are paired to a child profile.', action: FilledButton(onPressed: () => showAddChildDialog(context, ref), child: const Text('Add a child')))
+          : AsyncBody<List<DeviceInfo>>(
+              value: ref.watch(devicesProvider(child.id)), onRetry: () => ref.invalidate(devicesProvider(child.id)),
+              builder: (devices) => ListView(padding: const EdgeInsets.all(16), children: [
+                const ChildSwitcher(),
+                for (final d in devices)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: SectionCard(
+                      title: d.name,
+                      trailing: StatusChip(d.status == 'ACTIVE' ? 'Active' : d.status.toLowerCase(), d.status == 'ACTIVE' ? ChipKind.ok : ChipKind.neutral),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text('Last seen ${ago(d.lastSeenAt)} · last sync ${ago(d.lastSyncAt)}', style: TextStyle(color: context.fg.muted)),
+                        const SizedBox(height: 8),
+                        TierBadge(strong: d.isStrong),
+                        if (d.isActive) Align(alignment: Alignment.centerRight, child: TextButton(onPressed: () => _unpair(context, ref, child, d), child: Text('Unpair', style: TextStyle(color: context.fg.danger)))),
+                      ]),
+                    ),
+                  ),
+                if (devices.isEmpty) const EmptyState(icon: Icons.phone_android, title: 'No devices yet', message: 'Create a pairing code and enter it in the FamilyGuard child app on their phone.'),
+                const SizedBox(height: 8),
+                FilledButton.icon(onPressed: () => _pair(context, ref, child), icon: const Icon(Icons.add), label: const Text('Pair a new device')),
+              ]),
+            ),
+    );
+  }
+}
+
+class _CodeDialog extends StatefulWidget {
+  const _CodeDialog({required this.code, required this.expiresAt});
+  final String code;
+  final DateTime expiresAt;
+  @override
+  State<_CodeDialog> createState() => _CodeDialogState();
+}
+
+class _CodeDialogState extends State<_CodeDialog> {
+  late Timer _t;
+  Duration left = Duration.zero;
+
+  @override
+  void initState() {
+    super.initState();
+    _tick();
+    _t = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
+  }
+
+  void _tick() => setState(() => left = widget.expiresAt.difference(DateTime.now()));
+
+  @override
+  void dispose() {
+    _t.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final expired = left.isNegative;
+    final mm = left.inMinutes.remainder(60).toString().padLeft(2, '0');
+    final ss = left.inSeconds.remainder(60).toString().padLeft(2, '0');
+    return AlertDialog(
+      title: const Text('Enter this code on the phone'),
+      content: Column(mainAxisSize: MainAxisSize.min, children: [
+        Semantics(label: 'Pairing code ${widget.code.split('').join(' ')}', child: Text('${widget.code.substring(0, 3)} ${widget.code.substring(3)}', style: const TextStyle(fontSize: 40, letterSpacing: 6, fontWeight: FontWeight.w800))),
+        const SizedBox(height: 8),
+        Text(expired ? 'Expired. Close and create a new code.' : 'Expires in $mm:$ss · works once', style: TextStyle(color: expired ? context.fg.danger : context.fg.muted)),
+      ]),
+      actions: [FilledButton(style: FilledButton.styleFrom(minimumSize: const Size(100, 44)), onPressed: () => Navigator.pop(context), child: const Text('Done'))],
+    );
+  }
+}

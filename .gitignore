@@ -1,0 +1,38 @@
+# Secrets and machine-specific settings
+.env
+.env.*
+!.env.example
+!.env.production.example
+local.properties
+google-services.json
+*.jks
+*.keystore
+*.pem
+key.properties
+service-account*.json
+
+# Dependencies and build output
+node_modules/
+dist/
+build/
+coverage/
+.dart_tool/
+.gradle/
+.kotlin/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+*.apk
+*.aab
+
+# IDE and OS files
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Logs and local databases
+*.log
+pgdata/

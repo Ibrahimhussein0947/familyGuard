@@ -1,0 +1,191 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+
+import '../../core/format.dart';
+import '../../core/theme.dart';
+import '../../state/models.dart';
+import '../../state/providers.dart';
+import '../../widgets/child_page.dart';
+import '../../widgets/common.dart';
+import 'insights_card.dart';
+import 'period_report.dart';
+
+enum _Mode { day, week, month }
+
+class ReportsScreen extends ConsumerStatefulWidget {
+  const ReportsScreen({super.key});
+  @override
+  ConsumerState<ReportsScreen> createState() => _ReportsState();
+}
+
+class _ReportsState extends ConsumerState<ReportsScreen> {
+  DateTime day = DateTime.now();
+  _Mode mode = _Mode.day;
+
+  @override
+  Widget build(BuildContext context) => ChildPage(
+        title: 'Reports',
+        subtitle: (c) => c.name,
+        onRefresh: (c) async {
+          ref.invalidate(dailyReportProvider);
+          ref.invalidate(weeklyReportProvider);
+          ref.invalidate(monthlyReportProvider);
+          ref.invalidate(insightsProvider);
+        },
+        builder: (context, child) => _body(child),
+      );
+
+  Widget _body(Child child) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        SizedBox(
+          width: double.infinity,
+          child: SegmentedButton<_Mode>(
+            segments: const [
+              ButtonSegment(value: _Mode.day, label: Text('Day')),
+              ButtonSegment(value: _Mode.week, label: Text('Week')),
+              ButtonSegment(value: _Mode.month, label: Text('Month')),
+            ],
+            selected: {mode},
+            onSelectionChanged: (s) => setState(() => mode = s.first),
+          ),
+        ),
+        const SizedBox(height: 8),
+        switch (mode) {
+          _Mode.day => _dayBody(child),
+          _Mode.week => _periodBody(child, monthly: false),
+          _Mode.month => _periodBody(child, monthly: true),
+        },
+      ]);
+
+  Widget _periodBody(Child child, {required bool monthly}) {
+    final now = DateTime.now();
+    final monday = day.subtract(Duration(days: day.weekday - 1));
+    final sunday = monday.add(const Duration(days: 6));
+    final thisMonday = now.subtract(Duration(days: now.weekday - 1));
+    final canGoNext = monthly ? (day.year < now.year || (day.year == now.year && day.month < now.month)) : monday.isBefore(DateTime(thisMonday.year, thisMonday.month, thisMonday.day));
+    final monthKey = '${day.year.toString().padLeft(4, '0')}-${day.month.toString().padLeft(2, '0')}';
+    final label = monthly ? DateFormat('MMMM yyyy').format(day) : (monday.year == now.year && isoDay(monday) == isoDay(DateTime(thisMonday.year, thisMonday.month, thisMonday.day)) ? 'This week' : '${DateFormat('MMM d').format(monday)} – ${DateFormat('MMM d').format(sunday)}');
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+        IconButton(
+          tooltip: monthly ? 'Previous month' : 'Previous week', icon: const Icon(Icons.chevron_left),
+          onPressed: () => setState(() => day = monthly ? DateTime(day.year, day.month - 1, 1) : day.subtract(const Duration(days: 7))),
+        ),
+        Text(label, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+        IconButton(
+          tooltip: monthly ? 'Next month' : 'Next week', icon: const Icon(Icons.chevron_right),
+          onPressed: canGoNext ? () => setState(() => day = monthly ? DateTime(day.year, day.month + 1, 1) : day.add(const Duration(days: 7))) : null,
+        ),
+      ]),
+      if (!monthly) ...[InsightsCard(childId: child.id), const SizedBox(height: 12)],
+      PeriodReportView(childId: child.id, monthly: monthly, period: monthly ? monthKey : isoDay(day)),
+      const SizedBox(height: 12),
+      Text('Reports show measured usage only. Today and recent days can still grow while the phone uploads.', style: TextStyle(fontSize: 12, color: context.fg.muted)),
+    ]);
+  }
+
+  Widget _dayBody(Child child) {
+    final isToday = isoDay(day) == isoDay(DateTime.now());
+    final report = ref.watch(dailyReportProvider((childId: child.id, date: isoDay(day))));
+    final week = (childId: child.id, from: isoDay(day.subtract(const Duration(days: 6))), to: isoDay(day));
+    final weekly = ref.watch(usageProvider(week));
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+        IconButton(tooltip: 'Previous day', icon: const Icon(Icons.chevron_left), onPressed: () => setState(() => day = day.subtract(const Duration(days: 1)))),
+        Text(isToday ? 'Today' : isoDay(day), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+        IconButton(tooltip: 'Next day', icon: const Icon(Icons.chevron_right), onPressed: isToday ? null : () => setState(() => day = day.add(const Duration(days: 1)))),
+      ]),
+      AsyncBody<Map<String, dynamic>>(
+        value: report, onRetry: () => ref.invalidate(dailyReportProvider),
+        builder: (r) => _Daily(r: r),
+      ),
+      const SizedBox(height: 12),
+      weekly.when(
+        loading: () => const SizedBox.shrink(),
+        error: (e, _) => const SizedBox.shrink(),
+        data: (u) {
+          final byDate = {for (final d in u['days'] as List) d['date'] as String: (d['totalMs'] as num).toDouble()};
+          final dates = [for (var i = 6; i >= 0; i--) day.subtract(Duration(days: i))];
+          final vals = [for (final d in dates) byDate[isoDay(d)] ?? 0.0];
+          final total = vals.fold<double>(0, (a, b) => a + b);
+          return SectionCard(
+            title: 'Last 7 days',
+            trailing: Text('avg ${fmtMs(total / 7)}/day', style: TextStyle(color: context.fg.muted, fontSize: 12)),
+            child: MiniBars(values: vals, labels: [for (final d in dates) 'MTWTFSS'[d.weekday - 1]], highlight: 6, valueLabel: (v) => v == 0 ? '' : fmtMs(v)),
+          );
+        },
+      ),
+      const SizedBox(height: 12),
+      Text('Reports show measured usage only. Use Week or Month for comparisons and PDF export.', style: TextStyle(fontSize: 12, color: context.fg.muted)),
+    ]);
+  }
+}
+
+class _Daily extends StatelessWidget {
+  const _Daily({required this.r});
+  final Map<String, dynamic> r;
+
+  @override
+  Widget build(BuildContext context) {
+    final total = (r['totalMs'] as num);
+    final top = r['topApp'] as Map?;
+    final cats = (r['byCategory'] as List).cast<Map>();
+    final violations = (r['limitViolations'] as List).cast<Map>();
+    final blocked = (r['blockedApps'] as List).cast<String>();
+    final devices = (r['devices'] as List).cast<Map>();
+    final apps = (r['apps'] as List).cast<Map>().take(5).toList();
+
+    return Column(children: [
+      SectionCard(
+        child: Row(children: [
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(fmtMs(total), style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800)),
+            Text('screen time', style: TextStyle(color: context.fg.muted)),
+          ])),
+          if (top != null) Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(top['label'] as String, style: const TextStyle(fontWeight: FontWeight.w700), overflow: TextOverflow.ellipsis),
+            Text('most used · ${fmtMs(top['ms'] as num)}', style: TextStyle(color: context.fg.muted, fontSize: 13)),
+          ])),
+        ]),
+      ),
+      const SizedBox(height: 12),
+      SectionCard(
+        title: 'Limit violations',
+        child: violations.isEmpty
+            ? const StatusChip('None today', ChipKind.ok, icon: Icons.check_circle)
+            : Column(children: [
+                for (final v in violations)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Row(children: [
+                      Expanded(child: Text('${v['target'] ?? 'Device'} (${v['scope']})')),
+                      StatusChip('${v['usedMinutes']} / ${v['limitMinutes']} min', ChipKind.bad, icon: Icons.warning_amber),
+                    ]),
+                  ),
+              ]),
+      ),
+      if (apps.isNotEmpty) ...[
+        const SizedBox(height: 12),
+        SectionCard(title: 'Apps', child: Column(children: [
+          for (final a in apps) Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Row(children: [Expanded(child: Text(a['label'] as String)), Text(fmtMs(a['ms'] as num), style: TextStyle(color: context.fg.muted))])),
+        ])),
+      ],
+      if (cats.isNotEmpty) ...[
+        const SizedBox(height: 12),
+        SectionCard(title: 'By category', child: Column(children: [
+          for (final c in cats)
+            Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Row(children: [Expanded(child: Text(c['category'] as String)), Text(fmtMs(c['ms'] as num), style: TextStyle(color: context.fg.muted))])),
+        ])),
+      ],
+      const SizedBox(height: 12),
+      SectionCard(title: 'Blocked apps', child: blocked.isEmpty ? Text('None', style: TextStyle(color: context.fg.muted)) : Wrap(spacing: 6, runSpacing: 6, children: [for (final b in blocked) StatusChip(b, ChipKind.neutral, icon: Icons.block)])),
+      const SizedBox(height: 12),
+      SectionCard(title: 'Device connection', child: Column(children: [
+        for (final d in devices)
+          Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Row(children: [Expanded(child: Text(d['name'] as String)), Text('synced ${ago(DateTime.tryParse('${d['lastSyncAt']}'))}', style: TextStyle(color: context.fg.muted, fontSize: 12))])),
+        if (devices.isEmpty) Text('No active devices', style: TextStyle(color: context.fg.muted)),
+      ])),
+    ]);
+  }
+}

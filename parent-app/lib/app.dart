@@ -1,0 +1,116 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import 'core/theme.dart';
+import 'features/alerts/alerts_screen.dart';
+import 'features/apps/apps_screen.dart';
+import 'features/auth/auth_screens.dart';
+import 'features/devices/devices_screen.dart';
+import 'features/home/home_screen.dart';
+import 'features/reports/reports_screen.dart';
+import 'features/schedules/schedules_screen.dart';
+import 'features/settings/settings_screen.dart';
+import 'state/providers.dart';
+import 'widgets/common.dart';
+
+final routerProvider = Provider<GoRouter>((ref) {
+  final refresh = ValueNotifier<int>(0);
+  ref.listen(authProvider.select((s) => s.status), (_, __) => refresh.value++);
+  ref.onDispose(refresh.dispose);
+
+  return GoRouter(
+    initialLocation: '/home',
+    refreshListenable: refresh,
+    redirect: (context, state) {
+      final status = ref.read(authProvider).status;
+      final loc = state.matchedLocation;
+      final isAuthPage = const ['/welcome', '/login', '/register'].contains(loc);
+      switch (status) {
+        case AuthStatus.unknown:
+        case AuthStatus.error:
+          return loc == '/boot' ? null : '/boot';
+        case AuthStatus.loggedOut:
+          return isAuthPage ? null : '/welcome';
+        case AuthStatus.loggedIn:
+          return (isAuthPage || loc == '/boot') ? '/home' : null;
+      }
+    },
+    routes: [
+      GoRoute(path: '/boot', builder: (_, __) => const _BootScreen()),
+      GoRoute(path: '/welcome', builder: (_, __) => const WelcomeScreen()),
+      GoRoute(path: '/login', builder: (_, __) => const LoginScreen()),
+      GoRoute(path: '/register', builder: (_, __) => const RegisterScreen()),
+      GoRoute(path: '/devices', builder: (_, __) => const DevicesScreen()),
+      GoRoute(path: '/requests', builder: (_, __) => const RequestsScreen()),
+      GoRoute(path: '/settings', builder: (_, __) => const SettingsScreen()),
+      ShellRoute(
+        builder: (context, state, child) => _Shell(location: state.matchedLocation, child: child),
+        routes: [
+          GoRoute(path: '/home', builder: (_, __) => const HomeScreen()),
+          GoRoute(path: '/apps', builder: (_, __) => const AppsScreen()),
+          GoRoute(path: '/schedules', builder: (_, __) => const SchedulesScreen()),
+          GoRoute(path: '/reports', builder: (_, __) => const ReportsScreen()),
+          GoRoute(path: '/alerts', builder: (_, __) => const AlertsScreen()),
+        ],
+      ),
+    ],
+  );
+});
+
+class FamilyGuardApp extends ConsumerWidget {
+  const FamilyGuardApp({super.key});
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => MaterialApp.router(
+        title: 'FamilyGuard',
+        debugShowCheckedModeBanner: false,
+        theme: buildTheme(Brightness.light),
+        darkTheme: buildTheme(Brightness.dark),
+        routerConfig: ref.watch(routerProvider),
+      );
+}
+
+class _BootScreen extends ConsumerWidget {
+  const _BootScreen();
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(authProvider);
+    return Scaffold(
+      body: s.status == AuthStatus.error
+          ? EmptyState(icon: Icons.cloud_off, title: 'Cannot reach FamilyGuard', message: s.error ?? 'Check your connection.', action: FilledButton(onPressed: () => ref.read(authProvider.notifier).restore(), child: const Text('Try again')))
+          : const Center(child: CircularProgressIndicator()),
+    );
+  }
+}
+
+class _Shell extends ConsumerWidget {
+  const _Shell({required this.location, required this.child});
+  final String location;
+  final Widget child;
+
+  static const _tabs = ['/home', '/apps', '/schedules', '/reports', '/alerts'];
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final unread = ref.watch(unreadCountProvider);
+    final idx = _tabs.indexWhere(location.startsWith).clamp(0, _tabs.length - 1);
+    return Scaffold(
+      body: child,
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: idx,
+        onDestinationSelected: (i) => context.go(_tabs[i]),
+        destinations: [
+          const NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
+          const NavigationDestination(icon: Icon(Icons.apps_outlined), selectedIcon: Icon(Icons.apps), label: 'Apps'),
+          const NavigationDestination(icon: Icon(Icons.schedule_outlined), selectedIcon: Icon(Icons.schedule), label: 'Limits'),
+          const NavigationDestination(icon: Icon(Icons.bar_chart_outlined), selectedIcon: Icon(Icons.bar_chart), label: 'Reports'),
+          NavigationDestination(
+            icon: Badge(isLabelVisible: unread > 0, label: Text('$unread'), child: const Icon(Icons.notifications_outlined)),
+            selectedIcon: Badge(isLabelVisible: unread > 0, label: Text('$unread'), child: const Icon(Icons.notifications)),
+            label: 'Alerts',
+          ),
+        ],
+      ),
+    );
+  }
+}

@@ -1,0 +1,133 @@
+package com.familyguard.child
+
+import android.app.Activity
+import android.app.AlertDialog
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import android.provider.Settings
+import android.text.InputType
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import android.widget.Toast
+import kotlin.concurrent.thread
+
+/** What the child sees: exactly what is shared, what is enforced, and the state of every permission. */
+class MainActivity : Activity() {
+    private lateinit var status: TextView
+    private lateinit var perms: LinearLayout
+    private lateinit var usage: TextView
+    private lateinit var rules: TextView
+    private lateinit var log: TextView
+
+    override fun onCreate(b: Bundle?) {
+        super.onCreate(b)
+        if (!Store.isPaired(this)) {
+            startActivity(Intent(this, PairActivity::class.java)); finish(); return
+        }
+        requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 1)
+        val col = Ui.column(this)
+        col.addView(Ui.title(this, "FamilyGuard"))
+        status = Ui.body(this, "")
+        col.addView(status)
+
+        col.addView(Ui.heading(this, "Permissions"))
+        perms = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        col.addView(perms)
+
+        col.addView(Ui.button(this, "Sync now") { syncNow() })
+        col.addView(Ui.button(this, "Ask for more time") { askForTime() })
+
+        col.addView(Ui.heading(this, "Rules from your parent"))
+        rules = Ui.body(this, "")
+        col.addView(rules)
+
+        col.addView(Ui.heading(this, "Your parent can see this (today)"))
+        usage = Ui.body(this, "")
+        col.addView(usage)
+
+        col.addView(Ui.heading(this, "Activity log"))
+        log = Ui.body(this, "", Ui.MUTED)
+        col.addView(log)
+        setContentView(ScrollView(this).apply { addView(col); Ui.applyInsets(this) })
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (!Store.isPaired(this)) { startActivity(Intent(this, PairActivity::class.java)); finish(); return }
+        if (!GuardService.running) GuardService.startSafely(this)
+        SyncWorker.schedule(this)
+        refresh()
+    }
+
+    private fun refresh() {
+        val owner = Enforcement.isDeviceOwner(this)
+        val last = Store.lastSync(this)
+        status.text = "Connected as ${Store.childName(this)}'s phone\n" +
+            (if (owner) "Enforcement: strong (apps are suspended by the system)"
+            else "Enforcement: basic (blocked apps are covered by a screen; this can be bypassed)") + "\n" +
+            Push.statusLine(this) + "\n" +
+            "Last sync: " + (if (last == 0L) "never" else android.text.format.DateUtils.getRelativeTimeSpanString(last).toString()) +
+            (Store.lastError(this)?.let { "\nLast problem: $it" } ?: "") + "\n" +
+            "Blocked on this phone: " + (Store.blocked(this).takeIf { it.isNotEmpty() }?.joinToString() ?: "none")
+
+        perms.removeAllViews()
+        permRow("Usage access (needed to measure app time)", Enforcement.hasUsageAccess(this)) {
+            startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+        }
+        if (!owner) permRow("Display over other apps (needed to show the block screen)", Enforcement.hasOverlay(this)) {
+            startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+        }
+        if (!DnsFilterService.rulesFromPolicy(Store.policy(this)).isEmpty) {
+            val vpnIntent = DnsFilterService.permissionIntent(this)
+            permRow("VPN permission (needed to block websites; only DNS lookups are filtered)", vpnIntent == null) {
+                vpnIntent?.let { startActivityForResult(it, 77) }
+            }
+        }
+        val lines = Store.policy(this)?.let { PolicyEngine(it, java.time.ZoneId.systemDefault()).describe() }.orEmpty()
+        val blocked = Store.blocked(this)
+        rules.text = (lines + blocked.map { "Blocked app: $it" }).joinToString("\n").ifEmpty { "No rules right now." }
+        usage.text = if (!Enforcement.hasUsageAccess(this)) "Grant usage access first." else
+            Device.usageForDay(this, 0).take(10).joinToString("\n") { "${it.pkg}  ${Ui.fmtMs(it.foregroundMs)}  (${it.launches} opens)" }
+                .ifEmpty { "No usage recorded yet today." }
+        log.text = Store.logText(this)
+    }
+
+    private fun permRow(label: String, ok: Boolean, fix: () -> Unit) {
+        perms.addView(Ui.body(this, (if (ok) "✓ " else "✗ ") + label, if (ok) Ui.NAVY else android.graphics.Color.rgb(176, 0, 32)))
+        if (!ok) perms.addView(Ui.button(this, "Grant") { fix() })
+    }
+
+    private fun syncNow() {
+        Toast.makeText(this, "Syncing…", Toast.LENGTH_SHORT).show()
+        thread {
+            val r = Sync.runOnce(this)
+            runOnUiThread {
+                Toast.makeText(this, if (r == "ok") "Synced" else r, Toast.LENGTH_LONG).show()
+                if (Store.isPaired(this)) refresh() else { startActivity(Intent(this, PairActivity::class.java)); finish() }
+            }
+        }
+    }
+
+    private fun askForTime() {
+        val minutes = EditText(this).apply { hint = "Minutes (1-240)"; inputType = InputType.TYPE_CLASS_NUMBER; setText("30") }
+        val reason = EditText(this).apply { hint = "Why? (optional)"; setSingleLine() }
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; setPadding(Ui.dp(context, 20), Ui.dp(context, 8), Ui.dp(context, 20), 0)
+            addView(minutes); addView(reason)
+        }
+        AlertDialog.Builder(this).setTitle("Ask for more time").setView(box)
+            .setPositiveButton("Send") { _, _ ->
+                val m = minutes.text.toString().toIntOrNull()
+                if (m == null || m !in 1..240) { Toast.makeText(this, "Enter 1 to 240 minutes", Toast.LENGTH_LONG).show(); return@setPositiveButton }
+                thread {
+                    val msg = try { Sync.requestTime(this, m, reason.text.toString()); "Request sent to your parent" }
+                    catch (e: Exception) { "Could not send the request: ${e.message?.take(80)}" }
+                    runOnUiThread { Toast.makeText(this, msg, Toast.LENGTH_LONG).show() }
+                }
+            }
+            .setNegativeButton("Cancel", null).show()
+    }
+}

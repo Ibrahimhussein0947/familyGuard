@@ -1,0 +1,103 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/theme.dart';
+import '../../state/providers.dart';
+import '../../widgets/common.dart';
+
+const _zones = [
+  'UTC', 'Africa/Cairo', 'Africa/Lagos', 'Africa/Johannesburg', 'Asia/Riyadh', 'Asia/Dubai', 'Asia/Karachi', 'Asia/Kolkata', 'Asia/Dhaka',
+  'Asia/Jakarta', 'Asia/Singapore', 'Asia/Tokyo', 'Australia/Sydney', 'Europe/London', 'Europe/Paris', 'Europe/Istanbul', 'Europe/Moscow',
+  'America/Sao_Paulo', 'America/New_York', 'America/Chicago', 'America/Denver', 'America/Los_Angeles',
+];
+
+class SettingsScreen extends ConsumerWidget {
+  const SettingsScreen({super.key});
+
+  Future<void> _delete(BuildContext context, WidgetRef ref) async {
+    final pass = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete your account?'),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Text('Your account, children and all usage data are permanently deleted after a 14-day grace period. You can cancel by logging in again before then.'),
+          const SizedBox(height: 12),
+          TextField(controller: pass, obscureText: true, decoration: const InputDecoration(labelText: 'Confirm with your password')),
+        ]),
+        actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')), FilledButton(style: FilledButton.styleFrom(minimumSize: const Size(100, 44), backgroundColor: ctx.fg.danger), onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete'))],
+      ),
+    );
+    if (ok != true || !context.mounted) return;
+    try {
+      await ref.read(apiProvider).post('/me/delete', body: {'password': pass.text});
+      await ref.read(authProvider.notifier).logout();
+    } catch (e) {
+      if (context.mounted) showError(context, e);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final me = ref.watch(authProvider).me;
+    final tz = (me?['timezone'] as String?) ?? 'UTC';
+    final zones = {..._zones, tz}.toList();
+    return Scaffold(
+      appBar: AppBar(title: const Text('Settings')),
+      body: ListView(padding: const EdgeInsets.all(16), children: [
+        SectionCard(title: 'Account', child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('${me?['displayName'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w700)),
+          Text('${me?['email'] ?? ''}', style: TextStyle(color: context.fg.muted)),
+          const SizedBox(height: 14),
+          DropdownButtonFormField<String>(
+            value: tz, decoration: const InputDecoration(labelText: 'Timezone', helperText: 'Defines "today" for reports and bedtime'),
+            items: [for (final z in zones) DropdownMenuItem(value: z, child: Text(z))],
+            onChanged: (z) async {
+              if (z == null) return;
+              try {
+                await ref.read(apiProvider).patch('/me', body: {'timezone': z});
+                await ref.read(authProvider.notifier).refreshMe();
+              } catch (e) {
+                if (context.mounted) showError(context, e);
+              }
+            },
+          ),
+        ])),
+        const SizedBox(height: 12),
+        SectionCard(title: 'Notifications', child: SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Weekly summary'),
+          subtitle: const Text('Every Monday morning: screen time for each child over the past week'),
+          value: (me?['weeklySummary'] as bool?) ?? true,
+          onChanged: (v) async {
+            try {
+              await ref.read(apiProvider).patch('/me', body: {'weeklySummary': v});
+              await ref.read(authProvider.notifier).refreshMe();
+            } catch (e) {
+              if (context.mounted) showError(context, e);
+            }
+          },
+        )),
+        const SizedBox(height: 12),
+        SectionCard(title: 'What FamilyGuard collects', child: Text(
+          'App names and how long each is used, daily totals, and whether the phone is online. '
+          'It never collects messages, calls, photos, passwords, what is typed, or banking details. '
+          'Your child sees the same information and is told about every restriction.',
+          style: TextStyle(color: context.fg.muted),
+        )),
+        const SizedBox(height: 12),
+        SectionCard(title: 'What blocking can and cannot do', child: Text(
+          'Strong enforcement (a phone set up in managed mode) pauses the app at system level. '
+          'Basic enforcement covers the app with a screen; a determined child can bypass it. '
+          'Website filtering works at domain level and does not cover every browser. '
+          'The app always shows which level each phone is on.',
+          style: TextStyle(color: context.fg.muted),
+        )),
+        const SizedBox(height: 16),
+        OutlinedButton.icon(onPressed: () => ref.read(authProvider.notifier).logout(), icon: const Icon(Icons.logout), label: const Text('Log out')),
+        const SizedBox(height: 8),
+        TextButton(onPressed: () => _delete(context, ref), child: Text('Delete my account', style: TextStyle(color: context.fg.danger))),
+      ]),
+    );
+  }
+}

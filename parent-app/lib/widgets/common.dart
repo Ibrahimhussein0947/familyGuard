@@ -51,6 +51,18 @@ class TierBadge extends StatelessWidget {
       strong ? ChipKind.ok : ChipKind.warn, icon: strong ? Icons.verified_user : Icons.shield_outlined);
 }
 
+/// How hard the phone is to uninstall. Says plainly when there is no protection.
+class RemovalBadge extends StatelessWidget {
+  const RemovalBadge({required this.level, super.key});
+  final String level;
+  @override
+  Widget build(BuildContext context) => switch (level) {
+        'LOCKED' => const StatusChip('Removal blocked by the phone', ChipKind.ok, icon: Icons.lock),
+        'ADMIN' => const StatusChip('Removal needs admin switched off first', ChipKind.warn, icon: Icons.lock_open),
+        _ => const StatusChip('Can be uninstalled freely', ChipKind.bad, icon: Icons.no_encryption_gmailerrorred),
+      };
+}
+
 /// Honest chip for the latest command on an app. Never says "Blocked" before the device confirms.
 StatusChip commandChip(CommandView? c, {required bool desiredBlocked}) {
   if (c == null) {

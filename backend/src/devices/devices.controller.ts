@@ -1,7 +1,7 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Post, UseGuards } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { AuthDevice, AuthUser, ClientIp, CurrentDevice, CurrentUser, DeviceAuthGuard, UserAuthGuard } from '../common/guards';
-import { CreatePairingDto, DeviceRefreshDto, HeartbeatDto, PairDeviceDto } from './devices.dto';
+import { CreatePairingDto, DeviceRefreshDto, HeartbeatDto, PairDeviceDto, RemovalRequestDto } from './devices.dto';
 import { DevicesService } from './devices.service';
 
 @Controller()
@@ -30,4 +30,8 @@ export class DevicesController {
 
   @Post('device/heartbeat') @HttpCode(200) @UseGuards(DeviceAuthGuard)
   heartbeat(@CurrentDevice() d: AuthDevice, @Body() dto: HeartbeatDto) { return this.svc.heartbeat(d.id, dto); }
+
+  /** The child asks the family to allow removing the app. Nothing is removed by this call: a guardian decides. */
+  @Post('device/removal-requests') @HttpCode(200) @UseGuards(DeviceAuthGuard) @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  removalRequest(@CurrentDevice() d: AuthDevice, @Body() dto: RemovalRequestDto) { return this.svc.requestRemoval(d.id, dto); }
 }

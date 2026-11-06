@@ -100,6 +100,7 @@ class PairActivity : Activity() {
             "• Block websites by domain. This uses a local VPN that only looks at website name lookups (DNS) on this phone; you will be asked to approve it, and Android shows a key icon while it is on."
         private const val CONSENT_YOU =
             "• See everything your parent sees, on the main screen\n• Ask for more time\n" +
+            "• Ask your parent to allow removing FamilyGuard. It cannot be removed without your parent's OK, and your parent is told if its protection is switched off.\n" +
             "• A notification is always shown while FamilyGuard is active. There is no hidden mode."
     }
 }

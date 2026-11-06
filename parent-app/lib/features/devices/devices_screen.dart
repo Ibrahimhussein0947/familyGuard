@@ -53,9 +53,9 @@ class DevicesScreen extends ConsumerWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Unpair ${d.name}?'),
-        content: const Text('The phone stops being monitored and all restrictions on it stop being updated. This cannot be undone; you can pair again with a new code.'),
-        actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')), FilledButton(style: FilledButton.styleFrom(minimumSize: const Size(100, 44)), onPressed: () => Navigator.pop(ctx, true), child: const Text('Unpair'))],
+        title: Text('Allow removing FamilyGuard from ${d.name}?'),
+        content: const Text('The phone stops being monitored, every restriction and the removal protection are lifted, and your child can then uninstall the app. This cannot be undone; you can pair again with a new code.'),
+        actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Keep protection on')), FilledButton(style: FilledButton.styleFrom(minimumSize: const Size(100, 44)), onPressed: () => Navigator.pop(ctx, true), child: const Text('Allow removal'))],
       ),
     );
     if (ok != true || !context.mounted) return;
@@ -88,8 +88,17 @@ class DevicesScreen extends ConsumerWidget {
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text('Last seen ${ago(d.lastSeenAt)} · last sync ${ago(d.lastSyncAt)}', style: TextStyle(color: context.fg.muted)),
                         const SizedBox(height: 8),
-                        TierBadge(strong: d.isStrong),
-                        if (d.isActive) Align(alignment: Alignment.centerRight, child: TextButton(onPressed: () => _unpair(context, ref, child, d), child: Text('Unpair', style: TextStyle(color: context.fg.danger)))),
+                        Wrap(spacing: 8, runSpacing: 6, children: [TierBadge(strong: d.isStrong), if (d.isActive) RemovalBadge(level: d.removalProtection)]),
+                        if (d.isActive && d.removalProtection != 'LOCKED') ...[
+                          const SizedBox(height: 8),
+                          Text(
+                            d.removalProtection == 'ADMIN'
+                                ? 'Your child can still remove the app by switching admin off in Settings. You are alerted the moment that happens. For a real lock, set the phone up in managed mode.'
+                                : 'Ask ${child.name} to turn on Removal protection in the FamilyGuard app. For a real lock, set the phone up in managed mode.',
+                            style: TextStyle(fontSize: 12, color: context.fg.muted),
+                          ),
+                        ],
+                        if (d.isActive) Align(alignment: Alignment.centerRight, child: TextButton(onPressed: () => _unpair(context, ref, child, d), child: Text('Allow removal', style: TextStyle(color: context.fg.danger)))),
                       ]),
                     ),
                   ),

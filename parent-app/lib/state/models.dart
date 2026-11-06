@@ -1,8 +1,10 @@
 DateTime? _dt(dynamic v) => v == null ? null : DateTime.tryParse(v as String);
 
 class DeviceInfo {
-  DeviceInfo({required this.id, required this.name, required this.status, required this.tier, this.lastSeenAt, this.lastSyncAt});
+  DeviceInfo({required this.id, required this.name, required this.status, required this.tier, this.lastSeenAt, this.lastSyncAt, this.removalProtection = 'NONE'});
   final String id, name, status, tier;
+  /// NONE = can be uninstalled freely, ADMIN = child must switch off device admin first, LOCKED = blocked by the system (managed phone).
+  final String removalProtection;
   final DateTime? lastSeenAt, lastSyncAt;
   bool get isStrong => tier == 'STRONG';
   bool get isActive => status == 'ACTIVE';
@@ -10,6 +12,7 @@ class DeviceInfo {
   factory DeviceInfo.fromJson(Map<String, dynamic> j) => DeviceInfo(
         id: j['id'] as String, name: j['name'] as String, status: (j['status'] ?? 'ACTIVE') as String,
         tier: (j['enforcementTier'] ?? 'BASIC') as String, lastSeenAt: _dt(j['lastSeenAt']), lastSyncAt: _dt(j['lastSyncAt']),
+        removalProtection: (j['removalProtection'] ?? 'NONE') as String,
       );
 }
 
@@ -56,16 +59,17 @@ class CommandView {
 }
 
 class AppNotification {
-  AppNotification({required this.id, required this.type, required this.title, required this.body, required this.createdAt, required this.read, this.childId});
+  AppNotification({required this.id, required this.type, required this.title, required this.body, required this.createdAt, required this.read, this.childId, this.kind});
   final String id, type, title, body;
   final DateTime createdAt;
   final bool read;
   final String? childId; // set on notifications about one child (e.g. the weekly summary)
+  final String? kind; // finer type inside the notification data, e.g. REMOVAL_REQUEST or PROTECTION_LOST
 
   factory AppNotification.fromJson(Map<String, dynamic> j) => AppNotification(
         id: j['id'] as String, type: j['type'] as String, title: j['title'] as String, body: j['body'] as String,
         createdAt: DateTime.parse(j['createdAt'] as String), read: j['readAt'] != null,
-        childId: (j['data'] as Map?)?['childId'] as String?,
+        childId: (j['data'] as Map?)?['childId'] as String?, kind: (j['data'] as Map?)?['kind'] as String?,
       );
 }
 

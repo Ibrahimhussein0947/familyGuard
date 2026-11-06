@@ -9,6 +9,7 @@ import { NotificationsService } from '../notifications/notifications.service';
 import { CreatePairingDto, HeartbeatDto, PairDeviceDto } from './devices.dto';
 
 const PAIRING_TTL_MS = 10 * 60_000;
+const RANK = { NONE: 0, ADMIN: 1, LOCKED: 2 } as const; // how hard the phone is to uninstall
 const DEVICE_ACCESS_TTL_S = 3600;
 const DEVICE_REFRESH_TTL_MS = 90 * 24 * 3600_000;
 
@@ -101,10 +102,19 @@ export class DevicesService {
   }
 
   async heartbeat(deviceId: string, dto: HeartbeatDto) {
+    const before = dto.removalProtection ? await this.prisma.device.findUnique({ where: { id: deviceId }, select: { removalProtection: true } }) : null;
     await this.prisma.device.update({
       where: { id: deviceId },
-      data: { lastSeenAt: new Date(), fcmToken: dto.fcmToken, enforcementTier: dto.enforcementTier, appVersion: dto.appVersion, osVersion: dto.osVersion },
+      data: { lastSeenAt: new Date(), fcmToken: dto.fcmToken, enforcementTier: dto.enforcementTier, appVersion: dto.appVersion, osVersion: dto.osVersion, removalProtection: dto.removalProtection },
     });
+    // The phone reports protection on every heartbeat; losing it is the moment the app becomes removable, so tell the family now.
+    if (before && dto.removalProtection && RANK[dto.removalProtection] < RANK[before.removalProtection]) {
+      const d = await this.prisma.device.findUniqueOrThrow({ where: { id: deviceId }, include: { child: true } });
+      await this.notifications.notifyGuardians(d.child.familyId, 'RESTRICTION_FAILED', 'Removal protection turned off',
+        dto.removalProtection === 'NONE'
+          ? `${d.name} can now be uninstalled: removal protection was switched off. Check on ${d.child.displayName}'s phone.`
+          : `Removal protection on ${d.name} was weakened.`, { deviceId, childId: d.childId, kind: 'PROTECTION_LOST' });
+    }
     if (dto.permissionsOk === false) {
       const d = await this.prisma.device.findUniqueOrThrow({ where: { id: deviceId }, include: { child: true } });
       await this.notifications.notifyGuardians(d.child.familyId, 'RESTRICTION_FAILED', 'Permission turned off',
@@ -113,11 +123,26 @@ export class DevicesService {
     return { serverTime: new Date().toISOString() };
   }
 
+  /** The child asks to remove the app. Only tells the guardians (at most once per 10 minutes per device); they decide by removing the device. */
+  async requestRemoval(deviceId: string, dto: { reason?: string }) {
+    const d = await this.prisma.device.findUniqueOrThrow({ where: { id: deviceId }, include: { child: true } });
+    const recent = await this.prisma.notification.findFirst({
+      where: { type: 'SYSTEM', createdAt: { gt: new Date(Date.now() - 10 * 60_000) }, AND: [{ data: { path: ['kind'], equals: 'REMOVAL_REQUEST' } }, { data: { path: ['deviceId'], equals: deviceId } }] },
+      select: { id: true },
+    });
+    if (!recent) {
+      await this.notifications.notifyGuardians(d.child.familyId, 'SYSTEM', `${d.child.displayName} asked to remove FamilyGuard`,
+        `${d.child.displayName} asked to remove FamilyGuard from ${d.name}${dto.reason ? `: "${dto.reason}"` : '.'} Open Devices to allow it or keep protection on.`,
+        { kind: 'REMOVAL_REQUEST', deviceId, childId: d.childId });
+    }
+    return { sent: !recent, note: recent ? 'Your parent was already asked a moment ago.' : 'Your parent was asked.' };
+  }
+
   async listForChild(userId: string, childId: string) {
     await this.access.child(userId, childId);
     return this.prisma.device.findMany({
       where: { childId }, orderBy: { createdAt: 'asc' },
-      select: { id: true, name: true, model: true, osVersion: true, appVersion: true, enforcementTier: true, status: true, lastSeenAt: true, lastSyncAt: true, createdAt: true },
+      select: { id: true, name: true, model: true, osVersion: true, appVersion: true, enforcementTier: true, removalProtection: true, status: true, lastSeenAt: true, lastSyncAt: true, createdAt: true },
     });
   }
 

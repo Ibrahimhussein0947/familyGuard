@@ -19,6 +19,7 @@ object Sync {
         val deviceId = Store.deviceId(c)!!
         try {
             val verifier = CommandVerifier(Store.serverKey(c)!!, deviceId)
+            RemovalProtection.apply(c) // idempotent: keeps the lock on managed phones even after a reboot or an update
             heartbeat(c)
             processCommands(c, verifier)
             reconcilePolicy(c, verifier)
@@ -42,6 +43,7 @@ object Sync {
             .put("appVersion", BuildConfig.VERSION_NAME)
             .put("osVersion", Build.VERSION.RELEASE)
             .put("permissionsOk", Enforcement.permissionsOk(c))
+            .put("removalProtection", RemovalProtection.level(c))
         Store.pushToken(c)?.let { hb.put("fcmToken", it) } // lets the server wake this phone instead of waiting for the next poll
         val r = JSONObject(Api.call(c, "POST", "/device/heartbeat", hb))
         val after = System.currentTimeMillis()
@@ -51,6 +53,19 @@ object Sync {
             if (Math.abs(skew) > 120_000 && Math.abs(skew - Store.clockSkewMs(c)) > 120_000) Store.log(c, "device clock differs from server by ${skew / 1000}s; schedules use server time")
             Store.setClockSkewMs(c, skew)
         }
+    }
+
+    /** Tell the server right now how well this phone is protected (used when the admin is switched off). */
+    fun reportProtection(c: Context) {
+        if (!Store.isPaired(c)) return
+        Api.call(c, "POST", "/device/heartbeat", JSONObject().put("removalProtection", RemovalProtection.level(c)))
+    }
+
+    /** Child asks the family to allow removing the app. Runs on the caller's (background) thread. */
+    fun requestRemoval(c: Context, reason: String): String {
+        val body = JSONObject()
+        if (reason.isNotBlank()) body.put("reason", reason.take(300))
+        return JSONObject(Api.call(c, "POST", "/device/removal-requests", body)).optString("note", "Your parent was asked.")
     }
 
     private fun processCommands(c: Context, v: CommandVerifier) {
@@ -177,5 +192,6 @@ object Sync {
         GuardService.stop(c)
         WorkManager.getInstance(c).cancelUniqueWork(SyncWorker.NAME)
         Store.clearPairing(c)
+        RemovalProtection.release(c) // after clearing the pairing so the admin-disabled callback stays silent; now the app can be removed
     }
 }

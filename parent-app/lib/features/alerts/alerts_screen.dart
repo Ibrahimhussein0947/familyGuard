@@ -31,7 +31,13 @@ class _AlertsState extends ConsumerState<AlertsScreen> {
     super.dispose();
   }
 
-  (IconData, ChipKind) _style(String type) => switch (type) {
+  (IconData, ChipKind) _style(String type, [String? kind]) => kind == 'REMOVAL_REQUEST'
+      ? (Icons.delete_outline, ChipKind.warn)
+      : kind == 'PROTECTION_LOST'
+          ? (Icons.lock_open, ChipKind.bad)
+          : _styleByType(type);
+
+  (IconData, ChipKind) _styleByType(String type) => switch (type) {
         'RESTRICTION_APPLIED' => (Icons.verified_user, ChipKind.ok),
         'RESTRICTION_FAILED' => (Icons.error_outline, ChipKind.bad),
         'TIME_REQUEST' => (Icons.access_time, ChipKind.warn),
@@ -42,7 +48,13 @@ class _AlertsState extends ConsumerState<AlertsScreen> {
         _ => (Icons.info_outline, ChipKind.neutral),
       };
 
-  String _label(String type) => switch (type) {
+  String _label(String type, [String? kind]) => kind == 'REMOVAL_REQUEST'
+      ? 'Removal request'
+      : kind == 'PROTECTION_LOST'
+          ? 'Protection off'
+          : _labelByType(type);
+
+  String _labelByType(String type) => switch (type) {
         'RESTRICTION_APPLIED' => 'Enforced',
         'RESTRICTION_FAILED' => 'Failed',
         'TIME_REQUEST' => 'Request',
@@ -81,7 +93,7 @@ class _AlertsState extends ConsumerState<AlertsScreen> {
                   padding: const EdgeInsets.all(16), itemCount: list.length, separatorBuilder: (_, __) => const SizedBox(height: 10),
                   itemBuilder: (context, i) {
                     final a = list[i];
-                    final (icon, kind) = _style(a.type);
+                    final (icon, kind) = _style(a.type, a.kind);
                     return SectionCard(
                       onTap: () async {
                         if (!a.read) {
@@ -89,6 +101,10 @@ class _AlertsState extends ConsumerState<AlertsScreen> {
                           ref.invalidate(notificationsProvider);
                         }
                         if (a.type == 'TIME_REQUEST' && context.mounted) context.push('/requests');
+                        if ((a.kind == 'REMOVAL_REQUEST' || a.kind == 'PROTECTION_LOST') && context.mounted) {
+                          if (a.childId != null) ref.read(selectedChildIdProvider.notifier).state = a.childId;
+                          context.push('/devices');
+                        }
                         if (a.type == 'REPORT_READY' && context.mounted) {
                           if (a.childId != null) ref.read(selectedChildIdProvider.notifier).state = a.childId;
                           context.go('/reports');
@@ -97,7 +113,7 @@ class _AlertsState extends ConsumerState<AlertsScreen> {
                       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Row(children: [
-                            StatusChip(_label(a.type), kind, icon: icon),
+                            StatusChip(_label(a.type, a.kind), kind, icon: icon),
                             const Spacer(),
                             Text(ago(a.createdAt), style: TextStyle(fontSize: 12, color: context.fg.muted)),
                           ]),

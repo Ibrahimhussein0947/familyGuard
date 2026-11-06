@@ -39,6 +39,7 @@ class MainActivity : Activity() {
 
         col.addView(Ui.button(this, "Sync now") { syncNow() })
         col.addView(Ui.button(this, "Ask for more time") { askForTime() })
+        col.addView(Ui.button(this, "Ask my parent to allow removing FamilyGuard") { askRemoval() })
 
         col.addView(Ui.heading(this, "Rules from your parent"))
         rules = Ui.body(this, "")
@@ -69,6 +70,7 @@ class MainActivity : Activity() {
             (if (owner) "Enforcement: strong (apps are suspended by the system)"
             else "Enforcement: basic (blocked apps are covered by a screen; this can be bypassed)") + "\n" +
             Push.statusLine(this) + "\n" +
+            RemovalProtection.describe(RemovalProtection.level(this)) + "\n" +
             "Last sync: " + (if (last == 0L) "never" else android.text.format.DateUtils.getRelativeTimeSpanString(last).toString()) +
             (Store.lastError(this)?.let { "\nLast problem: $it" } ?: "") + "\n" +
             "Blocked on this phone: " + (Store.blocked(this).takeIf { it.isNotEmpty() }?.joinToString() ?: "none")
@@ -79,6 +81,9 @@ class MainActivity : Activity() {
         }
         if (!owner) permRow("Display over other apps (needed to show the block screen)", Enforcement.hasOverlay(this)) {
             startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+        }
+        if (!owner) permRow("Removal protection (FamilyGuard cannot be removed without your parent's OK)", RemovalProtection.isAdminActive(this)) {
+            startActivityForResult(RemovalProtection.adminRequestIntent(this), 78)
         }
         if (!DnsFilterService.rulesFromPolicy(Store.policy(this)).isEmpty) {
             val vpnIntent = DnsFilterService.permissionIntent(this)
@@ -98,6 +103,24 @@ class MainActivity : Activity() {
     private fun permRow(label: String, ok: Boolean, fix: () -> Unit) {
         perms.addView(Ui.body(this, (if (ok) "✓ " else "✗ ") + label, if (ok) Ui.NAVY else android.graphics.Color.rgb(176, 0, 32)))
         if (!ok) perms.addView(Ui.button(this, "Grant") { fix() })
+    }
+
+    private fun askRemoval() {
+        val reason = EditText(this).apply { hint = "Why? (optional)"; inputType = InputType.TYPE_CLASS_TEXT }
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; setPadding(Ui.dp(context, 20), Ui.dp(context, 8), Ui.dp(context, 20), 0)
+            addView(reason)
+        }
+        AlertDialog.Builder(this).setTitle("Ask your parent to allow removal")
+            .setMessage("Your parent gets a message and decides. FamilyGuard stays on until they allow it in the parent app.")
+            .setView(box)
+            .setPositiveButton("Send") { _, _ ->
+                thread {
+                    val msg = try { Sync.requestRemoval(this, reason.text.toString()) } catch (e: Exception) { "Could not send the request: ${e.message?.take(80)}" }
+                    runOnUiThread { Toast.makeText(this, msg, Toast.LENGTH_LONG).show() }
+                }
+            }
+            .setNegativeButton("Cancel", null).show()
     }
 
     private fun syncNow() {

@@ -1,6 +1,6 @@
 import { Type } from 'class-transformer';
 import { Equals, IsBoolean, IsDefined, IsEnum, IsOptional, IsString, Length, Matches, MaxLength, ValidateNested } from 'class-validator';
-import { EnforcementTier } from '@prisma/client';
+import { EnforcementTier, RemovalProtection } from '@prisma/client';
 
 export class CreatePairingDto {
   /** The guardian confirms they are authorised to supervise this child's device. */
@@ -34,4 +34,10 @@ export class HeartbeatDto {
   @IsOptional() @IsString() @MaxLength(20) appVersion?: string;
   @IsOptional() @IsString() @MaxLength(20) osVersion?: string;
   @IsOptional() @IsBoolean() permissionsOk?: boolean;
+  /** How well this phone resists the app being removed. A drop is reported to the guardians straight away. */
+  @IsOptional() @IsEnum(RemovalProtection) removalProtection?: RemovalProtection;
+}
+
+export class RemovalRequestDto {
+  @IsOptional() @IsString() @MaxLength(300) reason?: string;
 }

@@ -38,6 +38,12 @@ enum DeviceStatus {
   REVOKED
 }
 
+enum RemovalProtection {
+  NONE // the child can uninstall the app freely
+  ADMIN // device admin active: must be switched off in Settings first (speed bump)
+  LOCKED // managed phone: the system blocks uninstall, force-stop and clearing data
+}
+
 enum EnforcementTier {
   BASIC // overlay guard, bypassable
   STRONG // Device Owner, OS-level suspension
@@ -302,6 +308,7 @@ model Device {
   appVersion      String?         @map("app_version") @db.VarChar(20)
   fcmToken        String?         @map("fcm_token") @db.VarChar(255)
   enforcementTier EnforcementTier @default(BASIC) @map("enforcement_tier")
+  removalProtection RemovalProtection @default(NONE) @map("removal_protection")
   status          DeviceStatus    @default(ACTIVE)
   lastSeenAt      DateTime?       @map("last_seen_at") @db.Timestamptz(6)
   lastSyncAt      DateTime?       @map("last_sync_at") @db.Timestamptz(6)

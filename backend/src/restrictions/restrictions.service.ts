@@ -40,6 +40,8 @@ export class RestrictionsService {
       blockedApps: restrictions.map((r) => ({ packageName: r.packageName, reason: r.reason })),
       websiteRules: websites.map((w) => ({ mode: w.mode, domain: w.domain })),
       locationSharingEnabled: child.locationSharingEnabled,
+      // Only a pause that is still in the future is sent; the device also re-checks against its own (server-corrected) clock.
+      pausedUntil: child.pausedUntil && child.pausedUntil > new Date() ? child.pausedUntil.toISOString() : null,
       extraMinutesToday: grants._sum.minutes ?? 0,
       latestTimeRequest: latestRequest
         ? { id: latestRequest.id, status: latestRequest.status, requestedMinutes: latestRequest.requestedMinutes, grantedMinutes: latestRequest.grantedMinutes }
@@ -92,6 +94,28 @@ export class RestrictionsService {
     const child = await this.access.child(userId, childId);
     await this.prisma.childProfile.update({ where: { id: childId }, data: { locationSharingEnabled: dto.enabled } });
     return this.afterPolicyChange(userId, child, dto.enabled ? 'LOCATION_SHARING_ENABLED' : 'LOCATION_SHARING_DISABLED', 'UPDATE_LOCATION_SHARING');
+  }
+
+  /** Pause the phone now for a bounded time. Replaces any earlier pause. The device lifts it by itself at the end time. */
+  async pause(userId: string, childId: string, minutes: number) {
+    const child = await this.access.child(userId, childId);
+    const until = new Date(Date.now() + minutes * 60_000);
+    await this.prisma.childProfile.update({ where: { id: childId }, data: { pausedUntil: until } });
+    await this.audit.record({ actorUserId: userId, familyId: child.familyId, action: 'PAUSE_STARTED', entity: 'child_profiles', entityId: childId, metadata: { minutes } });
+    return { pausedUntil: until.toISOString(), ...(await this.fanOut(userId, childId, 'UPDATE_PAUSE', undefined, await this.policyPayload(childId))) };
+  }
+
+  /** End a pause early. Safe to call when nothing is paused. */
+  async resume(userId: string, childId: string) {
+    const child = await this.access.child(userId, childId);
+    await this.prisma.childProfile.update({ where: { id: childId }, data: { pausedUntil: null } });
+    await this.audit.record({ actorUserId: userId, familyId: child.familyId, action: 'PAUSE_ENDED', entity: 'child_profiles', entityId: childId });
+    return { pausedUntil: null, ...(await this.fanOut(userId, childId, 'UPDATE_PAUSE', undefined, await this.policyPayload(childId))) };
+  }
+
+  private async policyPayload(childId: string): Promise<Prisma.InputJsonObject> {
+    const { signature: _s, ...policy } = await this.snapshot(childId);
+    return { policy } as unknown as Prisma.InputJsonObject;
   }
 
   async setWebsites(userId: string, childId: string, dto: SetWebsitesDto) {

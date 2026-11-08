@@ -95,7 +95,7 @@ object Sync {
             "BLOCK_APPLICATION" -> Enforcement.block(c, pkg)
             "UNBLOCK_APPLICATION" -> Enforcement.unblock(c, pkg)
             "REQUEST_USAGE_SYNC" -> { uploadUsage(c, force = true); Result(true, Enforcement.tier(c), "USAGE_SYNCED") }
-            "UPDATE_SCREEN_TIME_LIMIT", "UPDATE_BEDTIME" -> {
+            "UPDATE_SCREEN_TIME_LIMIT", "UPDATE_BEDTIME", "UPDATE_PAUSE" -> {
                 val policy = cmd.optJSONObject("payload")?.optJSONObject("policy")
                 if (policy == null) Result(false, Enforcement.tier(c), "BAD_PAYLOAD")
                 else { Store.setPolicy(c, policy); Enforcement.applyPolicyRules(c) } // verified only if the guard is really running

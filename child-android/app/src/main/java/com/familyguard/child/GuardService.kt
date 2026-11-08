@@ -164,7 +164,7 @@ class GuardService : Service() {
                     hide()
                 }
             })
-            if (block.code != "APP_BLOCKED") addView(Button(context).apply {
+            if (block.code != "APP_BLOCKED" && block.code != "PAUSED") addView(Button(context).apply {
                 text = "Ask for more time"
                 setOnClickListener {
                     startActivity(Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))

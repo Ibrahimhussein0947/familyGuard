@@ -1,6 +1,6 @@
-import { Body, Controller, Get, Headers, HttpCode, Param, ParseUUIDPipe, Post, Put, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Headers, HttpCode, Param, ParseUUIDPipe, Post, Put, UseGuards } from '@nestjs/common';
 import { AuthDevice, AuthUser, CurrentDevice, CurrentUser, DeviceAuthGuard, UserAuthGuard } from '../common/guards';
-import { AppActionDto, SetLimitsDto, SetLocationSharingDto, SetSchedulesDto, SetWebsitesDto } from './restrictions.dto';
+import { AppActionDto, PauseDto, SetLimitsDto, SetLocationSharingDto, SetSchedulesDto, SetWebsitesDto } from './restrictions.dto';
 import { RestrictionsService } from './restrictions.service';
 
 @Controller()
@@ -29,6 +29,12 @@ export class RestrictionsController {
 
   @Put('children/:childId/location-sharing') @UseGuards(UserAuthGuard)
   locationSharing(@CurrentUser() u: AuthUser, @Param('childId', ParseUUIDPipe) c: string, @Body() dto: SetLocationSharingDto) { return this.svc.setLocationSharing(u.id, c, dto); }
+
+  @Put('children/:childId/pause') @UseGuards(UserAuthGuard)
+  pause(@CurrentUser() u: AuthUser, @Param('childId', ParseUUIDPipe) c: string, @Body() dto: PauseDto) { return this.svc.pause(u.id, c, dto.minutes); }
+
+  @Delete('children/:childId/pause') @UseGuards(UserAuthGuard)
+  resume(@CurrentUser() u: AuthUser, @Param('childId', ParseUUIDPipe) c: string) { return this.svc.resume(u.id, c); }
 
   @Post('children/:childId/apps/block') @HttpCode(200) @UseGuards(UserAuthGuard)
   block(@CurrentUser() u: AuthUser, @Param('childId', ParseUUIDPipe) c: string, @Body() dto: AppActionDto, @Headers('idempotency-key') key?: string) {

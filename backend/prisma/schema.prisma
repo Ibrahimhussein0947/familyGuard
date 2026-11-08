@@ -86,6 +86,7 @@ enum CommandType {
   REQUEST_USAGE_SYNC
   UNPAIR_DEVICE
   UPDATE_LOCATION_SHARING
+  UPDATE_PAUSE
 }
 
 enum CommandStatus {
@@ -259,6 +260,7 @@ model ChildProfile {
   birthYear   Int      @map("birth_year") @db.SmallInt // year only: data minimisation
   avatar      String?  @db.VarChar(40)
   locationSharingEnabled Boolean @default(false) @map("location_sharing_enabled") // off by default; a guardian must turn it on
+  pausedUntil DateTime? @map("paused_until") @db.Timestamptz(6) // "Pause now": the phone is covered until this time
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 

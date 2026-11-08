@@ -194,4 +194,28 @@ class PolicyEngineTest {
         assertEquals("12:00 AM", PolicyEngine.clock(0))
         assertEquals("12:15 PM", PolicyEngine.clock(12 * 60 + 15))
     }
+
+    private fun paused(untilH: Int, untilM: Int = 0) = policy().put("pausedUntil", ZonedDateTime.of(2030, 1, mon, untilH, untilM, 0, 0, utc).toInstant().toString())
+
+    @Test fun pauseCoversEverythingExceptEssentialsUntilItsEndTime() {
+        val p = paused(15, 30)
+        for (pkg in listOf("game.a", "khan.c", "unknown.app")) assertEquals("PAUSED", check(p, pkg, at(mon, 15, 29))!!.code)
+        assertNull(check(p, "dialer.x", at(mon, 15, 0)))     // essentials always work, e.g. calling home
+        assertNull(check(p, "khan.c", at(mon, 15, 30)))      // the end time is exclusive: it lifts by itself
+        assertNull(check(p, "khan.c", at(mon, 16)))
+        assertEquals("This phone is paused until 3:30 PM.", check(p, "khan.c", at(mon, 15))!!.detail)
+    }
+
+    @Test fun pauseAloneCountsAsARuleAndNullOrGarbageIsIgnored() {
+        assertEquals(true, PolicyEngine(paused(15), utc).hasRules)
+        assertEquals(false, PolicyEngine(policy().put("pausedUntil", JSONObject.NULL), utc).hasRules)
+        assertEquals(false, PolicyEngine(policy().put("pausedUntil", "not a date"), utc).hasRules)
+        assertNull(check(policy().put("pausedUntil", "not a date"), "khan.c", at(mon, 10)))
+    }
+
+    @Test fun pauseWinsOverOtherRulesButDoesNotRemoveThem() {
+        val p = paused(15).put("schedules", JSONArray(listOf(sched("BEDTIME", 127, 22 * 60, 7 * 60))))
+        assertEquals("PAUSED", check(p, "khan.c", at(mon, 14))!!.code)
+        assertEquals("BEDTIME", check(p, "khan.c", at(mon, 23))!!.code) // pause is over, bedtime still applies
+    }
 }

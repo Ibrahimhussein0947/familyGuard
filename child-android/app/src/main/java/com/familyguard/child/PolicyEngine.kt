@@ -11,7 +11,7 @@ data class Block(val code: String, val title: String, val detail: String)
  * Decides, from the signed policy snapshot, whether the foreground app must be blocked right now.
  * Pure and deterministic (no Android types) so every rule is unit-tested.
  *
- * Rules enforced here: DEVICE / CATEGORY / APP daily limits (+ extra minutes granted today),
+ * Rules enforced here: a PAUSE ("Pause now" from a guardian: everything except essentials until an end time), DEVICE / CATEGORY / APP daily limits (+ extra minutes granted today),
  * BEDTIME and SCHOOL schedules (everything except essentials is blocked), STUDY schedules (entertainment
  * categories are blocked), ENTERTAINMENT schedules (an ALLOWED window: once any enabled one exists, games/social/video
  * apps run only while the time falls inside at least one of them, and are blocked the rest of the time, including
@@ -28,6 +28,9 @@ class PolicyEngine(policy: JSONObject?, private val deviceZone: ZoneId) {
     private val schedules = ArrayList<Sched>()
     private val policyToday: String = policy?.optString("today") ?: ""
     private val extraMinutes: Int = policy?.optInt("extraMinutesToday", 0) ?: 0
+    /** End of a guardian's pause, or 0. Compared with the caller's trusted clock, so a stale policy can never extend it. */
+    private val pausedUntilMs: Long = policy?.takeIf { !it.isNull("pausedUntil") }?.optString("pausedUntil")
+        ?.let { runCatching { Instant.parse(it).toEpochMilli() }.getOrNull() } ?: 0L
 
     init {
         policy?.optJSONArray("limits")?.let { a ->
@@ -53,7 +56,7 @@ class PolicyEngine(policy: JSONObject?, private val deviceZone: ZoneId) {
         }
     }
 
-    val hasRules get() = limits.isNotEmpty() || schedules.any { it.type in ENFORCED_SCHEDULES }
+    val hasRules get() = pausedUntilMs > 0 || limits.isNotEmpty() || schedules.any { it.type in ENFORCED_SCHEDULES }
 
     /** @return the reason `pkg` must be covered right now, or null if it may run. */
     fun check(
@@ -61,6 +64,9 @@ class PolicyEngine(policy: JSONObject?, private val deviceZone: ZoneId) {
         categoryOf: (String) -> String?, isEssential: (String) -> Boolean,
     ): Block? {
         if (isEssential(pkg)) return null
+        if (nowMs < pausedUntilMs) {
+            return Block("PAUSED", "Paused by your parent", "This phone is paused until ${clock(Instant.ofEpochMilli(pausedUntilMs).atZone(deviceZone).let { it.hour * 60 + it.minute })}.")
+        }
         val cat = categoryOf(pkg)
 
         for (s in schedules) {
@@ -103,6 +109,7 @@ class PolicyEngine(policy: JSONObject?, private val deviceZone: ZoneId) {
     /** Human-readable list of active rules for the child's own screen. */
     fun describe(): List<String> {
         val out = ArrayList<String>()
+        if (pausedUntilMs > 0) { val t = Instant.ofEpochMilli(pausedUntilMs).atZone(deviceZone); out.add("Paused until ${clock(t.hour * 60 + t.minute)}") }
         for (l in limits) {
             val what = when (l.scope) { "DEVICE" -> "Daily screen time"; "CATEGORY" -> "${l.category} apps"; else -> l.pkg ?: "App" }
             out.add(if (l.weekday == l.weekend) "$what: ${mins(l.weekday)} a day" else "$what: ${mins(l.weekday)} on weekdays, ${mins(l.weekend)} on weekends")

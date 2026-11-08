@@ -49,3 +49,8 @@ export class AppActionDto {
   @Matches(PKG) packageName: string;
   @IsOptional() @IsString() @MaxLength(200) reason?: string;
 }
+
+export class PauseDto {
+  /** 5 minutes to 8 hours. A pause always ends by itself. */
+  @IsInt() @Min(5) @Max(480) minutes: number;
+}

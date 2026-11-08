@@ -8,6 +8,7 @@ import '../../state/models.dart';
 import '../../state/providers.dart';
 import '../../widgets/child_page.dart';
 import '../../widgets/common.dart';
+import 'pause_card.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -60,6 +61,7 @@ class _Dashboard extends ConsumerWidget {
           child: Text('${child.name} asked for ${pending.first.minutes} more minutes${pending.first.reason == null ? '' : ': "${pending.first.reason}"'}'),
         ),
       ],
+      if (child.activeDevices.isNotEmpty) ...[const SizedBox(height: 12), PauseCard(child: child)],
       const SizedBox(height: 12),
       usage.when(
         loading: () => const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator())),

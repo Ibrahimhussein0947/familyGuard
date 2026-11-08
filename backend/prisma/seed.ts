@@ -110,6 +110,7 @@ async function main() {
   // A command that went through the whole lifecycle, with its log
   const cmd = await prisma.remoteCommand.create({ data: { deviceId: aliPhone.id, childId: ali.id, issuedBy: sara.id,
     type: 'BLOCK_APPLICATION', targetPackage: 'com.zhiliaoapp.musically', idempotencyKey: randomUUID(),
+    createdAt: new Date(Date.now() - 55_000), // must precede sentAt/completedAt or command-health shows negative latency
     status: 'EXECUTED', attempts: 1, sentAt: new Date(Date.now() - 50_000), receivedAt: new Date(Date.now() - 40_000),
     completedAt: new Date(Date.now() - 38_000), expiresAt: new Date(Date.now() + 86_400_000),
     result: { tier: 'STRONG', detail: 'SUSPENDED_VERIFIED' } } });

@@ -3,6 +3,7 @@ import { APP_GUARD } from '@nestjs/core';
 import { ScheduleModule } from '@nestjs/schedule';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AdminController } from './admin/admin.controller';
+import { AdminOpsController } from './admin/admin-ops.controller';
 import { PlansController } from './admin/plans.controller';
 import { AuthModule } from './auth/auth.module';
 import { CommandsModule } from './commands/commands.module';
@@ -25,7 +26,7 @@ import { LocationModule } from './location/location.module';
     ScheduleModule.forRoot(),
     CommonModule, RetentionModule, AuthModule, FamiliesModule, DevicesModule, CommandsModule, RestrictionsModule, ScreenTimeModule, ReportsModule, InsightsModule, LocationModule,
   ],
-  controllers: [AdminController, PlansController],
+  controllers: [AdminController, AdminOpsController, PlansController],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
 export class AppModule {}

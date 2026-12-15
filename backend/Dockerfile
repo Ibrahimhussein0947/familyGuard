@@ -2,7 +2,8 @@
 # NOTE: written on a machine without Docker, so this file has not been built yet. CI builds it on every push.
 
 FROM node:22-bookworm-slim AS base
-RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates && rm -rf /var/lib/apt/lists/*
+# apt-get upgrade picks up Debian security fixes published after the base image was built (the CI Trivy scan fails on fixable HIGH/CRITICAL).
+RUN apt-get update && apt-get upgrade -y --no-install-recommends && apt-get install -y --no-install-recommends openssl ca-certificates && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 
 # 1) all dependencies + compile
@@ -34,6 +35,10 @@ ENV NODE_ENV=production PORT=3000
 COPY --from=prod-deps /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
 COPY package.json ./
+# The runtime only runs `node`. Drop the package managers bundled in the base image: they are not needed, and their
+# bundled libraries (tar, cross-spawn, ...) otherwise show up as vulnerabilities in the image scan.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+    /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg /opt/yarn-*
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \

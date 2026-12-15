@@ -79,7 +79,7 @@ jobs:
           echo "$out"
           echo "$out" | grep -q "Refusing to start with unsafe production configuration"
       - name: Scan the runtime image
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: familyguard-api:ci
           severity: HIGH,CRITICAL

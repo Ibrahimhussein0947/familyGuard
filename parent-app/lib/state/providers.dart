@@ -124,6 +124,18 @@ typedef Range = ({String childId, String from, String to});
 
 /// GET /children/:id/location/latest: {sharingEnabled, devices: [{deviceId, deviceName, locationPermission, latitude, longitude, accuracyM, capturedAt}]}.
 /// Fields are null, not fabricated, when there is no fix yet.
+// ───────── learning ─────────
+typedef LearnKey = ({String childId, String subjectId});
+
+final learnSubjectsProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>(
+    (ref) async => ((await _get(ref, '/learning/subjects')) as List).cast<Map<String, dynamic>>());
+
+final learnMasteryProvider = FutureProvider.autoDispose.family<Map<String, dynamic>, LearnKey>(
+    (ref, k) async => await _get(ref, '/children/${k.childId}/learning/subjects/${k.subjectId}/mastery') as Map<String, dynamic>);
+
+final learnNextProvider = FutureProvider.autoDispose.family<Map<String, dynamic>, LearnKey>(
+    (ref, k) async => await _get(ref, '/children/${k.childId}/learning/subjects/${k.subjectId}/next') as Map<String, dynamic>);
+
 final latestLocationProvider = FutureProvider.autoDispose.family<Map<String, dynamic>, String>((ref, childId) async =>
     await _get(ref, '/children/$childId/location/latest') as Map<String, dynamic>);
 

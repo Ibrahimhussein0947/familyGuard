@@ -185,7 +185,8 @@ class _PracticeScreenState extends ConsumerState<PracticeScreen> {
       _busy = true;
     });
     try {
-      await ref.refresh(learnNextProvider(key).future);
+      ref.invalidate(learnNextProvider(key));
+      await ref.read(learnNextProvider(key).future);
     } catch (e) {
       if (mounted) showError(context, e);
     }

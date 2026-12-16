@@ -10,6 +10,7 @@
     "db:up": "docker compose up -d db",
     "db:migrate": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
+    "db:seed-learning": "tsx prisma/seed-learning.ts",
     "test:db": "tsx --test tests/db/*.test.ts",
     "test": "jest --runInBand"
   },

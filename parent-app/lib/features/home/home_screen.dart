@@ -68,6 +68,13 @@ class _Dashboard extends ConsumerWidget {
       ),
       const SizedBox(height: 12),
       SectionCard(
+        onTap: () => context.push('/learn'),
+        title: 'Learn',
+        trailing: const Icon(Icons.chevron_right),
+        child: Text('Practice with ${child.name}, see what they know and what to study next.', style: TextStyle(color: context.fg.muted)),
+      ),
+      const SizedBox(height: 12),
+      SectionCard(
         onTap: () => context.push('/location'),
         title: 'Location',
         trailing: const Icon(Icons.chevron_right),

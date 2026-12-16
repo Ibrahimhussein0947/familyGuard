@@ -8,6 +8,7 @@ import 'features/apps/apps_screen.dart';
 import 'features/auth/auth_screens.dart';
 import 'features/devices/devices_screen.dart';
 import 'features/home/home_screen.dart';
+import 'features/learning/learning_screens.dart';
 import 'features/location/location_screen.dart';
 import 'features/reports/reports_screen.dart';
 import 'features/schedules/schedules_screen.dart';
@@ -44,6 +45,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/register', builder: (_, __) => const RegisterScreen()),
       GoRoute(path: '/devices', builder: (_, __) => const DevicesScreen()),
       GoRoute(path: '/location', builder: (_, __) => const LocationScreen()),
+      GoRoute(path: '/learn', builder: (_, __) => const LearnScreen()),
+      GoRoute(path: '/learn/:subjectId', builder: (_, s) => LearnSubjectScreen(subjectId: s.pathParameters['subjectId']!)),
+      GoRoute(path: '/learn/:subjectId/practice', builder: (_, s) => PracticeScreen(subjectId: s.pathParameters['subjectId']!)),
       GoRoute(path: '/requests', builder: (_, __) => const RequestsScreen()),
       GoRoute(path: '/settings', builder: (_, __) => const SettingsScreen()),
       ShellRoute(

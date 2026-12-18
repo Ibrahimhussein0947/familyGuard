@@ -59,10 +59,12 @@ The child app features below were written without an Android SDK or emulator. Th
 4. Revoke location and send. **Expected:** the alert arrives with "no location was available".
 
 ## 10. Browsing counts
-1. Parent: add a website rule (Limits, Websites), grant the VPN permission on the phone.
+1. Parent: Home, **Websites**, block a site (for example `tiktok.com`). Child phone: grant the VPN permission when the app asks.
 2. Browse a few sites on the phone (for example youtube.com, wikipedia.org).
 3. **Expected:** within a few minutes the parent's Safety screen, Browsing section shows those domains by category with counts. Only domain names appear: no pages or searches.
-4. Remove all website rules. **Expected:** the VPN stops and no new counts arrive.
+4. Open the blocked site on the phone. **Expected:** it does not load (a browser using its own secure DNS can get around this; try Chrome with Secure DNS off).
+5. Parent: in Websites, allow `wikipedia.org`. **Expected:** the Websites screen says "Only allowed sites"; on the phone only wikipedia.org (and subdomains) load.
+6. Remove all website rules. **Expected:** the VPN stops and no new counts arrive.
 
 ## 11. Trusted contacts (Android 10+)
 1. Parent: Safety, Trusted contacts, add one real number, turn it on.

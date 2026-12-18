@@ -406,8 +406,8 @@ class _TrustedSection extends ConsumerWidget {
                 contentPadding: EdgeInsets.zero,
                 title: Text(enabled ? 'Only these numbers' : 'Off'),
                 subtitle: Text(enabled
-                    ? 'Calls and texts on ${child.name}\'s phone are limited to the numbers below. Emergency numbers always work.'
-                    : 'For younger children: limit calls and texts to numbers you approve. Add at least one contact first.'),
+                    ? 'Calls on ${child.name}\'s phone are limited to the numbers below. Emergency numbers always work. Text messages are not controlled.'
+                    : 'For younger children: limit calls to numbers you approve. Add at least one contact first.'),
                 value: enabled,
                 onChanged: (v) {
                   if (v && contacts.isEmpty) {

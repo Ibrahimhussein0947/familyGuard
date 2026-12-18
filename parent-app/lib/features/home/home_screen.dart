@@ -78,6 +78,13 @@ class _Dashboard extends ConsumerWidget {
       }),
       const SizedBox(height: 12),
       SectionCard(
+        onTap: () => context.push('/websites'),
+        title: 'Websites',
+        trailing: const Icon(Icons.chevron_right),
+        child: Text('Block websites, or allow only the ones you choose.', style: TextStyle(color: context.fg.muted)),
+      ),
+      const SizedBox(height: 12),
+      SectionCard(
         onTap: () => context.push('/location'),
         title: 'Location',
         trailing: const Icon(Icons.chevron_right),

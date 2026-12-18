@@ -8,6 +8,7 @@ import '../../state/models.dart';
 import '../../state/providers.dart';
 import '../../widgets/child_page.dart';
 import '../../widgets/common.dart';
+import '../ai/ai_summary_card.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -112,13 +113,7 @@ class _Dashboard extends ConsumerWidget {
         ]),
       ),
       const SizedBox(height: 12),
-      SectionCard(
-        title: 'Wellbeing',
-        child: Text(
-          'A wellbeing score and insights arrive with the AI engine in a later release. Until then this dashboard only shows measured usage: no scores or guesses.',
-          style: TextStyle(color: context.fg.muted),
-        ),
-      ),
+      AiSummaryCard(child: child),
     ]);
   }
 }

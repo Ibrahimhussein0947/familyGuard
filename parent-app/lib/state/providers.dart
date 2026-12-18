@@ -102,6 +102,14 @@ final familyIdProvider = Provider<String?>((ref) => ref.watch(familiesProvider).
 // ───────── per-child data ─────────
 Future<dynamic> _get(Ref ref, String path, [Map<String, String>? q]) => ref.watch(apiProvider).get(path, query: q);
 
+/// GET /families/:id/ai-summaries: {enabled, configured, model}. Off by default.
+final aiSettingsProvider = FutureProvider.autoDispose.family<Map<String, dynamic>, String>((ref, familyId) async =>
+    await _get(ref, '/families/$familyId/ai-summaries') as Map<String, dynamic>);
+
+/// GET /children/:id/ai-summary: {enabled, configured, available, summary?, note?}. `summary` is null unless the server has a checked one.
+final aiSummaryProvider = FutureProvider.autoDispose.family<Map<String, dynamic>, String>((ref, childId) async =>
+    await _get(ref, '/children/$childId/ai-summary') as Map<String, dynamic>);
+
 final policyProvider = FutureProvider.autoDispose.family<Map<String, dynamic>, String>(
     (ref, childId) async => await _get(ref, '/children/$childId/policy') as Map<String, dynamic>);
 

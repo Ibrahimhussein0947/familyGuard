@@ -246,6 +246,10 @@ model FamilyAccount {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
+  /** Off by default. When on, anonymised weekly totals (no names, apps, messages or places) are sent to an AI service to be written up in words. */
+  aiSummariesEnabled   Boolean   @default(false) @map("ai_summaries_enabled")
+  aiSummariesEnabledAt DateTime? @map("ai_summaries_enabled_at") @db.Timestamptz(6)
+
   owner         User           @relation("FamilyOwner", fields: [ownerId], references: [id], onDelete: Restrict)
   members       FamilyMember[]
   children      ChildProfile[]
@@ -303,6 +307,7 @@ model ChildProfile {
 
   @@index([familyId])
   @@map("child_profiles")
+  aiSummaries AiWeeklySummary[]
 }
 
 model ConsentRecord {
@@ -852,4 +857,20 @@ model TrustedContact {
 
   @@unique([childId, phone])
   @@map("trusted_contacts")
+}
+
+/// A written-up weekly summary (one per child and window). Deleted when a family turns AI summaries off.
+model AiWeeklySummary {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  childId       String   @map("child_id") @db.Uuid
+  windowTo      DateTime @map("window_to") @db.Date
+  text          String   @db.VarChar(1200)
+  talkingPoints Json     @map("talking_points")
+  model         String   @db.VarChar(60)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  child ChildProfile @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@unique([childId, windowTo])
+  @@map("ai_weekly_summaries")
 }

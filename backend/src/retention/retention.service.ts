@@ -24,6 +24,7 @@ export class RetentionService {
     out.locations = (await this.prisma.deviceLocation.deleteMany({ where: { capturedAt: { lt: ago(r.locationDays) } } })).count;
     out.webUsage = (await this.prisma.webDomainUsage.deleteMany({ where: { usageDate: { lt: ago(r.webDays) } } })).count;
     out.sos = (await this.prisma.sosAlert.deleteMany({ where: { createdAt: { lt: ago(r.safetyDays) } } })).count;
+    out.aiSummaries = (await this.prisma.aiWeeklySummary.deleteMany({ where: { createdAt: { lt: ago(90) } } })).count; // summaries are regenerated from usage if still wanted
     out.safetySignals = (await this.prisma.safetySignal.deleteMany({ where: { createdAt: { lt: ago(r.safetyDays) } } })).count;
     // only finished commands are removed; their logs cascade
     out.commands = (await this.prisma.remoteCommand.deleteMany({ where: { createdAt: { lt: ago(r.commandDays) }, status: { in: ['EXECUTED', 'FAILED', 'EXPIRED'] } } })).count;

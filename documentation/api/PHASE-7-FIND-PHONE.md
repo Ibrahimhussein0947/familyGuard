@@ -32,6 +32,7 @@ Things to check on a real phone: the ring is audible on silent; the "ringing" an
 1. **LOCATE_NOW:** post a fix to the location endpoint with `reason: "LOCATE"` and `batteryPercent`, then ack `EXECUTED` with `result.verified: true`. If it cannot get a fix, ack `FAILED` with `result.code`.
 2. **RING_DEVICE:** ring loudly for `payload.seconds`, even on silent, and show a visible "being rung" notice.
 3. **ENABLE_LOST_MODE / DISABLE_LOST_MODE:** show the message and contact in a banner the child can see; while on, send fixes with `reason: "LOST_MODE"` even if sharing is off. Restore from `GET /device/lost-mode`.
+4a. **Shutdown (best effort):** when Android announces a shutdown, take the last known position (no new GPS), save it locally, and try to send it for about 2.5 s with `reason: "SHUTDOWN"`. If it could not be sent, send it at the next start with its original `capturedAt` (the server accepts fixes up to 7 days old). Only while location sharing or lost mode is on. A forced power-off, a crash or a pulled battery gives no warning, so nothing is sent then.
 4. **Low battery:** send one last fix with `reason: "LOW_BATTERY"` and `batteryPercent` before shutdown. The offline alert then quotes it.
 5. **WIPE_DATA** (`scope: FAMILYGUARD_DATA`): erase only FamilyGuard's own data, ack `EXECUTED` with `verified: true`; the server then unpairs and revokes the device.
 6. Verify every command's signature before acting.

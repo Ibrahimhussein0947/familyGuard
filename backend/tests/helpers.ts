@@ -1,5 +1,5 @@
 import { INestApplication } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
+import { Test, TestingModuleBuilder } from '@nestjs/testing';
 import { PrismaClient } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
@@ -28,9 +28,9 @@ export async function waitFor(check: () => boolean | Promise<boolean>, ms = 3000
 
 export interface Ctx { app: INestApplication; prisma: PrismaClient; push: FakePush; http: () => ReturnType<typeof request>; emails: string[] }
 
-export async function createCtx(): Promise<Ctx> {
+export async function createCtx(configure: (b: TestingModuleBuilder) => TestingModuleBuilder = (b) => b): Promise<Ctx> {
   const push = new FakePush();
-  const mod = await Test.createTestingModule({ imports: [AppModule] }).overrideProvider(PushService).useValue(push).compile();
+  const mod = await configure(Test.createTestingModule({ imports: [AppModule] }).overrideProvider(PushService).useValue(push)).compile();
   const app = mod.createNestApplication();
   configureApp(app);
   await app.init();

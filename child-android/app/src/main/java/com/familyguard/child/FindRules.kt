@@ -34,6 +34,15 @@ object FindRules {
     fun ringSeconds(requested: Int?): Int = (requested ?: DEFAULT_RING_S).coerceIn(MIN_RING_S, MAX_RING_S)
 
     /**
+     * Why a last fix is taken as the phone shuts down: only when the family turned location sharing on or lost mode is on,
+     * exactly the same condition as any other location. Otherwise nothing is taken at all.
+     */
+    fun shutdownReason(sharing: Boolean, lost: Boolean): String? = if (sharing || lost) "SHUTDOWN" else null
+
+    /** A fix saved at shutdown is sent at the next start. The server accepts fixes up to 7 days old; one from the future is a bad clock and is dropped. */
+    fun shutdownFixUsable(capturedAt: Long, now: Long): Boolean = now - capturedAt in 0..(6 * 24 * 3600_000L)
+
+    /**
      * Why a fix is being sent. The final low-battery fix wins, then lost mode, then the ordinary sharing update.
      * Null means nothing should be sent: sharing is off and lost mode is not on.
      */

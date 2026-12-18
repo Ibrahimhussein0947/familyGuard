@@ -99,6 +99,11 @@ void main() {
     expect(find.textContaining('not necessarily where it is now'), findsOneWidget);
   });
 
+  testWidgets('Find: a fix sent as the phone was switched off says so', (t) async {
+    await boot(t, FakeFind(fix: {...aFix(), 'reason': 'SHUTDOWN'}));
+    expect(find.textContaining('as the phone was switched off'), findsOneWidget);
+  });
+
   testWidgets('Find: no fix yet says so instead of inventing one', (t) async {
     await boot(t, FakeFind());
     expect(find.textContaining('No location has been reported'), findsOneWidget);

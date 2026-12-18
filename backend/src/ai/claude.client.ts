@@ -1,0 +1,45 @@
+export type Fetch = (url: string, init: { method: string; headers: Record<string, string>; body: string; signal?: AbortSignal }) => Promise<{ ok: boolean; status: number; json(): Promise<any> }>;
+
+export const AI_CLIENT = 'AI_CLIENT';
+
+/** What the AI service needs to be asked to write something. Kept tiny so tests can fake it. */
+export interface TextWriter {
+  readonly model: string;
+  /** The text the model wrote, or null when the call failed for any reason (never throws). */
+  write(system: string, user: string, maxTokens: number): Promise<string | null>;
+}
+
+/**
+ * Minimal Anthropic Messages API client (no SDK dependency). The key comes from ANTHROPIC_API_KEY and exists only on the
+ * server. It never throws for provider problems and never logs the prompt or the answer: they describe a child.
+ */
+export class ClaudeClient implements TextWriter {
+  constructor(
+    private readonly apiKey: string,
+    readonly model: string,
+    private readonly http: Fetch = (url, init) => fetch(url, init) as ReturnType<Fetch>,
+    private readonly timeoutMs = 20_000,
+  ) {}
+
+  static fromEnv(key = process.env.ANTHROPIC_API_KEY, model = process.env.AI_MODEL): ClaudeClient | null {
+    const k = key?.trim();
+    return k ? new ClaudeClient(k, model?.trim() || 'claude-haiku-5-5') : null;
+  }
+
+  async write(system: string, user: string, maxTokens: number): Promise<string | null> {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), this.timeoutMs);
+    try {
+      const res = await this.http('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-api-key': this.apiKey, 'anthropic-version': '2023-06-01' },
+        body: JSON.stringify({ model: this.model, max_tokens: maxTokens, system, messages: [{ role: 'user', content: user }] }),
+        signal: ctl.signal,
+      });
+      if (!res.ok) return null;
+      const body = await res.json();
+      const text = (body?.content as { type: string; text?: string }[] | undefined)?.find((c) => c.type === 'text')?.text;
+      return typeof text === 'string' ? text : null;
+    } catch { return null; } finally { clearTimeout(timer); }
+  }
+}

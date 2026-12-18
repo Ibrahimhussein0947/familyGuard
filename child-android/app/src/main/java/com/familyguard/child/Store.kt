@@ -65,6 +65,9 @@ object Store {
         p(c).edit().putLong("lostUntil", until).putString("lostMessage", message).putString("lostContact", contact).commit()
     }
     fun clearLost(c: Context) { p(c).edit().remove("lostUntil").remove("lostMessage").remove("lostContact").remove("lostFixTried").commit() }
+    // The last position taken as the phone shut down, kept until it can be sent (the network may already be gone then).
+    fun pendingShutdown(c: Context): String? = p(c).getString("pendingShutdown", null)
+    fun setPendingShutdown(c: Context, s: String?) { p(c).edit().putString("pendingShutdown", s).commit() }
     fun lostFixTried(c: Context): Long = p(c).getLong("lostFixTried", 0L)
     fun setLostFixTried(c: Context, t: Long) { p(c).edit().putLong("lostFixTried", t).commit() }
     fun finalFixAt(c: Context): Long = p(c).getLong("finalFixAt", 0L)

@@ -29,6 +29,17 @@ describe('last known location, and what it is allowed to show', () => {
     expect(s.locationNote).toMatch(/lost mode/i);
   });
 
+  it('a fix sent as the phone was switched off is accepted, keeps its time and reason, and an invented reason is refused', async () => {
+    const f = await familyWithDevice(ctx);
+    await shareOn(f);
+    const shutAt = new Date(Date.now() - 3 * 3600_000).toISOString(); // saved at shutdown, delivered three hours later at the next start
+    await postFix(f, { ...fix(30.0007, 31.0, { batteryPercent: 61, reason: 'SHUTDOWN' }), capturedAt: shutAt }).expect(200);
+    const s = await status(f);
+    expect(s.lastFix).toMatchObject({ latitude: 30.0007, batteryPercent: 61, reason: 'SHUTDOWN' });
+    expect(new Date(s.lastFix.capturedAt).toISOString()).toBe(shutAt);
+    await postFix(f, fix(30.0, 31.0, { reason: 'POWER_OFF' as never })).expect(400);
+  });
+
   it('with sharing on it shows the last fix with its battery level, reason and the safe zone it is in', async () => {
     const f = await familyWithDevice(ctx);
     await shareOn(f);

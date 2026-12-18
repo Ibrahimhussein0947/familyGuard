@@ -22,6 +22,7 @@ object Sync {
             RemovalProtection.apply(c) // idempotent: keeps the lock on managed phones even after a reboot or an update
             heartbeat(c)
             processCommands(c, verifier)
+            flushShutdownFix(c) // the position saved when the phone was last switched off
             reconcilePolicy(c, verifier)
             syncLostMode(c, verifier)
             uploadUsage(c, force = false)
@@ -235,6 +236,21 @@ object Sync {
             !sent -> "Your family was already alerted a moment ago."
             fix != null -> "Your family was alerted and sent where you are."
             else -> "Your family was alerted. Your location was not available, so please tell them where you are."
+        }
+    }
+
+    /** Send the position saved at the last shutdown. Dropped (not retried) when it is too old, unreadable, or the server no longer accepts it. */
+    fun flushShutdownFix(c: Context) {
+        val saved = Store.pendingShutdown(c) ?: return
+        val entry = runCatching { JSONObject(saved) }.getOrNull()
+        val at = entry?.let { runCatching { java.time.Instant.parse(it.getString("capturedAt")).toEpochMilli() }.getOrNull() }
+        if (entry == null || at == null || !FindRules.shutdownFixUsable(at, System.currentTimeMillis())) { Store.setPendingShutdown(c, null); return }
+        try {
+            Api.call(c, "POST", "/device/location", JSONObject().put("fixes", JSONArray().put(entry)))
+            Store.setPendingShutdown(c, null)
+        } catch (e: ApiException) {
+            // 403: sharing was switched off since; 400: the server rejects it. Neither will ever succeed, so do not keep it.
+            if (e.status == 403 || e.status == 400) Store.setPendingShutdown(c, null) else throw e
         }
     }
 

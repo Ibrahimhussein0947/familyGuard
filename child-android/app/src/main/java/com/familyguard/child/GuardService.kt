@@ -9,6 +9,7 @@ import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.os.Handler
@@ -61,6 +62,8 @@ class GuardService : Service() {
 
     override fun onBind(i: Intent?): IBinder? = null
 
+    private val shutdownReceiver = ShutdownReceiver()
+
     override fun onCreate() {
         super.onCreate()
         val nm = getSystemService(NotificationManager::class.java)
@@ -75,6 +78,8 @@ class GuardService : Service() {
             .build()
         startForeground(1, n)
         running = true
+        // Not declared in the manifest: Android only delivers the shutdown broadcast to a receiver that is registered while the app runs.
+        runCatching { registerReceiver(shutdownReceiver, IntentFilter(Intent.ACTION_SHUTDOWN).apply { addAction("android.intent.action.QUICKBOOT_POWEROFF") }) }
         Push.refreshToken(this)
         bgThread = HandlerThread("fg-guard").also { it.start() }
         bg = Handler(bgThread.looper)
@@ -190,6 +195,7 @@ class GuardService : Service() {
     }
 
     override fun onDestroy() {
+        runCatching { unregisterReceiver(shutdownReceiver) }
         bg.removeCallbacksAndMessages(null)
         bgThread.quitSafely()
         net?.shutdownNow()

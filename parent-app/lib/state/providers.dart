@@ -158,6 +158,12 @@ final safetyAttentionProvider = Provider.autoDispose.family<int, String>((ref, c
   return sos + sig;
 });
 
+/// GET /devices/:id/find: everything the Find screen shows in one call.
+/// {device, sharingEnabled, canLocate, locationNote, lastFix, lostMode, locate, ring, erase}. lastFix is null (never invented)
+/// when there is no fix or location may not be shown.
+final findProvider = FutureProvider.autoDispose.family<Map<String, dynamic>, String>((ref, deviceId) async =>
+    await _get(ref, '/devices/$deviceId/find') as Map<String, dynamic>);
+
 final usageProvider = FutureProvider.autoDispose.family<Map<String, dynamic>, Range>((ref, r) async =>
     await _get(ref, '/children/${r.childId}/usage', {'from': r.from, 'to': r.to}) as Map<String, dynamic>);
 

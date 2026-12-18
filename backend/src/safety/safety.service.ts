@@ -33,6 +33,48 @@ export class SafetyService {
   private readonly log = new Logger('Safety');
   constructor(private readonly prisma: PrismaService, private readonly access: AccessService, private readonly notifications: NotificationsService) {}
 
+  // ───────── last known location (shared by the find-phone screen and the offline / low-battery alerts) ─────────
+
+  /**
+   * The latest fix for a phone, but only if location may be shown at all: sharing is on, or the phone is in lost mode.
+   * Otherwise `allowed` is false and nothing is returned, even if older fixes are still stored.
+   */
+  async lastKnown(childId: string, deviceId: string, now = new Date()) {
+    const [child, dev] = await Promise.all([
+      this.prisma.childProfile.findUniqueOrThrow({ where: { id: childId } }),
+      this.prisma.device.findUniqueOrThrow({ where: { id: deviceId }, select: { lostModeUntil: true } }),
+    ]);
+    const lostMode = dev.lostModeUntil !== null && dev.lostModeUntil > now;
+    if (!child.locationSharingEnabled && !lostMode) return { allowed: false, lostMode, fix: null };
+    const f = await this.prisma.deviceLocation.findFirst({ where: { deviceId }, orderBy: { capturedAt: 'desc' } });
+    if (!f) return { allowed: true, lostMode, fix: null };
+    const zones = await this.prisma.safeZone.findMany({ where: { childId } });
+    const zone = zones
+      .map((z) => ({ z, d: distanceM(z.latitude, z.longitude, f.latitude, f.longitude) }))
+      .filter((x) => x.d <= x.z.radiusM).sort((a, b) => a.d - b.d)[0]?.z;
+    return {
+      allowed: true, lostMode,
+      fix: {
+        latitude: f.latitude, longitude: f.longitude, accuracyM: f.accuracyM, capturedAt: f.capturedAt.toISOString(),
+        batteryPercent: f.batteryPercent, reason: f.reason, zoneName: zone?.name ?? null,
+      },
+    };
+  }
+
+  /** One sentence for an alert: where the phone last was and when, never more precise than the fix itself. */
+  async lastKnownSentence(childId: string, deviceId: string, now = new Date()): Promise<{ text: string; data: Record<string, string | number> } | null> {
+    const k = await this.lastKnown(childId, deviceId, now);
+    if (!k.fix) return null;
+    const ageMin = Math.max(0, Math.round((now.getTime() - Date.parse(k.fix.capturedAt)) / 60_000));
+    const when = ageMin < 60 ? `${ageMin} min ago` : ageMin < 48 * 60 ? `${Math.round(ageMin / 60)} h ago` : `${Math.round(ageMin / 1440)} days ago`;
+    const where = k.fix.zoneName ? `at ${k.fix.zoneName}` : `${k.fix.latitude.toFixed(4)}, ${k.fix.longitude.toFixed(4)}`;
+    const batt = k.fix.batteryPercent !== null ? `, battery ${k.fix.batteryPercent}%` : '';
+    return {
+      text: `Last known location: ${where} (${when}${batt}).`,
+      data: { latitude: k.fix.latitude, longitude: k.fix.longitude, locationAt: k.fix.capturedAt },
+    };
+  }
+
   // ───────── safe zones ─────────
 
   async createZone(userId: string, childId: string, dto: CreateZoneDto) {
@@ -207,8 +249,10 @@ export class SafetyService {
       await this.prisma.device.update({ where: { id: deviceId }, data: { batteryPercent: dto.batteryPercent, batteryCharging: dto.batteryCharging ?? null } });
       if (dto.batteryPercent <= LOW_BATTERY_PERCENT && !charging && !previous.lowBatteryAlertedAt) {
         await this.prisma.device.update({ where: { id: deviceId }, data: { lowBatteryAlertedAt: new Date() } });
+        const last = await this.lastKnownSentence(d.childId, deviceId).catch(() => null);
         await this.notifications.notifyGuardians(d.child.familyId, 'SAFETY_ALERT', `${d.child.displayName}'s phone battery is low`,
-          `${d.name} is at ${dto.batteryPercent}% and not charging. It may switch off soon.`, { kind: 'LOW_BATTERY', deviceId, childId: d.childId, percent: dto.batteryPercent });
+          `${d.name} is at ${dto.batteryPercent}% and not charging. It may switch off soon.${last ? ` ${last.text}` : ''}`,
+          { kind: 'LOW_BATTERY', deviceId, childId: d.childId, percent: dto.batteryPercent, ...(last?.data ?? {}) });
       } else if (previous.lowBatteryAlertedAt && (charging || dto.batteryPercent >= BATTERY_RECOVERED_PERCENT)) {
         await this.prisma.device.update({ where: { id: deviceId }, data: { lowBatteryAlertedAt: null } });
       }

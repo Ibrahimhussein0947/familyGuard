@@ -18,17 +18,23 @@ export class LocationService {
   constructor(private readonly prisma: PrismaService, private readonly access: AccessService, private readonly safety: SafetyService) {}
 
   async ingest(device: { id: string; childId: string }, dto: IngestLocationDto) {
-    const child = await this.prisma.childProfile.findUniqueOrThrow({ where: { id: device.childId } });
-    if (!child.locationSharingEnabled) {
+    const [child, dev] = await Promise.all([
+      this.prisma.childProfile.findUniqueOrThrow({ where: { id: device.childId } }),
+      this.prisma.device.findUniqueOrThrow({ where: { id: device.id }, select: { lostModeUntil: true } }),
+    ]);
+    const now = Date.now();
+    // Lost mode is the one other thing that allows fixes: a guardian declared this phone lost or stolen, it shows that on
+    // the phone's screen, it expires on its own, and every guardian is told when it starts.
+    const lost = dev.lostModeUntil !== null && dev.lostModeUntil.getTime() > now;
+    if (!child.locationSharingEnabled && !lost) {
       throw new ForbiddenException('Location sharing is turned off for this child; ask your parent to turn it on.');
     }
-    const now = Date.now();
     const rows = dto.fixes
       .map((f) => ({ ...f, t: Date.parse(f.capturedAt) }))
       .filter((f) => !Number.isNaN(f.t) && f.t <= now + FUTURE_SLACK_MS)
       .map((f) => ({
         deviceId: device.id, childId: device.childId, latitude: f.latitude, longitude: f.longitude,
-        accuracyM: f.accuracyM ?? null, capturedAt: new Date(f.t),
+        accuracyM: f.accuracyM ?? null, batteryPercent: f.batteryPercent ?? null, reason: f.reason ?? null, capturedAt: new Date(f.t),
       }));
     if (rows.length) {
       await this.prisma.deviceLocation.createMany({ data: rows });

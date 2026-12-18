@@ -63,17 +63,18 @@ class CommandView {
 }
 
 class AppNotification {
-  AppNotification({required this.id, required this.type, required this.title, required this.body, required this.createdAt, required this.read, this.childId, this.kind});
+  AppNotification({required this.id, required this.type, required this.title, required this.body, required this.createdAt, required this.read, this.childId, this.kind, this.deviceId});
   final String id, type, title, body;
   final DateTime createdAt;
   final bool read;
   final String? childId; // set on notifications about one child (e.g. the weekly summary)
+  final String? deviceId; // set when the notification is about one phone (offline, battery, lost mode...)
   final String? kind; // finer type inside the notification data, e.g. REMOVAL_REQUEST or PROTECTION_LOST
 
   factory AppNotification.fromJson(Map<String, dynamic> j) => AppNotification(
         id: j['id'] as String, type: j['type'] as String, title: j['title'] as String, body: j['body'] as String,
         createdAt: DateTime.parse(j['createdAt'] as String), read: j['readAt'] != null,
-        childId: (j['data'] as Map?)?['childId'] as String?, kind: (j['data'] as Map?)?['kind'] as String?,
+        childId: (j['data'] as Map?)?['childId'] as String?, kind: (j['data'] as Map?)?['kind'] as String?, deviceId: (j['data'] as Map?)?['deviceId'] as String?,
       );
 }
 

@@ -31,6 +31,14 @@ class _AlertsState extends ConsumerState<AlertsScreen> {
     super.dispose();
   }
 
+  /// Where tapping a safety alert goes: about one phone -> its Find screen (the phone is gone, so Devices), otherwise the Safety screen.
+  String _safetyTarget(AppNotification a) {
+    const aboutPhone = {'LOW_BATTERY', 'BACK_ONLINE', 'PROTECTION_STILL_OFF', 'PROTECTION_RESTORED', 'LOST_MODE_ON', 'LOST_MODE_CONFIRMED', 'LOST_MODE_OFF', 'LOST_MODE_OFF_CONFIRMED', 'LOST_MODE_ENDED', 'FIND_FAILED', 'FIND_UNANSWERED', 'ERASE_REQUESTED', 'ERASE_EXPIRED'};
+    if (a.kind == 'ERASED') return '/devices';
+    if (aboutPhone.contains(a.kind)) return a.deviceId != null ? '/find/${a.deviceId}' : '/devices';
+    return '/safety';
+  }
+
   (IconData, ChipKind) _style(String type, [String? kind]) => type == 'SAFETY_ALERT'
       ? _safetyStyle(kind)
       : kind == 'REMOVAL_REQUEST'
@@ -41,6 +49,11 @@ class _AlertsState extends ConsumerState<AlertsScreen> {
 
   (IconData, ChipKind) _safetyStyle(String? kind) => switch (kind) {
         'SOS' => (Icons.sos, ChipKind.bad),
+        'LOST_MODE_ON' || 'LOST_MODE_CONFIRMED' => (Icons.phonelink_lock, ChipKind.warn),
+        'LOST_MODE_OFF' || 'LOST_MODE_OFF_CONFIRMED' || 'LOST_MODE_ENDED' => (Icons.phonelink_erase, ChipKind.neutral),
+        'FIND_FAILED' || 'FIND_UNANSWERED' => (Icons.search_off, ChipKind.bad),
+        'ERASE_REQUESTED' || 'ERASE_EXPIRED' => (Icons.delete_sweep_outlined, ChipKind.warn),
+        'ERASED' => (Icons.delete_forever_outlined, ChipKind.info),
         'ZONE_ENTER' => (Icons.home_outlined, ChipKind.ok),
         'ZONE_EXIT' => (Icons.directions_walk, ChipKind.info),
         'LOW_BATTERY' => (Icons.battery_alert, ChipKind.bad),
@@ -54,6 +67,11 @@ class _AlertsState extends ConsumerState<AlertsScreen> {
 
   String _safetyLabel(String? kind) => switch (kind) {
         'SOS' => 'SOS',
+        'LOST_MODE_ON' || 'LOST_MODE_CONFIRMED' => 'Lost mode',
+        'LOST_MODE_OFF' || 'LOST_MODE_OFF_CONFIRMED' || 'LOST_MODE_ENDED' => 'Lost mode off',
+        'FIND_FAILED' || 'FIND_UNANSWERED' => 'No answer',
+        'ERASE_REQUESTED' || 'ERASE_EXPIRED' => 'Erase',
+        'ERASED' => 'Erased',
         'ZONE_ENTER' => 'Arrived',
         'ZONE_EXIT' => 'Left',
         'LOW_BATTERY' => 'Battery',
@@ -131,13 +149,14 @@ class _AlertsState extends ConsumerState<AlertsScreen> {
                           ref.invalidate(notificationsProvider);
                         }
                         if (a.type == 'TIME_REQUEST' && context.mounted) context.push('/requests');
+                        if (a.type == 'DEVICE_DISCONNECTED' && a.deviceId != null && context.mounted) context.push('/find/${a.deviceId}');
                         if ((a.kind == 'REMOVAL_REQUEST' || a.kind == 'PROTECTION_LOST') && context.mounted) {
                           if (a.childId != null) ref.read(selectedChildIdProvider.notifier).state = a.childId;
                           context.push('/devices');
                         }
                         if (a.type == 'SAFETY_ALERT' && context.mounted) {
                           if (a.childId != null) ref.read(selectedChildIdProvider.notifier).state = a.childId;
-                          context.push(a.kind == 'LOW_BATTERY' || a.kind == 'BACK_ONLINE' || a.kind == 'PROTECTION_STILL_OFF' || a.kind == 'PROTECTION_RESTORED' ? '/devices' : '/safety');
+                          context.push(_safetyTarget(a));
                         }
                         if (a.type == 'REPORT_READY' && context.mounted) {
                           if (a.childId != null) ref.read(selectedChildIdProvider.notifier).state = a.childId;

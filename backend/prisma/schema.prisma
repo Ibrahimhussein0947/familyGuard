@@ -87,6 +87,11 @@ enum CommandType {
   UNPAIR_DEVICE
   UPDATE_LOCATION_SHARING
   UPDATE_TRUSTED_CONTACTS
+  LOCATE_NOW
+  RING_DEVICE
+  ENABLE_LOST_MODE
+  DISABLE_LOST_MODE
+  WIPE_DATA
 }
 
 enum CommandStatus {
@@ -336,6 +341,12 @@ model Device {
   lowBatteryAlertedAt DateTime?   @map("low_battery_alerted_at") @db.Timestamptz(6) // set while a low-battery alert is open; cleared once recovered
   protectionLostAt DateTime?      @map("protection_lost_at") @db.Timestamptz(6) // set when removal protection drops; cleared when it is restored
   protectionAlertCount Int        @default(0) @map("protection_alert_count") // escalation reminders sent for the current loss
+  lostModeUntil   DateTime?       @map("lost_mode_until") @db.Timestamptz(6) // lost mode is on while this is in the future; it always expires
+  lostModeSince   DateTime?       @map("lost_mode_since") @db.Timestamptz(6)
+  lostModeMessage String?         @map("lost_mode_message") @db.VarChar(200)
+  lostModeContact String?         @map("lost_mode_contact") @db.VarChar(20)
+  lostModeBy      String?         @map("lost_mode_by") @db.Uuid
+  wipeRequestedAt DateTime?       @map("wipe_requested_at") @db.Timestamptz(6) // a guardian asked the phone to erase FamilyGuard's data
   status          DeviceStatus    @default(ACTIVE)
   lastSeenAt      DateTime?       @map("last_seen_at") @db.Timestamptz(6)
   lastSyncAt      DateTime?       @map("last_sync_at") @db.Timestamptz(6)
@@ -367,6 +378,8 @@ model DeviceLocation {
   latitude   Float
   longitude  Float
   accuracyM  Float?   @map("accuracy_m") // metres; null if the device did not report one
+  batteryPercent Int? @map("battery_percent") @db.SmallInt // battery when the fix was taken: tells a parent how stale "last known" is likely to be
+  reason     String?  @db.VarChar(20) // ROUTINE | LOW_BATTERY | LOCATE | LOST_MODE
   capturedAt DateTime @map("captured_at") @db.Timestamptz(6) // the device's clock at the moment of the fix
   createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 

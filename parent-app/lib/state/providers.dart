@@ -132,6 +132,32 @@ final locationHistoryProvider = FutureProvider.autoDispose.family<List<Map<Strin
   return list.cast<Map<String, dynamic>>();
 });
 
+// ───────── safety ─────────
+/// GET /children/:id/safe-zones: {locationSharingEnabled, zones: [{id, name, kind, latitude, longitude, radiusM, inside}]}.
+final safeZonesProvider = FutureProvider.autoDispose.family<Map<String, dynamic>, String>((ref, childId) async =>
+    await _get(ref, '/children/$childId/safe-zones') as Map<String, dynamic>);
+
+final sosProvider = FutureProvider.autoDispose.family<List<Map<String, dynamic>>, String>((ref, childId) async =>
+    ((await _get(ref, '/children/$childId/sos')) as List).cast<Map<String, dynamic>>());
+
+final safetySignalsProvider = FutureProvider.autoDispose.family<List<Map<String, dynamic>>, String>((ref, childId) async =>
+    ((await _get(ref, '/children/$childId/safety-signals')) as List).cast<Map<String, dynamic>>());
+
+/// GET /children/:id/web-summary: domain-level only: {totalVisits, byCategory: [{category, visits}], topDomains: [{domain, category, visits}], note}.
+final webSummaryProvider = FutureProvider.autoDispose.family<Map<String, dynamic>, Range>((ref, r) async =>
+    await _get(ref, '/children/${r.childId}/web-summary', {'from': r.from, 'to': r.to}) as Map<String, dynamic>);
+
+/// GET /children/:id/trusted-contacts: {enabled, contacts: [{id, name, phone}]}.
+final trustedContactsProvider = FutureProvider.autoDispose.family<Map<String, dynamic>, String>((ref, childId) async =>
+    await _get(ref, '/children/$childId/trusted-contacts') as Map<String, dynamic>);
+
+/// How many things on the Safety screen need a parent's attention: unacknowledged SOS alerts plus undismissed signals.
+final safetyAttentionProvider = Provider.autoDispose.family<int, String>((ref, childId) {
+  final sos = ref.watch(sosProvider(childId)).valueOrNull?.where((a) => a['acknowledgedAt'] == null).length ?? 0;
+  final sig = ref.watch(safetySignalsProvider(childId)).valueOrNull?.length ?? 0;
+  return sos + sig;
+});
+
 final usageProvider = FutureProvider.autoDispose.family<Map<String, dynamic>, Range>((ref, r) async =>
     await _get(ref, '/children/${r.childId}/usage', {'from': r.from, 'to': r.to}) as Map<String, dynamic>);
 

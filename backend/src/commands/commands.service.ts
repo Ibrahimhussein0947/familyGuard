@@ -258,7 +258,7 @@ export class CommandsService {
       });
       if (recent) continue;
       await this.notifications.notifyGuardians(d.child.familyId, 'DEVICE_DISCONNECTED', 'Device offline',
-        `${d.name} has not connected for over ${OFFLINE_AFTER_MIN} minutes.`, { deviceId: d.id, childId: d.childId });
+        `${d.name} has not connected for over ${OFFLINE_AFTER_MIN} minutes.${d.batteryPercent !== null && d.batteryPercent <= 5 && d.batteryCharging !== true ? ` Its battery was ${d.batteryPercent}% the last time it connected, so it has probably run out.` : ''}`, { deviceId: d.id, childId: d.childId });
       out.offlineNotified++;
     }
     if (out.expired || out.retried || out.offlineNotified) this.log.log(`sweep ${JSON.stringify(out)}`);

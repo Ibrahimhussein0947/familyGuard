@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron, Interval } from '@nestjs/schedule';
 import { RetentionService } from '../retention/retention.service';
+import { SafetyService } from '../safety/safety.service';
 import { CommandsService } from './commands.service';
 
 /**
@@ -10,7 +11,7 @@ import { CommandsService } from './commands.service';
 @Injectable()
 export class JobsService {
   private readonly log = new Logger('Jobs');
-  constructor(private readonly commands: CommandsService, private readonly retention: RetentionService) {}
+  constructor(private readonly commands: CommandsService, private readonly retention: RetentionService, private readonly safety: SafetyService) {}
 
   private disabled() { return process.env.FG_DISABLE_JOBS === '1'; }
 
@@ -18,6 +19,7 @@ export class JobsService {
   async sweep() {
     if (this.disabled()) return;
     await this.commands.sweep().catch((e) => this.log.error(`sweep failed: ${e.message}`));
+    await this.safety.sweep().catch((e) => this.log.error(`safety sweep failed: ${e.message}`));
   }
 
   @Cron('0 3 * * *')

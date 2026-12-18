@@ -1,3 +1,4 @@
+import 'features/safety/safety_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -44,6 +45,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/register', builder: (_, __) => const RegisterScreen()),
       GoRoute(path: '/devices', builder: (_, __) => const DevicesScreen()),
       GoRoute(path: '/location', builder: (_, __) => const LocationScreen()),
+      GoRoute(path: '/safety', builder: (_, __) => const SafetyScreen()),
       GoRoute(path: '/requests', builder: (_, __) => const RequestsScreen()),
       GoRoute(path: '/settings', builder: (_, __) => const SettingsScreen()),
       ShellRoute(

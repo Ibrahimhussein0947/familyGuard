@@ -5,6 +5,8 @@ const DAY = 24 * 3600_000;
 export const RETENTION = {
   usageDays: 90, commandDays: 180, notificationDays: 90, auditDays: 730, tokenAndPairingDays: 30, deletionGraceDays: 14,
   locationDays: 14, // far more sensitive than usage minutes, so kept for a much shorter time
+  webDays: 30, // domain-level browsing: short, like location
+  safetyDays: 180, // SOS alerts and safety signals: an incident record the family may want to look back on
 };
 
 /** Enforces the documented data-retention policy. `run(now)` takes the clock so tests can fast-forward. */
@@ -20,6 +22,9 @@ export class RetentionService {
 
     out.usage = (await this.prisma.applicationUsage.deleteMany({ where: { usageDate: { lt: ago(r.usageDays) } } })).count;
     out.locations = (await this.prisma.deviceLocation.deleteMany({ where: { capturedAt: { lt: ago(r.locationDays) } } })).count;
+    out.webUsage = (await this.prisma.webDomainUsage.deleteMany({ where: { usageDate: { lt: ago(r.webDays) } } })).count;
+    out.sos = (await this.prisma.sosAlert.deleteMany({ where: { createdAt: { lt: ago(r.safetyDays) } } })).count;
+    out.safetySignals = (await this.prisma.safetySignal.deleteMany({ where: { createdAt: { lt: ago(r.safetyDays) } } })).count;
     // only finished commands are removed; their logs cascade
     out.commands = (await this.prisma.remoteCommand.deleteMany({ where: { createdAt: { lt: ago(r.commandDays) }, status: { in: ['EXECUTED', 'FAILED', 'EXPIRED'] } } })).count;
     out.notifications = (await this.prisma.notification.deleteMany({ where: { createdAt: { lt: ago(r.notificationDays) } } })).count;

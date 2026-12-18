@@ -1,0 +1,443 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../../core/format.dart';
+import '../../core/theme.dart';
+import '../../state/models.dart';
+import '../../state/providers.dart';
+import '../../widgets/child_page.dart';
+import '../../widgets/common.dart';
+
+/// Everything about keeping the child safe in one place. Principles that show in the wording:
+/// nothing here reads messages or page content, every alert says what was observed and nothing more,
+/// and a feature that depends on something else (zones need location sharing) says so instead of looking active.
+class SafetyScreen extends ConsumerWidget {
+  const SafetyScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => ChildPage(
+        title: 'Safety',
+        subtitle: (c) => c.name,
+        onRefresh: (c) async {
+          ref.invalidate(sosProvider(c.id));
+          ref.invalidate(safeZonesProvider(c.id));
+          ref.invalidate(safetySignalsProvider(c.id));
+          ref.invalidate(webSummaryProvider);
+          ref.invalidate(trustedContactsProvider(c.id));
+        },
+        builder: (context, child) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          _SosSection(child: child),
+          const SizedBox(height: 12),
+          _SignalsSection(child: child),
+          const SizedBox(height: 12),
+          _ZonesSection(child: child),
+          const SizedBox(height: 12),
+          _BatterySection(child: child),
+          const SizedBox(height: 12),
+          _WebSection(child: child),
+          const SizedBox(height: 12),
+          _TrustedSection(child: child),
+        ]),
+      );
+}
+
+Future<void> _openMaps(double lat, double lng) =>
+    launchUrl(Uri.parse('https://www.google.com/maps/search/?api=1&query=$lat,$lng'), mode: LaunchMode.externalApplication);
+
+// ───────── SOS ─────────
+class _SosSection extends ConsumerWidget {
+  const _SosSection({required this.child});
+  final Child child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return AsyncBody<List<Map<String, dynamic>>>(
+      value: ref.watch(sosProvider(child.id)),
+      onRetry: () => ref.invalidate(sosProvider(child.id)),
+      builder: (list) {
+        final open = list.where((a) => a['acknowledgedAt'] == null).toList();
+        return SectionCard(
+          title: 'SOS alerts',
+          trailing: open.isEmpty ? const StatusChip('None open', ChipKind.ok, icon: Icons.check) : StatusChip('${open.length} open', ChipKind.bad, icon: Icons.sos),
+          child: list.isEmpty
+              ? Text('${child.name} can press SOS in the FamilyGuard app to send you an alert with their location. None so far.', style: TextStyle(color: context.fg.muted))
+              : Column(children: [
+                  for (final a in list.take(5))
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Icon(Icons.sos, color: a['acknowledgedAt'] == null ? context.fg.danger : context.fg.muted),
+                        const SizedBox(width: 10),
+                        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text('${ago(DateTime.parse(a['createdAt'] as String))}${a['message'] != null ? ': "${a['message']}"' : ''}', style: const TextStyle(fontWeight: FontWeight.w600)),
+                          Text(a['latitude'] == null ? 'No location was available.' : '${(a['latitude'] as num).toStringAsFixed(5)}, ${(a['longitude'] as num).toStringAsFixed(5)}',
+                              style: TextStyle(fontSize: 12, color: context.fg.muted)),
+                          Wrap(spacing: 8, children: [
+                            if (a['latitude'] != null)
+                              TextButton.icon(onPressed: () => _openMaps((a['latitude'] as num).toDouble(), (a['longitude'] as num).toDouble()), icon: const Icon(Icons.map_outlined, size: 18), label: const Text('Open in Maps')),
+                            if (a['acknowledgedAt'] == null)
+                              TextButton(
+                                onPressed: () async {
+                                  try {
+                                    await ref.read(apiProvider).post('/sos/${a['id']}/acknowledge');
+                                    ref.invalidate(sosProvider(child.id));
+                                  } catch (e) {
+                                    if (context.mounted) showError(context, e);
+                                  }
+                                },
+                                child: const Text("I've seen this"),
+                              ),
+                          ]),
+                        ])),
+                      ]),
+                    ),
+                ]),
+        );
+      },
+    );
+  }
+}
+
+// ───────── signals ─────────
+class _SignalsSection extends ConsumerWidget {
+  const _SignalsSection({required this.child});
+  final Child child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => AsyncBody<List<Map<String, dynamic>>>(
+        value: ref.watch(safetySignalsProvider(child.id)),
+        onRetry: () => ref.invalidate(safetySignalsProvider(child.id)),
+        builder: (list) => SectionCard(
+          title: 'Safety signals',
+          trailing: list.isEmpty ? const StatusChip('Nothing to review', ChipKind.ok, icon: Icons.check) : StatusChip('${list.length} to review', ChipKind.warn),
+          child: list.isEmpty
+              ? Text('New apps and unusually high screen time show up here. FamilyGuard never reads messages.', style: TextStyle(color: context.fg.muted))
+              : Column(children: [
+                  for (final s in list)
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: Icon(s['kind'] == 'NEW_APP' ? Icons.new_releases_outlined : Icons.trending_up, color: context.fg.warn),
+                      title: Text(s['title'] as String),
+                      subtitle: Text('${s['detail']}\n${ago(DateTime.parse(s['createdAt'] as String))}'),
+                      isThreeLine: true,
+                      trailing: TextButton(
+                        onPressed: () async {
+                          try {
+                            await ref.read(apiProvider).post('/safety-signals/${s['id']}/dismiss');
+                            ref.invalidate(safetySignalsProvider(child.id));
+                          } catch (e) {
+                            if (context.mounted) showError(context, e);
+                          }
+                        },
+                        child: const Text('Dismiss'),
+                      ),
+                    ),
+                ]),
+        ),
+      );
+}
+
+// ───────── safe zones ─────────
+class _ZonesSection extends ConsumerWidget {
+  const _ZonesSection({required this.child});
+  final Child child;
+
+  Future<void> _add(BuildContext context, WidgetRef ref) async {
+    final name = TextEditingController(); final lat = TextEditingController(); final lng = TextEditingController(); final radius = TextEditingController(text: '200');
+    var kind = 'HOME';
+    final key = GlobalKey<FormState>();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(builder: (ctx, setState) => AlertDialog(
+        title: const Text('Add a safe zone'),
+        content: SingleChildScrollView(child: Form(key: key, child: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextFormField(controller: name, decoration: const InputDecoration(labelText: 'Name', hintText: 'Home, School…'), validator: (v) => (v == null || v.trim().isEmpty) ? 'Enter a name' : null),
+          const SizedBox(height: 8),
+          DropdownButtonFormField<String>(
+            value: kind, decoration: const InputDecoration(labelText: 'Type'),
+            items: const [DropdownMenuItem(value: 'HOME', child: Text('Home')), DropdownMenuItem(value: 'SCHOOL', child: Text('School')), DropdownMenuItem(value: 'OTHER', child: Text('Other'))],
+            onChanged: (v) => setState(() => kind = v ?? 'OTHER'),
+          ),
+          const SizedBox(height: 8),
+          TextFormField(controller: lat, decoration: const InputDecoration(labelText: 'Latitude'), keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
+              validator: (v) { final d = double.tryParse(v ?? ''); return (d == null || d < -90 || d > 90) ? 'Between -90 and 90' : null; }),
+          TextFormField(controller: lng, decoration: const InputDecoration(labelText: 'Longitude'), keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
+              validator: (v) { final d = double.tryParse(v ?? ''); return (d == null || d < -180 || d > 180) ? 'Between -180 and 180' : null; }),
+          TextButton.icon(
+            icon: const Icon(Icons.my_location, size: 18), label: Text("Use ${child.name}'s last known location"),
+            onPressed: () async {
+              try {
+                final r = await ref.read(apiProvider).get('/children/${child.id}/location/latest') as Map<String, dynamic>;
+                final d = (r['devices'] as List).cast<Map<String, dynamic>>().where((d) => d['latitude'] != null).firstOrNull;
+                if (d == null) {
+                  if (ctx.mounted) showInfo(ctx, 'No location yet. Turn on location sharing first, or type the coordinates.');
+                  return;
+                }
+                lat.text = (d['latitude'] as num).toStringAsFixed(6); lng.text = (d['longitude'] as num).toStringAsFixed(6);
+              } catch (e) {
+                if (ctx.mounted) showError(ctx, e);
+              }
+            },
+          ),
+          TextFormField(controller: radius, decoration: const InputDecoration(labelText: 'Radius (metres)', helperText: '50 to 5000. Very small zones can misfire because GPS is not that exact.'), keyboardType: TextInputType.number,
+              validator: (v) { final d = int.tryParse(v ?? ''); return (d == null || d < 50 || d > 5000) ? 'Between 50 and 5000' : null; }),
+        ]))),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () { if (key.currentState!.validate()) Navigator.pop(ctx, true); }, child: const Text('Add')),
+        ],
+      )),
+    );
+    if (ok != true) return;
+    try {
+      await ref.read(apiProvider).post('/children/${child.id}/safe-zones', body: {
+        'name': name.text.trim(), 'kind': kind, 'latitude': double.parse(lat.text), 'longitude': double.parse(lng.text), 'radiusM': int.parse(radius.text),
+      });
+      ref.invalidate(safeZonesProvider(child.id));
+    } catch (e) {
+      if (context.mounted) showError(context, e);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => AsyncBody<Map<String, dynamic>>(
+        value: ref.watch(safeZonesProvider(child.id)),
+        onRetry: () => ref.invalidate(safeZonesProvider(child.id)),
+        builder: (r) {
+          final zones = (r['zones'] as List).cast<Map<String, dynamic>>();
+          final sharing = r['locationSharingEnabled'] as bool;
+          return SectionCard(
+            title: 'Safe zones',
+            trailing: TextButton.icon(onPressed: () => _add(context, ref), icon: const Icon(Icons.add), label: const Text('Add')),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              if (!sharing)
+                Container(
+                  padding: const EdgeInsets.all(10), margin: const EdgeInsets.only(bottom: 8),
+                  decoration: BoxDecoration(color: context.fg.warnBg, borderRadius: BorderRadius.circular(12)),
+                  child: Text('Location sharing is off, so you will not get arrival or leaving alerts yet. Turn it on in Location.', style: TextStyle(color: context.fg.warn, fontSize: 13)),
+                ),
+              if (zones.isEmpty) Text('Add Home or School to hear when ${child.name} arrives or leaves. You get an alert only when they cross the edge, not a live feed.', style: TextStyle(color: context.fg.muted)),
+              for (final z in zones)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(switch (z['kind']) { 'HOME' => Icons.home_outlined, 'SCHOOL' => Icons.school_outlined, _ => Icons.place_outlined }),
+                  title: Text(z['name'] as String),
+                  subtitle: Text('${z['radiusM']} m radius · ${z['inside'] == null ? 'waiting for the first location' : (z['inside'] as bool) ? '${child.name} is inside' : '${child.name} is outside'}'),
+                  trailing: IconButton(
+                    tooltip: 'Remove ${z['name']}', icon: const Icon(Icons.delete_outline),
+                    onPressed: () async {
+                      try {
+                        await ref.read(apiProvider).delete('/safe-zones/${z['id']}');
+                        ref.invalidate(safeZonesProvider(child.id));
+                      } catch (e) {
+                        if (context.mounted) showError(context, e);
+                      }
+                    },
+                  ),
+                ),
+            ]),
+          );
+        },
+      );
+}
+
+// ───────── battery & offline ─────────
+class _BatterySection extends ConsumerWidget {
+  const _BatterySection({required this.child});
+  final Child child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    // The per-child device list carries the battery level; the family list the rest of the app uses does not.
+    final all = ref.watch(devicesProvider(child.id));
+    if (all.hasError) return ErrorView(all.error!, onRetry: () => ref.invalidate(devicesProvider(child.id)));
+    final devices = (all.valueOrNull ?? child.devices).where((d) => d.isActive).toList();
+    return SectionCard(
+      title: 'Phone status',
+      child: devices.isEmpty
+          ? Text('No paired phone yet.', style: TextStyle(color: context.fg.muted))
+          : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              for (final d in devices)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Row(children: [
+                    const Icon(Icons.phone_android),
+                    const SizedBox(width: 10),
+                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(d.name, style: const TextStyle(fontWeight: FontWeight.w600)),
+                      Text('Seen ${ago(d.lastSeenAt)}', style: TextStyle(fontSize: 12, color: context.fg.muted)),
+                    ])),
+                    BatteryChip(percent: d.batteryPercent, charging: d.batteryCharging),
+                  ]),
+                ),
+              const SizedBox(height: 4),
+              Text('You are told when the battery is low, when the phone goes offline and when it comes back.', style: TextStyle(fontSize: 12, color: context.fg.muted)),
+            ]),
+    );
+  }
+}
+
+/// Honest about not knowing: a phone that has not reported a battery level shows "Battery unknown", not a made-up number.
+class BatteryChip extends StatelessWidget {
+  const BatteryChip({required this.percent, required this.charging, super.key});
+  final int? percent;
+  final bool? charging;
+  @override
+  Widget build(BuildContext context) {
+    final p = percent;
+    if (p == null) return const StatusChip('Battery unknown', ChipKind.neutral, icon: Icons.battery_unknown);
+    final low = p <= 15 && charging != true;
+    return StatusChip('$p%${charging == true ? ' · charging' : ''}', low ? ChipKind.bad : ChipKind.ok, icon: charging == true ? Icons.battery_charging_full : (low ? Icons.battery_alert : Icons.battery_full));
+  }
+}
+
+// ───────── browsing summary ─────────
+class _WebSection extends ConsumerStatefulWidget {
+  const _WebSection({required this.child});
+  final Child child;
+  @override
+  ConsumerState<_WebSection> createState() => _WebSectionState();
+}
+
+class _WebSectionState extends ConsumerState<_WebSection> {
+  late final DateTime _now = DateTime.now(); // computed once so the provider key stays stable across rebuilds
+
+  @override
+  Widget build(BuildContext context) {
+    final range = (childId: widget.child.id, from: isoDay(_now.subtract(const Duration(days: 6))), to: isoDay(_now));
+    return AsyncBody<Map<String, dynamic>>(
+      value: ref.watch(webSummaryProvider(range)),
+      onRetry: () => ref.invalidate(webSummaryProvider),
+      builder: (s) {
+        final cats = (s['byCategory'] as List).cast<Map<String, dynamic>>();
+        final domains = (s['topDomains'] as List).cast<Map<String, dynamic>>();
+        final total = (s['totalVisits'] as num).toInt();
+        return SectionCard(
+          title: 'Browsing, last 7 days',
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            if (total == 0)
+              Text('Nothing reported yet. It appears after ${widget.child.name}\'s phone sends its first browsing summary.', style: TextStyle(color: context.fg.muted))
+            else ...[
+              for (final c in cats.take(6))
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Row(children: [
+                    SizedBox(width: 92, child: Text(_cap(c['category'] as String))),
+                    Expanded(child: ClipRRect(borderRadius: BorderRadius.circular(6), child: LinearProgressIndicator(value: (c['visits'] as num) / total, minHeight: 10))),
+                    const SizedBox(width: 8),
+                    Text('${c['visits']}', style: TextStyle(color: context.fg.muted, fontSize: 12)),
+                  ]),
+                ),
+              const SizedBox(height: 8),
+              const Text('Most visited', style: TextStyle(fontWeight: FontWeight.w700)),
+              for (final d in domains.take(8))
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 3),
+                  child: Row(children: [
+                    Expanded(child: Text(d['domain'] as String)),
+                    Text('${d['visits']} visits', style: TextStyle(color: context.fg.muted, fontSize: 12)),
+                  ]),
+                ),
+            ],
+            const SizedBox(height: 8),
+            Text('Website names and categories only. FamilyGuard never records full addresses, page titles, searches or content.', style: TextStyle(fontSize: 12, color: context.fg.muted)),
+          ]),
+        );
+      },
+    );
+  }
+
+  String _cap(String s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
+}
+
+// ───────── trusted contacts ─────────
+class _TrustedSection extends ConsumerWidget {
+  const _TrustedSection({required this.child});
+  final Child child;
+
+  Future<void> _save(BuildContext context, WidgetRef ref, bool enabled, List<Map<String, dynamic>> contacts) async {
+    try {
+      await ref.read(apiProvider).put('/children/${child.id}/trusted-contacts', body: {
+        'enabled': enabled, 'contacts': [for (final c in contacts) {'name': c['name'], 'phone': c['phone']}],
+      });
+      ref.invalidate(trustedContactsProvider(child.id));
+      ref.invalidate(policyProvider(child.id));
+      if (context.mounted) showInfo(context, enabled ? 'Saved. ${child.name}\'s phone will apply this once it receives it.' : 'Saved.');
+    } catch (e) {
+      if (context.mounted) showError(context, e);
+    }
+  }
+
+  Future<void> _add(BuildContext context, WidgetRef ref, bool enabled, List<Map<String, dynamic>> current) async {
+    final name = TextEditingController(); final phone = TextEditingController();
+    final key = GlobalKey<FormState>();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Add a trusted contact'),
+        content: Form(key: key, child: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextFormField(controller: name, decoration: const InputDecoration(labelText: 'Name', hintText: 'Mum, Nana…'), validator: (v) => (v == null || v.trim().isEmpty) ? 'Enter a name' : null),
+          TextFormField(controller: phone, decoration: const InputDecoration(labelText: 'Phone number', hintText: '+201001234567', helperText: 'International format, starting with +'), keyboardType: TextInputType.phone,
+              validator: (v) => RegExp(r'^\+[1-9]\d{6,14}$').hasMatch((v ?? '').replaceAll(' ', '')) ? null : 'Use the form +201001234567'),
+        ])),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () { if (key.currentState!.validate()) Navigator.pop(ctx, true); }, child: const Text('Add')),
+        ],
+      ),
+    );
+    if (ok != true || !context.mounted) return;
+    await _save(context, ref, enabled, [...current, {'name': name.text.trim(), 'phone': phone.text.replaceAll(' ', '')}]);
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => AsyncBody<Map<String, dynamic>>(
+        value: ref.watch(trustedContactsProvider(child.id)),
+        onRetry: () => ref.invalidate(trustedContactsProvider(child.id)),
+        builder: (r) {
+          final enabled = r['enabled'] as bool;
+          final contacts = (r['contacts'] as List).cast<Map<String, dynamic>>();
+          return SectionCard(
+            title: 'Trusted contacts',
+            trailing: TextButton.icon(onPressed: () => _add(context, ref, enabled, contacts), icon: const Icon(Icons.add), label: const Text('Add')),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(enabled ? 'Only these numbers' : 'Off'),
+                subtitle: Text(enabled
+                    ? 'Calls and texts on ${child.name}\'s phone are limited to the numbers below. Emergency numbers always work.'
+                    : 'For younger children: limit calls and texts to numbers you approve. Add at least one contact first.'),
+                value: enabled,
+                onChanged: (v) {
+                  if (v && contacts.isEmpty) {
+                    showInfo(context, 'Add at least one trusted contact first, or ${child.name} could not reach anyone.');
+                    return;
+                  }
+                  _save(context, ref, v, contacts);
+                },
+              ),
+              for (final c in contacts)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.contact_phone_outlined),
+                  title: Text(c['name'] as String), subtitle: Text(c['phone'] as String),
+                  trailing: IconButton(
+                    tooltip: 'Remove ${c['name']}', icon: const Icon(Icons.delete_outline),
+                    onPressed: () {
+                      final rest = contacts.where((x) => x['phone'] != c['phone']).toList();
+                      if (enabled && rest.isEmpty) {
+                        showInfo(context, 'Turn the mode off before removing the last contact.');
+                        return;
+                      }
+                      _save(context, ref, enabled, rest);
+                    },
+                  ),
+                ),
+              const SizedBox(height: 4),
+              Text('Needs the latest FamilyGuard app on the child\'s phone. The list is sent signed and applied by the phone.', style: TextStyle(fontSize: 12, color: context.fg.muted)),
+            ]),
+          );
+        },
+      );
+}

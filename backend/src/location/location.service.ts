@@ -1,6 +1,7 @@
 import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/common';
 import { AccessService } from '../common/access.service';
 import { PrismaService } from '../common/prisma.service';
+import { SafetyService } from '../safety/safety.service';
 import { IngestLocationDto } from './location.dto';
 
 const MAX_RANGE_MS = 7 * 24 * 3600_000;
@@ -14,7 +15,7 @@ const FUTURE_SLACK_MS = 5 * 60_000; // allow a little device/server clock drift
  */
 @Injectable()
 export class LocationService {
-  constructor(private readonly prisma: PrismaService, private readonly access: AccessService) {}
+  constructor(private readonly prisma: PrismaService, private readonly access: AccessService, private readonly safety: SafetyService) {}
 
   async ingest(device: { id: string; childId: string }, dto: IngestLocationDto) {
     const child = await this.prisma.childProfile.findUniqueOrThrow({ where: { id: device.childId } });
@@ -29,7 +30,11 @@ export class LocationService {
         deviceId: device.id, childId: device.childId, latitude: f.latitude, longitude: f.longitude,
         accuracyM: f.accuracyM ?? null, capturedAt: new Date(f.t),
       }));
-    if (rows.length) await this.prisma.deviceLocation.createMany({ data: rows });
+    if (rows.length) {
+      await this.prisma.deviceLocation.createMany({ data: rows });
+      // Arrival/leaving alerts must never make a location upload fail.
+      await this.safety.evaluateFixes(device, rows).catch(() => undefined);
+    }
     return { accepted: rows.length };
   }
 

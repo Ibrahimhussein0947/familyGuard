@@ -9,6 +9,7 @@ import '../../core/theme.dart';
 import '../../state/models.dart';
 import '../../state/providers.dart';
 import '../../widgets/child_page.dart';
+import '../safety/safety_screen.dart' show BatteryChip;
 import '../../widgets/common.dart';
 
 class DevicesScreen extends ConsumerWidget {
@@ -88,7 +89,7 @@ class DevicesScreen extends ConsumerWidget {
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text('Last seen ${ago(d.lastSeenAt)} · last sync ${ago(d.lastSyncAt)}', style: TextStyle(color: context.fg.muted)),
                         const SizedBox(height: 8),
-                        Wrap(spacing: 8, runSpacing: 6, children: [TierBadge(strong: d.isStrong), if (d.isActive) RemovalBadge(level: d.removalProtection)]),
+                        Wrap(spacing: 8, runSpacing: 6, children: [TierBadge(strong: d.isStrong), if (d.isActive) RemovalBadge(level: d.removalProtection), if (d.isActive) BatteryChip(percent: d.batteryPercent, charging: d.batteryCharging)]),
                         if (d.isActive && d.removalProtection != 'LOCKED') ...[
                           const SizedBox(height: 8),
                           Text(

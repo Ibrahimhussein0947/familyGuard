@@ -1,6 +1,7 @@
 import { Body, Controller, Get, Headers, HttpCode, Param, ParseUUIDPipe, Post, Put, UseGuards } from '@nestjs/common';
 import { AuthDevice, AuthUser, CurrentDevice, CurrentUser, DeviceAuthGuard, UserAuthGuard } from '../common/guards';
 import { AppActionDto, SetLimitsDto, SetLocationSharingDto, SetSchedulesDto, SetWebsitesDto } from './restrictions.dto';
+import { SetTrustedContactsDto } from '../safety/safety.dto';
 import { RestrictionsService } from './restrictions.service';
 
 @Controller()
@@ -29,6 +30,12 @@ export class RestrictionsController {
 
   @Put('children/:childId/location-sharing') @UseGuards(UserAuthGuard)
   locationSharing(@CurrentUser() u: AuthUser, @Param('childId', ParseUUIDPipe) c: string, @Body() dto: SetLocationSharingDto) { return this.svc.setLocationSharing(u.id, c, dto); }
+
+  @Get('children/:childId/trusted-contacts') @UseGuards(UserAuthGuard)
+  getTrusted(@CurrentUser() u: AuthUser, @Param('childId', ParseUUIDPipe) c: string) { return this.svc.trustedContacts(u.id, c); }
+
+  @Put('children/:childId/trusted-contacts') @UseGuards(UserAuthGuard)
+  setTrusted(@CurrentUser() u: AuthUser, @Param('childId', ParseUUIDPipe) c: string, @Body() dto: SetTrustedContactsDto) { return this.svc.setTrustedContacts(u.id, c, dto); }
 
   @Post('children/:childId/apps/block') @HttpCode(200) @UseGuards(UserAuthGuard)
   block(@CurrentUser() u: AuthUser, @Param('childId', ParseUUIDPipe) c: string, @Body() dto: AppActionDto, @Headers('idempotency-key') key?: string) {

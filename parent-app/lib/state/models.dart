@@ -1,11 +1,14 @@
 DateTime? _dt(dynamic v) => v == null ? null : DateTime.tryParse(v as String);
 
 class DeviceInfo {
-  DeviceInfo({required this.id, required this.name, required this.status, required this.tier, this.lastSeenAt, this.lastSyncAt, this.removalProtection = 'NONE'});
+  DeviceInfo({required this.id, required this.name, required this.status, required this.tier, this.lastSeenAt, this.lastSyncAt, this.removalProtection = 'NONE', this.batteryPercent, this.batteryCharging});
   final String id, name, status, tier;
   /// NONE = can be uninstalled freely, ADMIN = child must switch off device admin first, LOCKED = blocked by the system (managed phone).
   final String removalProtection;
   final DateTime? lastSeenAt, lastSyncAt;
+  /// Last value the phone reported on a heartbeat; null until it has reported one (older child apps never do).
+  final int? batteryPercent;
+  final bool? batteryCharging;
   bool get isStrong => tier == 'STRONG';
   bool get isActive => status == 'ACTIVE';
 
@@ -13,6 +16,7 @@ class DeviceInfo {
         id: j['id'] as String, name: j['name'] as String, status: (j['status'] ?? 'ACTIVE') as String,
         tier: (j['enforcementTier'] ?? 'BASIC') as String, lastSeenAt: _dt(j['lastSeenAt']), lastSyncAt: _dt(j['lastSyncAt']),
         removalProtection: (j['removalProtection'] ?? 'NONE') as String,
+        batteryPercent: (j['batteryPercent'] as num?)?.toInt(), batteryCharging: j['batteryCharging'] as bool?,
       );
 }
 

@@ -1,5 +1,5 @@
 import { Type } from 'class-transformer';
-import { Equals, IsBoolean, IsDefined, IsEnum, IsOptional, IsString, Length, Matches, MaxLength, ValidateNested } from 'class-validator';
+import { Equals, IsBoolean, IsDefined, IsEnum, IsInt, IsOptional, IsString, Length, Matches, Max, MaxLength, Min, ValidateNested } from 'class-validator';
 import { EnforcementTier, RemovalProtection } from '@prisma/client';
 
 export class CreatePairingDto {
@@ -38,6 +38,9 @@ export class HeartbeatDto {
   @IsOptional() @IsEnum(RemovalProtection) removalProtection?: RemovalProtection;
   /** Whether the child has granted the location permission. Meaningless (and ignored by the parent app) while sharing is off. */
   @IsOptional() @IsBoolean() locationPermission?: boolean;
+  /** 0-100, as reported by Android's BatteryManager. */
+  @IsOptional() @IsInt() @Min(0) @Max(100) batteryPercent?: number;
+  @IsOptional() @IsBoolean() batteryCharging?: boolean;
 }
 
 export class RemovalRequestDto {

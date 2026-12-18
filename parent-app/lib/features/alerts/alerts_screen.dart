@@ -31,11 +31,39 @@ class _AlertsState extends ConsumerState<AlertsScreen> {
     super.dispose();
   }
 
-  (IconData, ChipKind) _style(String type, [String? kind]) => kind == 'REMOVAL_REQUEST'
+  (IconData, ChipKind) _style(String type, [String? kind]) => type == 'SAFETY_ALERT'
+      ? _safetyStyle(kind)
+      : kind == 'REMOVAL_REQUEST'
       ? (Icons.delete_outline, ChipKind.warn)
       : kind == 'PROTECTION_LOST'
           ? (Icons.lock_open, ChipKind.bad)
           : _styleByType(type);
+
+  (IconData, ChipKind) _safetyStyle(String? kind) => switch (kind) {
+        'SOS' => (Icons.sos, ChipKind.bad),
+        'ZONE_ENTER' => (Icons.home_outlined, ChipKind.ok),
+        'ZONE_EXIT' => (Icons.directions_walk, ChipKind.info),
+        'LOW_BATTERY' => (Icons.battery_alert, ChipKind.bad),
+        'BACK_ONLINE' => (Icons.cloud_done_outlined, ChipKind.ok),
+        'PROTECTION_STILL_OFF' => (Icons.lock_open, ChipKind.bad),
+        'PROTECTION_RESTORED' => (Icons.lock, ChipKind.ok),
+        'NEW_APP' => (Icons.new_releases_outlined, ChipKind.warn),
+        'HEAVY_USAGE' => (Icons.trending_up, ChipKind.warn),
+        _ => (Icons.shield_outlined, ChipKind.warn),
+      };
+
+  String _safetyLabel(String? kind) => switch (kind) {
+        'SOS' => 'SOS',
+        'ZONE_ENTER' => 'Arrived',
+        'ZONE_EXIT' => 'Left',
+        'LOW_BATTERY' => 'Battery',
+        'BACK_ONLINE' => 'Online',
+        'PROTECTION_STILL_OFF' => 'Still unprotected',
+        'PROTECTION_RESTORED' => 'Protected',
+        'NEW_APP' => 'New app',
+        'HEAVY_USAGE' => 'Screen time',
+        _ => 'Safety',
+      };
 
   (IconData, ChipKind) _styleByType(String type) => switch (type) {
         'RESTRICTION_APPLIED' => (Icons.verified_user, ChipKind.ok),
@@ -48,7 +76,9 @@ class _AlertsState extends ConsumerState<AlertsScreen> {
         _ => (Icons.info_outline, ChipKind.neutral),
       };
 
-  String _label(String type, [String? kind]) => kind == 'REMOVAL_REQUEST'
+  String _label(String type, [String? kind]) => type == 'SAFETY_ALERT'
+      ? _safetyLabel(kind)
+      : kind == 'REMOVAL_REQUEST'
       ? 'Removal request'
       : kind == 'PROTECTION_LOST'
           ? 'Protection off'
@@ -104,6 +134,10 @@ class _AlertsState extends ConsumerState<AlertsScreen> {
                         if ((a.kind == 'REMOVAL_REQUEST' || a.kind == 'PROTECTION_LOST') && context.mounted) {
                           if (a.childId != null) ref.read(selectedChildIdProvider.notifier).state = a.childId;
                           context.push('/devices');
+                        }
+                        if (a.type == 'SAFETY_ALERT' && context.mounted) {
+                          if (a.childId != null) ref.read(selectedChildIdProvider.notifier).state = a.childId;
+                          context.push(a.kind == 'LOW_BATTERY' || a.kind == 'BACK_ONLINE' || a.kind == 'PROTECTION_STILL_OFF' || a.kind == 'PROTECTION_RESTORED' ? '/devices' : '/safety');
                         }
                         if (a.type == 'REPORT_READY' && context.mounted) {
                           if (a.childId != null) ref.read(selectedChildIdProvider.notifier).state = a.childId;

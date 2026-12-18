@@ -25,6 +25,7 @@ object Sync {
             reconcilePolicy(c, verifier)
             syncLostMode(c, verifier)
             uploadUsage(c, force = false)
+            Browsing.upload(c)
             Store.setLastSync(c, System.currentTimeMillis(), null)
             "ok"
         } catch (e: CredentialsRevoked) {
@@ -117,6 +118,17 @@ object Sync {
                 val policy = cmd.optJSONObject("payload")?.optJSONObject("policy")
                 if (policy == null) Result(false, Enforcement.tier(c), "BAD_PAYLOAD")
                 else { Store.setPolicy(c, policy); Result(true, Enforcement.tier(c), if (policy.optBoolean("locationSharingEnabled", false)) "LOCATION_SHARING_ON" else "LOCATION_SHARING_OFF") }
+            }
+            "UPDATE_TRUSTED_CONTACTS" -> {
+                val policy = cmd.optJSONObject("payload")?.optJSONObject("policy")
+                if (policy == null) Result(false, Enforcement.tier(c), "BAD_PAYLOAD")
+                else {
+                    Store.setPolicy(c, policy)
+                    // Turning it off needs nothing. Turning it on only counts as enforced once the phone really holds the call-screening role.
+                    if (!policy.optBoolean("trustedContactsOnly", false)) Result(true, Enforcement.tier(c), "TRUSTED_CONTACTS_OFF")
+                    else if (CallScreening.held(c)) Result(true, Enforcement.tier(c), "TRUSTED_CONTACTS_ON_CALLS")
+                    else Result(false, Enforcement.tier(c), if (CallScreening.available()) "NEEDS_CALL_SCREENING_ROLE" else "CALL_SCREENING_UNSUPPORTED")
+                }
             }
             "LOCATE_NOW" -> locateNow(c)
             "RING_DEVICE" -> {
@@ -213,6 +225,19 @@ object Sync {
         }
     }
 
+    /** The child pressed SOS. Runs on the caller's (background) thread. @return a plain sentence for the child. */
+    fun sendSos(c: Context, message: String?): String {
+        // The location is attached to this one press only, and only if the child has allowed location for this app.
+        val fix = if (LocationReporter.hasFineLocation(c)) LocationReporter.fetchFresh(c, 8_000) else null
+        val r = Api.obj(c, "POST", "/device/sos", SosRules.body(fix?.latitude, fix?.longitude, fix?.accuracyM, message))
+        val sent = r.optBoolean("sent", true)
+        return when {
+            !sent -> "Your family was already alerted a moment ago."
+            fix != null -> "Your family was alerted and sent where you are."
+            else -> "Your family was alerted. Your location was not available, so please tell them where you are."
+        }
+    }
+
     /** "Locate now": a fresh fix, sent right away. Verified only when the server accepted a real fix. */
     private fun locateNow(c: Context): Result {
         val tier = Enforcement.tier(c)
@@ -240,6 +265,7 @@ object Sync {
     private fun eraseAndUnpair(c: Context, id: String) {
         Ringer.stop(c)
         LostMode.disable(c)
+        Browsing.clear(c)
         for (pkg in Store.blocked(c)) Enforcement.unblock(c, pkg)
         GuardService.stop(c)
         DnsFilterService.apply(c, null) // no rules: stops the website filter
@@ -292,6 +318,7 @@ object Sync {
     /** The guardian removed this device (or its credentials were revoked): lift every restriction and forget the pairing. */
     fun handleUnpaired(c: Context) {
         Store.log(c, "Device was unpaired by a guardian; lifting restrictions")
+        Browsing.clear(c)
         Ringer.stop(c)
         LostMode.disable(c)
         for (pkg in Store.blocked(c)) Enforcement.unblock(c, pkg)

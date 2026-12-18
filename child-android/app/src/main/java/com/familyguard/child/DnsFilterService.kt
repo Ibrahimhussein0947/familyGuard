@@ -65,6 +65,7 @@ class DnsFilterService : VpnService() {
         val dnsLen = n - ihl - 8
         val dns = buf.copyOfRange(ihl + 8, ihl + 8 + dnsLen)
         val name = Dns.queryName(dns)
+        if (name != null) Browsing.record(name) // counted per domain and category on the phone; the name itself is not stored
         val reply: ByteArray? = if (name != null && rules.isBlocked(name)) {
             Store.log(this, "website blocked: $name")
             Dns.nxdomain(dns)

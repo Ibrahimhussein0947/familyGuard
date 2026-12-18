@@ -70,6 +70,12 @@ object Store {
     fun finalFixAt(c: Context): Long = p(c).getLong("finalFixAt", 0L)
     fun setFinalFixAt(c: Context, t: Long) { p(c).edit().putLong("finalFixAt", t).commit() }
 
+    // Browsing counts (domain and lookups per day, nothing else) so a restart does not lose today's totals.
+    fun webCounts(c: Context): String? = p(c).getString("webCounts", null)
+    fun setWebCounts(c: Context, s: String?) { p(c).edit().putString("webCounts", s).commit() }
+    fun webHash(c: Context): Int = p(c).getInt("webHash", 0)
+    fun setWebHash(c: Context, h: Int) { p(c).edit().putInt("webHash", h).commit() }
+
     fun lastSync(c: Context): Long = p(c).getLong("lastSync", 0L)
     fun setLastSync(c: Context, t: Long, error: String?) { p(c).edit().putLong("lastSync", t).putString("lastError", error).commit() }
     fun lastError(c: Context): String? = p(c).getString("lastError", null)

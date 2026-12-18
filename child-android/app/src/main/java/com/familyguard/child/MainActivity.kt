@@ -39,6 +39,7 @@ class MainActivity : Activity() {
 
         col.addView(Ui.button(this, "Sync now") { syncNow() })
         col.addView(Ui.button(this, "Ask for more time") { askForTime() })
+        col.addView(Ui.button(this, "SOS: I need help") { askSos() })
         col.addView(Ui.button(this, "Ask my parent to allow removing FamilyGuard") { askRemoval() })
 
         col.addView(Ui.heading(this, "Rules from your parent"))
@@ -99,15 +100,25 @@ class MainActivity : Activity() {
                 }
             }
         }
+        if (TrustedRules.fromPolicy(Store.policy(this)).first && CallScreening.available()) {
+            permRow("Call screening (needed so FamilyGuard can stop calls to and from numbers your parent has not approved)", CallScreening.held(this)) {
+                CallScreening.requestIntent(this)?.let { startActivityForResult(it, 81) }
+            }
+        }
         if (!DnsFilterService.rulesFromPolicy(Store.policy(this)).isEmpty) {
             val vpnIntent = DnsFilterService.permissionIntent(this)
             permRow("VPN permission (needed to block websites; only DNS lookups are filtered)", vpnIntent == null) {
                 vpnIntent?.let { startActivityForResult(it, 77) }
             }
         }
+        val (trusted, contacts) = TrustedRules.fromPolicy(Store.policy(this))
+        val notes = ArrayList<String>()
+        if (trusted) notes.add("Trusted contacts is on: calls to and from numbers that are not on your parent's list (${contacts.size} approved) are rejected, except emergency numbers. FamilyGuard cannot control text messages." + (if (CallScreening.held(this)) "" else " It is not active yet: grant call screening above."))
+        if (!DnsFilterService.rulesFromPolicy(Store.policy(this)).isEmpty) notes.add("While website rules are on, FamilyGuard counts which websites (domain names only, never pages, searches or messages) were looked up, and your parent sees the totals by category.")
+        notes.add("The SOS button sends your parent an alert, with your location if you allow it.")
         val lines = Store.policy(this)?.let { PolicyEngine(it, java.time.ZoneId.systemDefault()).describe() }.orEmpty()
         val blocked = Store.blocked(this)
-        rules.text = (lines + blocked.map { "Blocked app: $it" }).joinToString("\n").ifEmpty { "No rules right now." }
+        rules.text = (lines + blocked.map { "Blocked app: $it" } + notes).joinToString("\n").ifEmpty { "No rules right now." }
         usage.text = if (!Enforcement.hasUsageAccess(this)) "Grant usage access first." else
             Device.usageForDay(this, 0).take(10).joinToString("\n") { "${it.pkg}  ${Ui.fmtMs(it.foregroundMs)}  (${it.launches} opens)" }
                 .ifEmpty { "No usage recorded yet today." }
@@ -155,6 +166,23 @@ class MainActivity : Activity() {
                 if (Store.isPaired(this)) refresh() else { startActivity(Intent(this, PairActivity::class.java)); finish() }
             }
         }
+    }
+
+    /** Deliberately two steps, so a pocket press cannot alert the family. */
+    private fun askSos() {
+        val note = android.widget.EditText(this).apply { hint = "What is happening? (optional)"; setSingleLine(false); maxLines = 3 }
+        AlertDialog.Builder(this)
+            .setTitle("Send an SOS to your family?")
+            .setMessage("Your parent will get an alert right away, with where you are if location is allowed.")
+            .setView(note)
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Send SOS") { _, _ ->
+                val msg = note.text.toString()
+                Thread {
+                    val text = try { Sync.sendSos(applicationContext, msg) } catch (e: Exception) { "The SOS could not be sent (${e.message ?: "no connection"}). Please call your family." }
+                    runOnUiThread { android.widget.Toast.makeText(this, text, android.widget.Toast.LENGTH_LONG).show() }
+                }.start()
+            }.show()
     }
 
     private fun askForTime() {

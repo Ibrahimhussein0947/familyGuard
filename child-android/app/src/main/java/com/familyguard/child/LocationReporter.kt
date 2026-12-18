@@ -40,6 +40,31 @@ object LocationReporter {
     fun pickBest(candidates: List<Fix>, now: Long, maxAgeMs: Long): Fix? =
         candidates.filter { now - it.time in 0..maxAgeMs }.maxByOrNull { it.time }
 
+    /**
+     * Asks the phone for a new fix right now (used for "Locate now" and lost mode), waiting up to [timeoutMs] in total.
+     * Falls back to a recent last-known fix when a live one is not available. Never throws; null means no usable fix.
+     */
+    fun fetchFresh(c: Context, timeoutMs: Long = 15_000): Fix? {
+        if (!hasFineLocation(c)) return null
+        val lm = c.getSystemService(Context.LOCATION_SERVICE) as? LocationManager ?: return fetchOne(c)
+        if (Build.VERSION.SDK_INT >= 30) {
+            val providers = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER).filter { runCatching { lm.isProviderEnabled(it) }.getOrDefault(false) }
+            for (provider in providers) {
+                val latch = java.util.concurrent.CountDownLatch(1)
+                var got: Location? = null
+                try {
+                    lm.getCurrentLocation(provider, null, java.util.concurrent.Executor { r -> r.run() }) { loc -> got = loc; latch.countDown() }
+                    latch.await(timeoutMs / providers.size, java.util.concurrent.TimeUnit.MILLISECONDS)
+                } catch (e: SecurityException) {
+                    return null
+                } catch (e: Exception) {
+                }
+                got?.let { return Fix(it.latitude, it.longitude, if (it.hasAccuracy()) it.accuracy else null, it.time) }
+            }
+        }
+        return fetchOne(c)
+    }
+
     /** Reads last-known locations from every available provider and returns the best one. Never throws. */
     fun fetchOne(c: Context, maxAgeMs: Long = 20 * 60_000): Fix? {
         if (!hasFineLocation(c)) return null

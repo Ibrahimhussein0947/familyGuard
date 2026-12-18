@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { randomInt, randomUUID } from 'node:crypto';
 import { AccessService } from '../common/access.service';
@@ -6,6 +6,7 @@ import { AuditService } from '../common/audit.service';
 import { CryptoService } from '../common/crypto.service';
 import { PrismaService } from '../common/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import { SafetyService } from '../safety/safety.service';
 import { CreatePairingDto, HeartbeatDto, PairDeviceDto } from './devices.dto';
 
 const PAIRING_TTL_MS = 10 * 60_000;
@@ -15,9 +16,11 @@ const DEVICE_REFRESH_TTL_MS = 90 * 24 * 3600_000;
 
 @Injectable()
 export class DevicesService {
+  private readonly log = new Logger('Devices');
   constructor(
     private readonly prisma: PrismaService, private readonly access: AccessService, private readonly crypto: CryptoService,
     private readonly jwt: JwtService, private readonly audit: AuditService, private readonly notifications: NotificationsService,
+    private readonly safety: SafetyService,
   ) {}
 
   /** Parent creates a single-use 6-digit code (valid 10 min). Only its hash is stored; older open codes are cancelled. */
@@ -102,7 +105,9 @@ export class DevicesService {
   }
 
   async heartbeat(deviceId: string, dto: HeartbeatDto) {
-    const before = dto.removalProtection ? await this.prisma.device.findUnique({ where: { id: deviceId }, select: { removalProtection: true } }) : null;
+    const before = await this.prisma.device.findUnique({
+      where: { id: deviceId }, select: { removalProtection: true, lastSeenAt: true, lowBatteryAlertedAt: true, protectionLostAt: true },
+    });
     await this.prisma.device.update({
       where: { id: deviceId },
       data: {
@@ -117,6 +122,9 @@ export class DevicesService {
         dto.removalProtection === 'NONE'
           ? `${d.name} can now be uninstalled: removal protection was switched off. Check on ${d.child.displayName}'s phone.`
           : `Removal protection on ${d.name} was weakened.`, { deviceId, childId: d.childId, kind: 'PROTECTION_LOST' });
+    }
+    if (before) {
+      await this.safety.onHeartbeat(deviceId, before, dto).catch((e) => this.log.warn(`safety heartbeat hook failed: ${(e as Error).message}`));
     }
     if (dto.permissionsOk === false) {
       const d = await this.prisma.device.findUniqueOrThrow({ where: { id: deviceId }, include: { child: true } });
@@ -145,7 +153,7 @@ export class DevicesService {
     await this.access.child(userId, childId);
     return this.prisma.device.findMany({
       where: { childId }, orderBy: { createdAt: 'asc' },
-      select: { id: true, name: true, model: true, osVersion: true, appVersion: true, enforcementTier: true, removalProtection: true, locationPermission: true, status: true, lastSeenAt: true, lastSyncAt: true, createdAt: true },
+      select: { id: true, name: true, model: true, osVersion: true, appVersion: true, enforcementTier: true, removalProtection: true, locationPermission: true, batteryPercent: true, batteryCharging: true, status: true, lastSeenAt: true, lastSyncAt: true, createdAt: true },
     });
   }
 

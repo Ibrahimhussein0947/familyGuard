@@ -15,6 +15,8 @@ import { ScreenTimeModule } from './screen-time/screen-time.module';
 import { ReportsModule } from './reports/reports.module';
 import { InsightsModule } from './insights/insights.module';
 import { LocationModule } from './location/location.module';
+import { SafetyModule } from './safety/safety.module';
+import { FindModule } from './find/find.module';
 
 @Module({
   imports: [
@@ -23,7 +25,7 @@ import { LocationModule } from './location/location.module';
       skipIf: () => process.env.FG_DISABLE_THROTTLE === '1',
     }),
     ScheduleModule.forRoot(),
-    CommonModule, RetentionModule, AuthModule, FamiliesModule, DevicesModule, CommandsModule, RestrictionsModule, ScreenTimeModule, ReportsModule, InsightsModule, LocationModule,
+    CommonModule, RetentionModule, AuthModule, FamiliesModule, DevicesModule, CommandsModule, RestrictionsModule, ScreenTimeModule, ReportsModule, InsightsModule, LocationModule, SafetyModule, FindModule,
   ],
   controllers: [AdminController, PlansController],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],

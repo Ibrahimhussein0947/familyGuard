@@ -23,7 +23,9 @@ object Sync {
             heartbeat(c)
             processCommands(c, verifier)
             reconcilePolicy(c, verifier)
+            syncLostMode(c, verifier)
             uploadUsage(c, force = false)
+            Browsing.upload(c)
             Store.setLastSync(c, System.currentTimeMillis(), null)
             "ok"
         } catch (e: CredentialsRevoked) {
@@ -45,6 +47,7 @@ object Sync {
             .put("permissionsOk", Enforcement.permissionsOk(c))
             .put("removalProtection", RemovalProtection.level(c))
             .put("locationPermission", LocationReporter.isReady(c))
+        Battery.read(c).let { b -> b.percent?.let { hb.put("batteryPercent", it) }; b.charging?.let { hb.put("batteryCharging", it) } }
         Store.pushToken(c)?.let { hb.put("fcmToken", it) } // lets the server wake this phone instead of waiting for the next poll
         val r = JSONObject(Api.call(c, "POST", "/device/heartbeat", hb))
         val after = System.currentTimeMillis()
@@ -79,7 +82,11 @@ object Sync {
         val type = cmd.optString("type")
 
         // A previous run finished this command but its acknowledgement was lost: re-send, never re-execute.
-        Store.finished(c, id)?.let { report(c, id, it.getString("status"), it.getJSONObject("result")); return }
+        Store.finished(c, id)?.let {
+            report(c, id, it.getString("status"), it.getJSONObject("result"))
+            if (type == "WIPE_DATA" && it.getString("status") == "EXECUTED") handleUnpaired(c) // the erase was acknowledged late: finish forgetting the pairing
+            return
+        }
 
         val bad = v.check(cmd)
         if (bad != null) {
@@ -112,6 +119,34 @@ object Sync {
                 if (policy == null) Result(false, Enforcement.tier(c), "BAD_PAYLOAD")
                 else { Store.setPolicy(c, policy); Result(true, Enforcement.tier(c), if (policy.optBoolean("locationSharingEnabled", false)) "LOCATION_SHARING_ON" else "LOCATION_SHARING_OFF") }
             }
+            "UPDATE_TRUSTED_CONTACTS" -> {
+                val policy = cmd.optJSONObject("payload")?.optJSONObject("policy")
+                if (policy == null) Result(false, Enforcement.tier(c), "BAD_PAYLOAD")
+                else {
+                    Store.setPolicy(c, policy)
+                    // Turning it off needs nothing. Turning it on only counts as enforced once the phone really holds the call-screening role.
+                    if (!policy.optBoolean("trustedContactsOnly", false)) Result(true, Enforcement.tier(c), "TRUSTED_CONTACTS_OFF")
+                    else if (CallScreening.held(c)) Result(true, Enforcement.tier(c), "TRUSTED_CONTACTS_ON_CALLS")
+                    else Result(false, Enforcement.tier(c), if (CallScreening.available()) "NEEDS_CALL_SCREENING_ROLE" else "CALL_SCREENING_UNSUPPORTED")
+                }
+            }
+            "LOCATE_NOW" -> locateNow(c)
+            "RING_DEVICE" -> {
+                val secs = FindRules.ringSeconds(cmd.optJSONObject("payload")?.let { if (it.has("seconds")) it.optInt("seconds") else null })
+                // Verified only when the sound really started; the phone shows a notice with a Stop button while it rings.
+                if (Ringer.start(c, secs)) Result(true, Enforcement.tier(c), "RINGING") else Result(false, Enforcement.tier(c), "RING_FAILED")
+            }
+            "ENABLE_LOST_MODE" -> {
+                val p = cmd.optJSONObject("payload")
+                val until = p?.let { runCatching { java.time.Instant.parse(it.getString("until")).toEpochMilli() }.getOrNull() }
+                if (p == null || until == null || !FindRules.lostActive(until, System.currentTimeMillis())) Result(false, Enforcement.tier(c), "BAD_PAYLOAD")
+                else {
+                    LostMode.enable(c, if (p.isNull("message")) null else p.optString("message").ifBlank { null }, if (p.isNull("contactPhone")) null else p.optString("contactPhone").ifBlank { null }, until)
+                    Result(true, Enforcement.tier(c), "LOST_MODE_ON")
+                }
+            }
+            "DISABLE_LOST_MODE" -> { LostMode.disable(c); Result(true, Enforcement.tier(c), "LOST_MODE_OFF") }
+            "WIPE_DATA" -> { eraseAndUnpair(c, id); return }
             else -> Result(false, Enforcement.tier(c), "UNSUPPORTED_COMMAND")
         }
         val res = JSONObject().put("verified", r.verified).put("tier", r.tier).put("code", r.code)
@@ -160,16 +195,84 @@ object Sync {
      * read; that is not an error, just a race that resolves itself on the next pass.
      */
     private fun reportLocation(c: Context, policy: JSONObject) {
-        if (!policy.optBoolean("locationSharingEnabled", false)) return
-        val fix = LocationReporter.fetchOne(c) ?: return
+        val now = System.currentTimeMillis()
+        LostMode.tick(c, now) // lets an expired lost mode end by itself, even offline
+        val sharing = policy.optBoolean("locationSharingEnabled", false)
+        val lost = LostMode.active(c, now)
+        val battery = Battery.read(c)
+        val finalDue = FindRules.finalFixDue(battery.percent, battery.charging, Store.finalFixAt(c), now)
+        val reason = FindRules.fixReason(sharing, lost, finalDue) ?: return
+        val urgent = reason == "LOW_BATTERY"
+        // Lost mode reports every couple of minutes (not every 15 s pass); a nearly empty battery always reports at once.
+        if (reason == "LOST_MODE" && !FindRules.lostFixDue(Store.lostFixTried(c), now)) return
+        if (reason == "LOST_MODE" || urgent) Store.setLostFixTried(c, now)
+        val fix = (if (reason == "ROUTINE") LocationReporter.fetchOne(c) else LocationReporter.fetchFresh(c)) ?: return
+        if (postFix(c, fix, battery, reason) && urgent) Store.setFinalFixAt(c, now)
+    }
+
+    /** @return false when the server refused (403: sharing was switched off in the narrow window since the policy was read). */
+    private fun postFix(c: Context, fix: LocationReporter.Fix, battery: Battery.Reading, reason: String): Boolean {
         val entry = JSONObject().put("latitude", fix.latitude).put("longitude", fix.longitude)
-            .put("capturedAt", java.time.Instant.ofEpochMilli(fix.time).toString())
+            .put("capturedAt", java.time.Instant.ofEpochMilli(fix.time).toString()).put("reason", reason)
         fix.accuracyM?.let { entry.put("accuracyM", it.toDouble()) }
-        try {
+        battery.percent?.let { entry.put("batteryPercent", it) }
+        return try {
             Api.call(c, "POST", "/device/location", JSONObject().put("fixes", JSONArray().put(entry)))
+            true
         } catch (e: ApiException) {
             if (e.status != 403) throw e
+            false
         }
+    }
+
+    /** The child pressed SOS. Runs on the caller's (background) thread. @return a plain sentence for the child. */
+    fun sendSos(c: Context, message: String?): String {
+        // The location is attached to this one press only, and only if the child has allowed location for this app.
+        val fix = if (LocationReporter.hasFineLocation(c)) LocationReporter.fetchFresh(c, 8_000) else null
+        val r = Api.obj(c, "POST", "/device/sos", SosRules.body(fix?.latitude, fix?.longitude, fix?.accuracyM, message))
+        val sent = r.optBoolean("sent", true)
+        return when {
+            !sent -> "Your family was already alerted a moment ago."
+            fix != null -> "Your family was alerted and sent where you are."
+            else -> "Your family was alerted. Your location was not available, so please tell them where you are."
+        }
+    }
+
+    /** "Locate now": a fresh fix, sent right away. Verified only when the server accepted a real fix. */
+    private fun locateNow(c: Context): Result {
+        val tier = Enforcement.tier(c)
+        if (!LocationReporter.hasFineLocation(c)) return Result(false, tier, "NO_LOCATION_PERMISSION")
+        val fix = LocationReporter.fetchFresh(c) ?: return Result(false, tier, "NO_FIX")
+        return if (postFix(c, fix, Battery.read(c), "LOCATE")) Result(true, tier, "LOCATED") else Result(false, tier, "LOCATION_NOT_ALLOWED")
+    }
+
+    /**
+     * Restore lost mode from the server's signed state (covers a restart or a missed command). If the phone cannot reach the
+     * server, what it already stores stays in force and still ends on its own at the end time.
+     */
+    private fun syncLostMode(c: Context, v: CommandVerifier) {
+        val st = try { Api.obj(c, "GET", "/device/lost-mode") } catch (e: ApiException) { if (e.status == 404) return else throw e }
+        if (!v.policyAuthentic(st) || st.optString("deviceId") != Store.deviceId(c)) { Store.log(c, "lost-mode state signature invalid, ignored"); return }
+        LostMode.applyServer(c, st)
+    }
+
+    /**
+     * "Erase FamilyGuard data": lift every restriction, stop the guard, tell the server it is done, then forget the pairing.
+     * It removes FamilyGuard's own data only, never the child's photos, messages or accounts. The acknowledgement goes out
+     * BEFORE the sign-in is forgotten (it needs it); if it cannot be sent, the next pass repeats it, so the server never
+     * believes an erase happened that did not.
+     */
+    private fun eraseAndUnpair(c: Context, id: String) {
+        Ringer.stop(c)
+        LostMode.disable(c)
+        Browsing.clear(c)
+        for (pkg in Store.blocked(c)) Enforcement.unblock(c, pkg)
+        GuardService.stop(c)
+        DnsFilterService.apply(c, null) // no rules: stops the website filter
+        val res = JSONObject().put("verified", true).put("tier", Enforcement.tier(c)).put("code", "FAMILYGUARD_DATA_ERASED")
+        Store.log(c, "[$id] EXECUTED erase of FamilyGuard data")
+        finish(c, id, "EXECUTED", res)
+        handleUnpaired(c)
     }
 
     fun uploadUsage(c: Context, force: Boolean) {
@@ -215,6 +318,9 @@ object Sync {
     /** The guardian removed this device (or its credentials were revoked): lift every restriction and forget the pairing. */
     fun handleUnpaired(c: Context) {
         Store.log(c, "Device was unpaired by a guardian; lifting restrictions")
+        Browsing.clear(c)
+        Ringer.stop(c)
+        LostMode.disable(c)
         for (pkg in Store.blocked(c)) Enforcement.unblock(c, pkg)
         GuardService.stop(c)
         WorkManager.getInstance(c).cancelUniqueWork(SyncWorker.NAME)

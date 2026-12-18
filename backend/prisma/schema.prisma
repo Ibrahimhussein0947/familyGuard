@@ -86,6 +86,12 @@ enum CommandType {
   REQUEST_USAGE_SYNC
   UNPAIR_DEVICE
   UPDATE_LOCATION_SHARING
+  UPDATE_TRUSTED_CONTACTS
+  LOCATE_NOW
+  RING_DEVICE
+  ENABLE_LOST_MODE
+  DISABLE_LOST_MODE
+  WIPE_DATA
 }
 
 enum CommandStatus {
@@ -114,6 +120,18 @@ enum NotificationType {
   UNUSUAL_USAGE
   REPORT_READY
   SYSTEM
+  SAFETY_ALERT
+}
+
+enum ZoneKind {
+  HOME
+  SCHOOL
+  OTHER
+}
+
+enum SignalKind {
+  NEW_APP
+  HEAVY_USAGE
 }
 
 enum RecommendationKind {
@@ -259,6 +277,7 @@ model ChildProfile {
   birthYear   Int      @map("birth_year") @db.SmallInt // year only: data minimisation
   avatar      String?  @db.VarChar(40)
   locationSharingEnabled Boolean @default(false) @map("location_sharing_enabled") // off by default; a guardian must turn it on
+  trustedContactsOnly Boolean @default(false) @map("trusted_contacts_only") // young-child mode: calls and messages only with approved numbers
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
@@ -276,6 +295,11 @@ model ChildProfile {
   weeklyReports WeeklyReport[]
   monthlyReports MonthlyReport[]
   recommendations AiRecommendation[]
+  safeZones    SafeZone[]
+  sosAlerts    SosAlert[]
+  safetySignals SafetySignal[]
+  trustedContacts TrustedContact[]
+  webUsage     WebDomainUsage[]
 
   @@index([familyId])
   @@map("child_profiles")
@@ -312,6 +336,17 @@ model Device {
   enforcementTier EnforcementTier @default(BASIC) @map("enforcement_tier")
   removalProtection RemovalProtection @default(NONE) @map("removal_protection")
   locationPermission Boolean @default(false) @map("location_permission") // reported on heartbeat: has the child granted it
+  batteryPercent  Int?            @map("battery_percent") @db.SmallInt // last value reported on a heartbeat
+  batteryCharging Boolean?        @map("battery_charging")
+  lowBatteryAlertedAt DateTime?   @map("low_battery_alerted_at") @db.Timestamptz(6) // set while a low-battery alert is open; cleared once recovered
+  protectionLostAt DateTime?      @map("protection_lost_at") @db.Timestamptz(6) // set when removal protection drops; cleared when it is restored
+  protectionAlertCount Int        @default(0) @map("protection_alert_count") // escalation reminders sent for the current loss
+  lostModeUntil   DateTime?       @map("lost_mode_until") @db.Timestamptz(6) // lost mode is on while this is in the future; it always expires
+  lostModeSince   DateTime?       @map("lost_mode_since") @db.Timestamptz(6)
+  lostModeMessage String?         @map("lost_mode_message") @db.VarChar(200)
+  lostModeContact String?         @map("lost_mode_contact") @db.VarChar(20)
+  lostModeBy      String?         @map("lost_mode_by") @db.Uuid
+  wipeRequestedAt DateTime?       @map("wipe_requested_at") @db.Timestamptz(6) // a guardian asked the phone to erase FamilyGuard's data
   status          DeviceStatus    @default(ACTIVE)
   lastSeenAt      DateTime?       @map("last_seen_at") @db.Timestamptz(6)
   lastSyncAt      DateTime?       @map("last_sync_at") @db.Timestamptz(6)
@@ -327,6 +362,9 @@ model Device {
   commands    RemoteCommand[]
   timeRequests AdditionalTimeRequest[]
   locations    DeviceLocation[]
+  sosAlerts    SosAlert[]
+  safetySignals SafetySignal[]
+  webUsage     WebDomainUsage[]
 
   @@index([childId])
   @@index([lastSeenAt])
@@ -340,6 +378,8 @@ model DeviceLocation {
   latitude   Float
   longitude  Float
   accuracyM  Float?   @map("accuracy_m") // metres; null if the device did not report one
+  batteryPercent Int? @map("battery_percent") @db.SmallInt // battery when the fix was taken: tells a parent how stale "last known" is likely to be
+  reason     String?  @db.VarChar(20) // ROUTINE | LOW_BATTERY | LOCATE | LOST_MODE
   capturedAt DateTime @map("captured_at") @db.Timestamptz(6) // the device's clock at the moment of the fix
   createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
@@ -725,4 +765,91 @@ model AuditLog {
   @@index([familyId, createdAt(sort: Desc)])
   @@index([actorUserId])
   @@map("audit_logs")
+}
+
+model SafeZone {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  childId   String   @map("child_id") @db.Uuid
+  name      String   @db.VarChar(60)
+  kind      ZoneKind @default(OTHER)
+  latitude  Float
+  longitude Float
+  radiusM   Int      @map("radius_m")
+  inside    Boolean? // null until the first fix after the zone was made; the first fix never raises an alert
+  changedAt DateTime? @map("changed_at") @db.Timestamptz(6)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  child ChildProfile @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@index([childId])
+  @@map("safe_zones")
+}
+
+model SosAlert {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  childId        String    @map("child_id") @db.Uuid
+  deviceId       String    @map("device_id") @db.Uuid
+  latitude       Float?
+  longitude      Float?
+  accuracyM      Float?    @map("accuracy_m")
+  message        String?   @db.VarChar(200)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  acknowledgedAt DateTime? @map("acknowledged_at") @db.Timestamptz(6)
+  acknowledgedBy String?   @map("acknowledged_by") @db.Uuid
+
+  child  ChildProfile @relation(fields: [childId], references: [id], onDelete: Cascade)
+  device Device       @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@index([childId, createdAt(sort: Desc)])
+  @@map("sos_alerts")
+}
+
+model SafetySignal {
+  id          String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  childId     String     @map("child_id") @db.Uuid
+  deviceId    String?    @map("device_id") @db.Uuid
+  kind        SignalKind
+  title       String     @db.VarChar(120)
+  detail      String     @db.VarChar(300)
+  packageName String?    @map("package_name") @db.VarChar(255)
+  createdAt   DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  dismissedAt DateTime?  @map("dismissed_at") @db.Timestamptz(6)
+
+  child  ChildProfile @relation(fields: [childId], references: [id], onDelete: Cascade)
+  device Device?      @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@index([childId, createdAt(sort: Desc)])
+  @@map("safety_signals")
+}
+
+/// Domain-level browsing only (never full URLs, page titles or content), already grouped into a category on the phone.
+model WebDomainUsage {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  deviceId  String   @map("device_id") @db.Uuid
+  childId   String   @map("child_id") @db.Uuid
+  usageDate DateTime @map("usage_date") @db.Date
+  domain    String   @db.VarChar(253)
+  category  String   @db.VarChar(40)
+  visits    Int
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  device Device       @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  child  ChildProfile @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@unique([deviceId, usageDate, domain])
+  @@index([childId, usageDate])
+  @@map("web_domain_usage")
+}
+
+model TrustedContact {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  childId   String   @map("child_id") @db.Uuid
+  name      String   @db.VarChar(60)
+  phone     String   @db.VarChar(20) // E.164, e.g. +201001234567
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  child ChildProfile @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@unique([childId, phone])
+  @@map("trusted_contacts")
 }

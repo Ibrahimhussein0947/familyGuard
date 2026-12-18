@@ -6,6 +6,7 @@ import { CryptoService } from '../common/crypto.service';
 import { PrismaService } from '../common/prisma.service';
 import { isoDate, localDate } from '../common/time';
 import { CommandsService } from '../commands/commands.service';
+import { SetTrustedContactsDto } from '../safety/safety.dto';
 import { AppActionDto, SetLimitsDto, SetLocationSharingDto, SetSchedulesDto, SetWebsitesDto } from './restrictions.dto';
 
 @Injectable()
@@ -20,13 +21,14 @@ export class RestrictionsService {
     const child = await this.prisma.childProfile.findUniqueOrThrow({ where: { id: childId } });
     const tz = await this.access.familyTimezone(child.familyId);
     const today = localDate(tz);
-    const [limits, schedules, restrictions, websites, grants, latestRequest] = await Promise.all([
+    const [limits, schedules, restrictions, websites, grants, latestRequest, contacts] = await Promise.all([
       this.prisma.screenTimeLimit.findMany({ where: { childId }, include: { category: true } }),
       this.prisma.schedule.findMany({ where: { childId } }),
       this.prisma.applicationRestriction.findMany({ where: { childId, state: 'BLOCKED' } }),
       this.prisma.websiteRestriction.findMany({ where: { childId } }),
       this.prisma.timeGrant.aggregate({ where: { childId, validDate: today }, _sum: { minutes: true } }),
       this.prisma.additionalTimeRequest.findFirst({ where: { childId }, orderBy: { createdAt: 'desc' } }),
+      this.prisma.trustedContact.findMany({ where: { childId }, orderBy: { createdAt: 'asc' } }),
     ]);
     const body = {
       childId, serverTime: new Date().toISOString(), today: isoDate(today),
@@ -40,6 +42,8 @@ export class RestrictionsService {
       blockedApps: restrictions.map((r) => ({ packageName: r.packageName, reason: r.reason })),
       websiteRules: websites.map((w) => ({ mode: w.mode, domain: w.domain })),
       locationSharingEnabled: child.locationSharingEnabled,
+      trustedContactsOnly: child.trustedContactsOnly,
+      trustedContacts: contacts.map((c) => ({ name: c.name, phone: c.phone })),
       extraMinutesToday: grants._sum.minutes ?? 0,
       latestTimeRequest: latestRequest
         ? { id: latestRequest.id, status: latestRequest.status, requestedMinutes: latestRequest.requestedMinutes, grantedMinutes: latestRequest.grantedMinutes }
@@ -92,6 +96,28 @@ export class RestrictionsService {
     const child = await this.access.child(userId, childId);
     await this.prisma.childProfile.update({ where: { id: childId }, data: { locationSharingEnabled: dto.enabled } });
     return this.afterPolicyChange(userId, child, dto.enabled ? 'LOCATION_SHARING_ENABLED' : 'LOCATION_SHARING_DISABLED', 'UPDATE_LOCATION_SHARING');
+  }
+
+  async trustedContacts(userId: string, childId: string) {
+    const child = await this.access.child(userId, childId);
+    const contacts = await this.prisma.trustedContact.findMany({ where: { childId }, orderBy: { createdAt: 'asc' }, select: { id: true, name: true, phone: true } });
+    return { enabled: child.trustedContactsOnly, contacts };
+  }
+
+  /**
+   * Young-child mode: calls and messages only with these numbers. The whole list is replaced at once and goes to the phone
+   * in the signed policy. Emergency numbers are never blocked by the phone, so an empty list cannot be switched on.
+   */
+  async setTrustedContacts(userId: string, childId: string, dto: SetTrustedContactsDto) {
+    const child = await this.access.child(userId, childId);
+    const unique = new Map(dto.contacts.map((c) => [c.phone, { name: c.name.trim(), phone: c.phone }]));
+    if (dto.enabled && unique.size === 0) throw new BadRequestException('Add at least one trusted contact before turning this on, or your child could not reach anyone.');
+    await this.prisma.$transaction([
+      this.prisma.trustedContact.deleteMany({ where: { childId } }),
+      this.prisma.trustedContact.createMany({ data: [...unique.values()].map((c) => ({ childId, name: c.name, phone: c.phone })) }),
+      this.prisma.childProfile.update({ where: { id: childId }, data: { trustedContactsOnly: dto.enabled } }),
+    ]);
+    return this.afterPolicyChange(userId, child, dto.enabled ? 'TRUSTED_CONTACTS_ENABLED' : 'TRUSTED_CONTACTS_UPDATED', 'UPDATE_TRUSTED_CONTACTS');
   }
 
   async setWebsites(userId: string, childId: string, dto: SetWebsitesDto) {

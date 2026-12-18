@@ -67,6 +67,23 @@ class _Dashboard extends ConsumerWidget {
         data: (u) => _UsageSection(child: child, usage: u, policy: policy, restrictedCount: restricted.length, today: today),
       ),
       const SizedBox(height: 12),
+      Consumer(builder: (context, ref, _) {
+        final n = ref.watch(safetyAttentionProvider(child.id));
+        return SectionCard(
+          onTap: () => context.push('/safety'),
+          title: 'Safety',
+          trailing: n > 0 ? StatusChip('$n to review', ChipKind.warn, icon: Icons.shield_outlined) : const Icon(Icons.chevron_right),
+          child: Text('SOS alerts, safe zones, new apps, battery, browsing summary and trusted contacts.', style: TextStyle(color: context.fg.muted)),
+        );
+      }),
+      const SizedBox(height: 12),
+      SectionCard(
+        onTap: () => context.push('/websites'),
+        title: 'Websites',
+        trailing: const Icon(Icons.chevron_right),
+        child: Text('Block websites, or allow only the ones you choose.', style: TextStyle(color: context.fg.muted)),
+      ),
+      const SizedBox(height: 12),
       SectionCard(
         onTap: () => context.push('/location'),
         title: 'Location',

@@ -1,11 +1,15 @@
 import { Type } from 'class-transformer';
-import { ArrayMaxSize, ArrayMinSize, IsArray, IsISO8601, IsLatitude, IsLongitude, IsNumber, IsOptional, Max, Min, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsIn, IsInt, IsISO8601, IsLatitude, IsLongitude, IsNumber, IsOptional, Max, Min, ValidateNested } from 'class-validator';
 
 export class LocationFixDto {
   @IsLatitude() latitude: number;
   @IsLongitude() longitude: number;
   /** Metres, as reported by Android's Location.getAccuracy(). Omitted when the device did not have one. */
   @IsOptional() @IsNumber() @Min(0) @Max(200_000) accuracyM?: number;
+  /** Battery level when the fix was taken. Tells a parent how stale a "last known" position is likely to be. */
+  @IsOptional() @IsInt() @Min(0) @Max(100) batteryPercent?: number;
+  /** Why the phone sent it. LOW_BATTERY is the phone's last chance to say where it was before it shuts down. */
+  @IsOptional() @IsIn(['ROUTINE', 'LOW_BATTERY', 'LOCATE', 'LOST_MODE']) reason?: 'ROUTINE' | 'LOW_BATTERY' | 'LOCATE' | 'LOST_MODE';
   /** The device's own clock at the moment of the fix (ISO 8601). */
   @IsISO8601() capturedAt: string;
 }

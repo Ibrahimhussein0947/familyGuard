@@ -8,6 +8,7 @@ import { PrismaService } from '../common/prisma.service';
 import { PushService } from '../common/push.service';
 import { minutesFromNow } from '../common/time';
 import { NotificationsService } from '../notifications/notifications.service';
+import { SafetyService } from '../safety/safety.service';
 
 export const OPEN_STATUSES: CommandStatus[] = ['PENDING', 'SENT', 'RECEIVED'];
 const TERMINAL: CommandStatus[] = ['EXECUTED', 'FAILED', 'EXPIRED'];
@@ -17,6 +18,7 @@ const DEFAULT_TTL_MIN = 24 * 60;
 const MAX_TTL_MIN = 7 * 24 * 60;
 const OFFLINE_AFTER_MIN = 15;
 const TARGETED: CommandType[] = ['BLOCK_APPLICATION', 'UNBLOCK_APPLICATION'];
+const FIND_ACTIONS: CommandType[] = ['LOCATE_NOW', 'RING_DEVICE']; // answered by a position or a sound, not a "restriction"
 
 export interface IssueArgs {
   userId: string;
@@ -35,6 +37,7 @@ export class CommandsService {
   constructor(
     private readonly prisma: PrismaService, private readonly crypto: CryptoService, private readonly push: PushService,
     private readonly access: AccessService, private readonly notifications: NotificationsService, private readonly audit: AuditService,
+    private readonly safety: SafetyService,
   ) {}
 
   /**
@@ -155,7 +158,27 @@ export class CommandsService {
     if (upd.count !== 1) throw new ConflictException('Command changed state concurrently');
     await this.prisma.commandExecutionLog.create({ data: { commandId, status, source: 'DEVICE', detail: (result ?? {}) as Prisma.InputJsonObject } });
 
-    if (terminal && cmd.type !== 'REQUEST_USAGE_SYNC') {
+    if (terminal && cmd.type === 'WIPE_DATA' && status === 'EXECUTED') {
+      // The phone confirmed it erased FamilyGuard's data: only now is the pairing revoked (it had to stay valid to receive the request).
+      await this.prisma.$transaction([
+        this.prisma.device.update({ where: { id: deviceId }, data: { status: 'UNPAIRED', fcmToken: null, wipeRequestedAt: null, lostModeUntil: null, lostModeSince: null, lostModeMessage: null, lostModeContact: null, lostModeBy: null } }),
+        this.prisma.deviceCredential.updateMany({ where: { deviceId, revokedAt: null }, data: { revokedAt: now } }),
+      ]);
+      await this.audit.record({ actorDeviceId: deviceId, familyId: cmd.device.child.familyId, action: 'DEVICE_ERASED', entity: 'devices', entityId: deviceId });
+      await this.notifications.notifyGuardians(cmd.device.child.familyId, 'SAFETY_ALERT', `FamilyGuard erased from ${cmd.device.name}`,
+        `${cmd.device.name} confirmed it erased FamilyGuard's data and was unpaired.`, { kind: 'ERASED', deviceId, childId: cmd.childId });
+    } else if (terminal && FIND_ACTIONS.includes(cmd.type)) {
+      if (status === 'FAILED') {
+        await this.notifications.notifyGuardians(cmd.device.child.familyId, 'SAFETY_ALERT',
+          cmd.type === 'LOCATE_NOW' ? `Could not locate ${cmd.device.name}` : `Could not ring ${cmd.device.name}`,
+          `${cmd.device.name} could not do it: ${String(result?.code)}.`, { kind: 'FIND_FAILED', commandId, deviceId, childId: cmd.childId });
+      }
+    } else if (terminal && (cmd.type === 'ENABLE_LOST_MODE' || cmd.type === 'DISABLE_LOST_MODE') && status === 'EXECUTED') {
+      await this.notifications.notifyGuardians(cmd.device.child.familyId, 'SAFETY_ALERT',
+        cmd.type === 'ENABLE_LOST_MODE' ? `${cmd.device.name} is showing the lost message` : `${cmd.device.name} left lost mode`,
+        cmd.type === 'ENABLE_LOST_MODE' ? `${cmd.device.name} confirmed lost mode is on.` : `${cmd.device.name} confirmed lost mode is off.`,
+        { kind: cmd.type === 'ENABLE_LOST_MODE' ? 'LOST_MODE_CONFIRMED' : 'LOST_MODE_OFF_CONFIRMED', commandId, deviceId, childId: cmd.childId });
+    } else if (terminal && cmd.type !== 'REQUEST_USAGE_SYNC') {
       const where = cmd.targetPackage ? ` (${cmd.targetPackage})` : '';
       const tier = typeof result?.tier === 'string' ? result.tier : undefined;
       await this.notifications.notifyGuardians(
@@ -234,7 +257,16 @@ export class CommandsService {
       if (!r.count) continue;
       out.expired++;
       await this.prisma.commandExecutionLog.create({ data: { commandId: c.id, status: 'EXPIRED', source: 'SERVER', detail: { lastStatus: c.status } } });
-      if (c.type !== 'REQUEST_USAGE_SYNC') {
+      if (FIND_ACTIONS.includes(c.type)) {
+        await this.notifications.notifyGuardians(c.device.child.familyId, 'SAFETY_ALERT', 'Phone did not answer',
+          `${c.device.name} never answered the request to ${c.type === 'LOCATE_NOW' ? 'share its location' : 'ring'}. It may be switched off or offline.`,
+          { kind: 'FIND_UNANSWERED', commandId: c.id, deviceId: c.deviceId, childId: c.childId });
+      } else if (c.type === 'WIPE_DATA') {
+        await this.prisma.device.update({ where: { id: c.deviceId }, data: { wipeRequestedAt: null } });
+        await this.notifications.notifyGuardians(c.device.child.familyId, 'SAFETY_ALERT', 'Erase request expired',
+          `${c.device.name} did not connect for 7 days, so the request to erase FamilyGuard from it expired. Ask again if the phone is still missing.`,
+          { kind: 'ERASE_EXPIRED', commandId: c.id, deviceId: c.deviceId, childId: c.childId });
+      } else if (c.type !== 'REQUEST_USAGE_SYNC') {
         await this.notifications.notifyGuardians(c.device.child.familyId, 'RESTRICTION_FAILED', 'Restriction not confirmed',
           `${c.type}${c.targetPackage ? ` (${c.targetPackage})` : ''} was never confirmed by ${c.device.name} and has expired.`, { commandId: c.id, deviceId: c.deviceId });
       }
@@ -257,8 +289,11 @@ export class CommandsService {
         where: { type: 'DEVICE_DISCONNECTED', createdAt: { gt: minutesFromNow(-360, now) }, data: { path: ['deviceId'], equals: d.id } },
       });
       if (recent) continue;
+      // Where it was when it went quiet, but only when location may be shown at all (sharing on, or lost mode).
+      const last = await this.safety.lastKnownSentence(d.childId, d.id, now).catch(() => null);
       await this.notifications.notifyGuardians(d.child.familyId, 'DEVICE_DISCONNECTED', 'Device offline',
-        `${d.name} has not connected for over ${OFFLINE_AFTER_MIN} minutes.`, { deviceId: d.id, childId: d.childId });
+        `${d.name} has not connected for over ${OFFLINE_AFTER_MIN} minutes.${d.batteryPercent !== null && d.batteryPercent <= 5 && d.batteryCharging !== true ? ` Its battery was ${d.batteryPercent}% the last time it connected, so it has probably run out.` : ''}${last ? ` ${last.text}` : ''}`,
+        { deviceId: d.id, childId: d.childId, ...(last?.data ?? {}) });
       out.offlineNotified++;
     }
     if (out.expired || out.retried || out.offlineNotified) this.log.log(`sweep ${JSON.stringify(out)}`);

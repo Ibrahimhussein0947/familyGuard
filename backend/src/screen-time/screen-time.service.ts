@@ -5,6 +5,7 @@ import { PrismaService } from '../common/prisma.service';
 import { isoDate, localDate, minutesFromNow } from '../common/time';
 import { CommandsService } from '../commands/commands.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import { SafetyService } from '../safety/safety.service';
 import { AppsBatchDto, TimeDecisionDto, TimeRequestDto, UsageBatchDto } from './screen-time.dto';
 
 const MAX_RANGE_DAYS = 62;
@@ -14,6 +15,7 @@ export class ScreenTimeService {
   constructor(
     private readonly prisma: PrismaService, private readonly access: AccessService, private readonly commands: CommandsService,
     private readonly notifications: NotificationsService, private readonly audit: AuditService,
+    private readonly safety: SafetyService,
   ) {}
 
   // ───────── device: usage ingest ─────────
@@ -42,13 +44,15 @@ export class ScreenTimeService {
         launch_count = GREATEST(application_usage.launch_count, EXCLUDED.launch_count),
         updated_at = now()`;
     const now = new Date();
-    await this.prisma.device.update({ where: { id: deviceId }, data: { lastSyncAt: now, lastSeenAt: now } });
+    const dev = await this.prisma.device.update({ where: { id: deviceId }, data: { lastSyncAt: now, lastSeenAt: now }, select: { id: true, childId: true } });
+    await this.safety.onUsage(dev).catch(() => undefined); // an alert problem must never fail a usage upload
     return { accepted: rows.length, syncedAt: now.toISOString() };
   }
 
   async syncApps(deviceId: string, dto: AppsBatchDto) {
     const cats = new Map((await this.prisma.appCategory.findMany()).map((c) => [c.key, c.id]));
     const now = new Date();
+    const known = new Set((await this.prisma.installedApplication.findMany({ where: { deviceId }, select: { packageName: true } })).map((a) => a.packageName));
     await this.prisma.$transaction(
       dto.apps.map((a) => this.prisma.installedApplication.upsert({
         where: { deviceId_packageName: { deviceId, packageName: a.packageName } },
@@ -60,6 +64,10 @@ export class ScreenTimeService {
     await this.prisma.installedApplication.updateMany({
       where: { deviceId, uninstalledAt: null, packageName: { notIn: dto.apps.map((a) => a.packageName) } }, data: { uninstalledAt: now },
     });
+    const dev = await this.prisma.device.findUniqueOrThrow({ where: { id: deviceId }, select: { id: true, childId: true } });
+    const fresh = dto.apps.filter((a) => !known.has(a.packageName)).map((a) => ({ packageName: a.packageName, label: a.label, categoryKey: a.categoryKey ?? null, isSystem: a.isSystem ?? false }));
+    // the very first sync is a baseline (everything is "new"), not a safety event
+    await this.safety.onAppsSynced(dev, fresh, known.size === 0).catch(() => undefined);
     return { accepted: dto.apps.length };
   }
 

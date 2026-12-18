@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/config.dart';
 import '../../core/format.dart';
@@ -9,6 +10,7 @@ import '../../core/theme.dart';
 import '../../state/models.dart';
 import '../../state/providers.dart';
 import '../../widgets/child_page.dart';
+import '../safety/safety_screen.dart' show BatteryChip;
 import '../../widgets/common.dart';
 
 class DevicesScreen extends ConsumerWidget {
@@ -88,7 +90,7 @@ class DevicesScreen extends ConsumerWidget {
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text('Last seen ${ago(d.lastSeenAt)} · last sync ${ago(d.lastSyncAt)}', style: TextStyle(color: context.fg.muted)),
                         const SizedBox(height: 8),
-                        Wrap(spacing: 8, runSpacing: 6, children: [TierBadge(strong: d.isStrong), if (d.isActive) RemovalBadge(level: d.removalProtection)]),
+                        Wrap(spacing: 8, runSpacing: 6, children: [TierBadge(strong: d.isStrong), if (d.isActive) RemovalBadge(level: d.removalProtection), if (d.isActive) BatteryChip(percent: d.batteryPercent, charging: d.batteryCharging)]),
                         if (d.isActive && d.removalProtection != 'LOCKED') ...[
                           const SizedBox(height: 8),
                           Text(
@@ -98,7 +100,11 @@ class DevicesScreen extends ConsumerWidget {
                             style: TextStyle(fontSize: 12, color: context.fg.muted),
                           ),
                         ],
-                        if (d.isActive) Align(alignment: Alignment.centerRight, child: TextButton(onPressed: () => _unpair(context, ref, child, d), child: Text('Allow removal', style: TextStyle(color: context.fg.danger)))),
+                        if (d.isActive)
+                          Wrap(alignment: WrapAlignment.end, spacing: 4, children: [
+                            TextButton.icon(onPressed: () => context.push('/find/${d.id}'), icon: const Icon(Icons.search), label: const Text('Find this phone')),
+                            TextButton(onPressed: () => _unpair(context, ref, child, d), child: Text('Allow removal', style: TextStyle(color: context.fg.danger))),
+                          ]),
                       ]),
                     ),
                   ),

@@ -66,7 +66,10 @@ class MainActivity : Activity() {
     private fun refresh() {
         val owner = Enforcement.isDeviceOwner(this)
         val last = Store.lastSync(this)
-        status.text = "Connected as ${Store.childName(this)}'s phone\n" +
+        val lostLine = if (LostMode.active(this)) "LOST MODE IS ON until " + android.text.format.DateFormat.getTimeFormat(this).format(java.util.Date(Store.lostUntil(this))) +
+            ": " + (Store.lostMessage(this) ?: "your family is looking for this phone") + (Store.lostContact(this)?.let { " (call $it)" } ?: "") +
+            ". While it is on, this phone shares its location with your family.\n\n" else ""
+        status.text = lostLine + "Connected as ${Store.childName(this)}'s phone\n" +
             (if (owner) "Enforcement: strong (apps are suspended by the system)"
             else "Enforcement: basic (blocked apps are covered by a screen; this can be bypassed)") + "\n" +
             Push.statusLine(this) + "\n" +

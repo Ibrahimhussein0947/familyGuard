@@ -1,6 +1,10 @@
 # Phase 7: Lost or stolen phone
 
-Backend and parent app are done and tested. **The Android child app (`child-android/`) is not changed**, so none of this reaches a real phone yet. The rest of this page is the contract the child app must meet.
+Backend and parent app are done and tested. The Android child app now implements the contract below (items 1 to 5 and the erase in item 6), **but it has never been compiled or run**: this was written in an environment with no Android SDK or emulator. Only the pure rules in `FindRules.kt` are unit-tested (10 tests, run on the JVM). Build it in Android Studio and try each feature on a real phone before relying on it.
+
+Where it lives in `child-android/`: `FindRules.kt` (pure rules), `FindPhone.kt` (`Battery`, `LostMode`, `Ringer`), `Sync.kt` (command handlers, location reasons, lost-mode restore, erase), `LocationReporter.fetchFresh`, `MainActivity` (lost-mode banner). Still not built in the child app: the SOS button, browsing data and trusted-contacts enforcement.
+
+Things to check on a real phone: the ring is audible on silent; the "ringing" and "lost mode" notifications appear (Android 13+ needs the notification permission); lost mode keeps reporting with the screen off; erase unpairs and the guard stops; battery-saver settings on some makers (Xiaomi, Samsung) can stop background work.
 
 ## Rules the design keeps
 - Location is shown only if sharing is on **or** lost mode is on. Lost mode is visible on the phone, ends by itself after 24 h, notifies every guardian and is written to the audit log.

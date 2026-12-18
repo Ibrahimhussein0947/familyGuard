@@ -57,6 +57,19 @@ object Store {
         p(c).edit().putString("done_$id", JSONObject().put("status", status).put("result", result).toString()).commit()
     }
 
+    // Lost mode: the phone enforces the end time itself, so it ends even without a connection.
+    fun lostUntil(c: Context): Long = p(c).getLong("lostUntil", 0L)
+    fun lostMessage(c: Context): String? = p(c).getString("lostMessage", null)
+    fun lostContact(c: Context): String? = p(c).getString("lostContact", null)
+    fun setLost(c: Context, until: Long, message: String?, contact: String?) {
+        p(c).edit().putLong("lostUntil", until).putString("lostMessage", message).putString("lostContact", contact).commit()
+    }
+    fun clearLost(c: Context) { p(c).edit().remove("lostUntil").remove("lostMessage").remove("lostContact").remove("lostFixTried").commit() }
+    fun lostFixTried(c: Context): Long = p(c).getLong("lostFixTried", 0L)
+    fun setLostFixTried(c: Context, t: Long) { p(c).edit().putLong("lostFixTried", t).commit() }
+    fun finalFixAt(c: Context): Long = p(c).getLong("finalFixAt", 0L)
+    fun setFinalFixAt(c: Context, t: Long) { p(c).edit().putLong("finalFixAt", t).commit() }
+
     fun lastSync(c: Context): Long = p(c).getLong("lastSync", 0L)
     fun setLastSync(c: Context, t: Long, error: String?) { p(c).edit().putLong("lastSync", t).putString("lastError", error).commit() }
     fun lastError(c: Context): String? = p(c).getString("lastError", null)

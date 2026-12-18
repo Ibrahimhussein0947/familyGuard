@@ -46,6 +46,8 @@ The child app features below were written without an Android SDK or emulator. Th
 3. Set charging on. **Expected:** nothing is sent.
 4. Turn the emulator off and wait about 15 minutes. **Expected:** the parent gets an offline alert that includes the last known place.
 
+4. Location sharing on, phone online: **power the phone off** normally. Turn it on again. **Expected:** the parent's location card shows a fix "Sent as the phone was switched off", with the time of the shutdown (not the time it came back). If the network was gone at shutdown, it arrives after the next start. Repeat with sharing **off**: **Expected:** no such fix. A forced power-off (holding the button for a long time) is expected to send nothing.
+
 ## 8. Erase FamilyGuard data
 1. Parent: **Erase FamilyGuard data**, tick "I understand", Erase.
 2. **Expected:** Queued, then done once the phone connects; the phone shows it is no longer paired; blocked apps are unblocked; the guard notification is gone; the app can be removed.

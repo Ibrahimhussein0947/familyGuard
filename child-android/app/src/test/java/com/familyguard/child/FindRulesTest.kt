@@ -69,4 +69,18 @@ class FindRulesTest {
         assertEquals("LOST_MODE", FindRules.fixReason(false, true, false)) // lost mode reports even with sharing off
         assertEquals("ROUTINE", FindRules.fixReason(true, false, false))
     }
+
+    @Test fun shutdownFixOnlyWhenSharingOrLostModeIsOn() {
+        assertEquals("SHUTDOWN", FindRules.shutdownReason(true, false))
+        assertEquals("SHUTDOWN", FindRules.shutdownReason(false, true))
+        assertEquals("SHUTDOWN", FindRules.shutdownReason(true, true))
+        assertNull(FindRules.shutdownReason(false, false)) // the family's choice is never overridden
+    }
+
+    @Test fun aSavedShutdownFixIsSentOnlyWhileItIsStillAcceptable() {
+        assertTrue(FindRules.shutdownFixUsable(now - 60_000, now))
+        assertTrue(FindRules.shutdownFixUsable(now - 5 * 24 * 3600_000L, now))
+        assertFalse(FindRules.shutdownFixUsable(now - 7 * 24 * 3600_000L, now)) // the server only takes 7 days
+        assertFalse(FindRules.shutdownFixUsable(now + 1, now)) // a clock in the future is not trusted
+    }
 }

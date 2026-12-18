@@ -81,6 +81,36 @@ object LostMode {
     }
 }
 
+/**
+ * "Last words" when the phone is switched off. Android announces a shutdown a moment before it happens, so this is best
+ * effort: the position is saved first (so it still gets sent at the next start if the network is already gone), then a
+ * send is attempted for about 2.5 seconds. It uses the last known position, never starts GPS, and only exists while location
+ * sharing or lost mode is on, the same rule as every other location.
+ */
+object ShutdownFix {
+    /** Called from the shutdown broadcast. Never throws. */
+    fun capture(c: Context) {
+        runCatching {
+            if (!Store.isPaired(c) || !LocationReporter.hasFineLocation(c)) return
+            val sharing = Store.policy(c)?.optBoolean("locationSharingEnabled", false) == true
+            val reason = FindRules.shutdownReason(sharing, LostMode.active(c)) ?: return
+            val fix = LocationReporter.fetchOne(c, 60 * 60_000L) ?: return
+            val entry = JSONObject().put("latitude", fix.latitude).put("longitude", fix.longitude)
+                .put("capturedAt", Instant.ofEpochMilli(System.currentTimeMillis()).toString()).put("reason", reason)
+            fix.accuracyM?.let { entry.put("accuracyM", it.toDouble()) }
+            Battery.read(c).percent?.let { entry.put("batteryPercent", it) }
+            Store.setPendingShutdown(c, entry.toString()) // survives the shutdown even if the send below does not
+            val t = Thread { runCatching { Sync.flushShutdownFix(c) } }
+            t.start()
+            t.join(2500)
+        }
+    }
+}
+
+class ShutdownReceiver : BroadcastReceiver() {
+    override fun onReceive(c: Context, i: Intent) { ShutdownFix.capture(c.applicationContext) }
+}
+
 /** Rings the phone loudly even when it is on silent, with a visible notice and a Stop button. Always bounded in time. */
 object Ringer {
     const val NOTIF_ID = 4203

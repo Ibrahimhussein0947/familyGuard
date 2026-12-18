@@ -91,6 +91,7 @@ class _StatusCard extends StatelessWidget {
 
 String _reason(String? r) => switch (r) {
       'LOW_BATTERY' => 'Sent just before the battery ran low',
+      'SHUTDOWN' => 'Sent as the phone was switched off',
       'LOCATE' => 'Sent when you asked for it',
       'LOST_MODE' => 'Sent while in lost mode',
       _ => 'Routine update',

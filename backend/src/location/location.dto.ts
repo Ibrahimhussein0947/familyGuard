@@ -8,8 +8,8 @@ export class LocationFixDto {
   @IsOptional() @IsNumber() @Min(0) @Max(200_000) accuracyM?: number;
   /** Battery level when the fix was taken. Tells a parent how stale a "last known" position is likely to be. */
   @IsOptional() @IsInt() @Min(0) @Max(100) batteryPercent?: number;
-  /** Why the phone sent it. LOW_BATTERY is the phone's last chance to say where it was before it shuts down. */
-  @IsOptional() @IsIn(['ROUTINE', 'LOW_BATTERY', 'LOCATE', 'LOST_MODE']) reason?: 'ROUTINE' | 'LOW_BATTERY' | 'LOCATE' | 'LOST_MODE';
+  /** Why the phone sent it. LOW_BATTERY and SHUTDOWN are the phone's last words before it goes off (battery nearly empty, or switched off). */
+  @IsOptional() @IsIn(['ROUTINE', 'LOW_BATTERY', 'LOCATE', 'LOST_MODE', 'SHUTDOWN']) reason?: 'ROUTINE' | 'LOW_BATTERY' | 'LOCATE' | 'LOST_MODE' | 'SHUTDOWN';
   /** The device's own clock at the moment of the fix (ISO 8601). */
   @IsISO8601() capturedAt: string;
 }

@@ -153,3 +153,43 @@ class _BodyState extends ConsumerState<_Body> {
     ]);
   }
 }
+
+/// "Export as PDF" for one day. The server builds the PDF from the same measured usage as the Week and Month reports.
+class DayPdfButton extends ConsumerStatefulWidget {
+  const DayPdfButton({required this.childId, required this.date, super.key});
+  final String childId;
+  final String date; // YYYY-MM-DD
+  @override
+  ConsumerState<DayPdfButton> createState() => _DayPdfButtonState();
+}
+
+class _DayPdfButtonState extends ConsumerState<DayPdfButton> {
+  bool exporting = false;
+
+  Future<void> _export() async {
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => exporting = true);
+    try {
+      final bytes = await ref.read(apiProvider).download('/children/${widget.childId}/reports/day.pdf', query: {'date': widget.date});
+      await ref.read(pdfSaverProvider)('familyguard-daily-${widget.date}.pdf', bytes);
+    } on ApiException catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+    } catch (_) {
+      messenger.showSnackBar(const SnackBar(content: Text('Could not save the PDF. Please try again.')));
+    } finally {
+      if (mounted) setState(() => exporting = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        width: double.infinity,
+        child: OutlinedButton.icon(
+          onPressed: exporting ? null : _export,
+          icon: exporting
+              ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+              : const Icon(Icons.picture_as_pdf_outlined),
+          label: Text(exporting ? 'Preparing PDF…' : 'Export day as PDF'),
+        ),
+      );
+}

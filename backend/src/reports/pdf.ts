@@ -7,7 +7,7 @@ const fmt = (ms: number) => {
 };
 const NAVY = '#14264a';
 
-/** Render a weekly/monthly report as a PDF (A4). */
+/** Render a daily, weekly or monthly report as a PDF (A4). */
 export function renderReportPdf(r: PeriodReport): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ size: 'A4', margin: 48, info: { Title: `FamilyGuard ${r.kind.toLowerCase()} report`, Author: 'FamilyGuard' } });
@@ -16,17 +16,17 @@ export function renderReportPdf(r: PeriodReport): Promise<Buffer> {
     doc.on('end', () => resolve(Buffer.concat(chunks)));
     doc.on('error', reject);
 
-    doc.fillColor(NAVY).fontSize(22).text(`${r.kind === 'WEEKLY' ? 'Weekly' : 'Monthly'} screen-time report`, 48);
+    doc.fillColor(NAVY).fontSize(22).text(`${r.kind === 'DAILY' ? 'Daily' : r.kind === 'WEEKLY' ? 'Weekly' : 'Monthly'} screen-time report`, 48);
     doc.fontSize(12).fillColor('#444').text(`${r.childName}  |  ${r.from} to ${r.to}`).moveDown();
 
     doc.fillColor(NAVY).fontSize(14).text('Summary');
     doc.fontSize(11).fillColor('#222');
     doc.text(`Total: ${fmt(r.totalMs)}`);
-    doc.text(`Daily average: ${fmt(r.dailyAverageMs)}   |   Days with activity: ${r.activeDays} of ${r.days.length}`);
-    if (r.busiestDay && r.busiestDay.totalMs > 0) doc.text(`Busiest day: ${r.busiestDay.date} (${fmt(r.busiestDay.totalMs)})`);
+    if (r.kind !== 'DAILY') doc.text(`Daily average: ${fmt(r.dailyAverageMs)}   |   Days with activity: ${r.activeDays} of ${r.days.length}`);
+    if (r.kind !== 'DAILY' && r.busiestDay && r.busiestDay.totalMs > 0) doc.text(`Busiest day: ${r.busiestDay.date} (${fmt(r.busiestDay.totalMs)})`);
     doc.text(r.changePct === null
-      ? 'Previous period: no data to compare.'
-      : `Compared with the previous period (${fmt(r.previous.totalMs)}): ${r.changePct > 0 ? '+' : ''}${r.changePct}%`);
+      ? `Previous ${r.kind === 'DAILY' ? 'day' : 'period'}: no data to compare.`
+      : `Compared with the previous ${r.kind === 'DAILY' ? 'day' : 'period'} (${fmt(r.previous.totalMs)}): ${r.changePct > 0 ? '+' : ''}${r.changePct}%`);
     if (r.deviceLimitDaysExceeded) doc.text(`Days over the daily device limit: ${r.deviceLimitDaysExceeded}`);
     doc.moveDown();
 

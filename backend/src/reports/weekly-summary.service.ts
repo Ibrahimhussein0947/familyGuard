@@ -6,6 +6,7 @@ import { isoDate, localDate } from '../common/time';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PeriodReport, ReportsService } from './reports.service';
 
+export const DAILY_SUMMARY_HOUR = 20; // family-local hour from which today's summary may be sent
 export const SUMMARY_HOUR = 8; // family-local hour on Monday from which last week's summary may be sent
 
 const fmt = (ms: number) => {
@@ -15,13 +16,15 @@ const fmt = (ms: number) => {
 
 /** Short, factual push text. Only numbers measured on the device; no judgement about the child. */
 export function summaryText(r: PeriodReport): { title: string; body: string } {
+  const before = r.kind === 'DAILY' ? 'the day before' : r.kind === 'MONTHLY' ? 'the month before' : 'the week before';
   const parts: string[] = [];
-  if (r.changePct !== null) parts.push(`${r.changePct > 0 ? '+' : ''}${r.changePct}% vs the week before`);
+  if (r.changePct !== null) parts.push(`${r.changePct > 0 ? '+' : ''}${r.changePct}% vs ${before}`);
   const top = r.topApps[0];
   if (top) parts.push(`most used: ${top.label} (${fmt(top.ms)})`);
-  if (r.deviceLimitDaysExceeded > 0) parts.push(`${r.deviceLimitDaysExceeded} ${r.deviceLimitDaysExceeded === 1 ? 'day' : 'days'} over the daily limit`);
-  parts.push(`${fmt(r.dailyAverageMs)} a day on average`);
-  return { title: `${r.childName}'s week: ${fmt(r.totalMs)}`.slice(0, 120), body: (parts.join(' · ') + '.').slice(0, 400) };
+  if (r.deviceLimitDaysExceeded > 0) parts.push(r.kind === 'DAILY' ? 'over the daily limit' : `${r.deviceLimitDaysExceeded} ${r.deviceLimitDaysExceeded === 1 ? 'day' : 'days'} over the daily limit`);
+  if (r.kind !== 'DAILY') parts.push(`${fmt(r.dailyAverageMs)} a day on average`);
+  const noun = r.kind === 'DAILY' ? 'today' : r.kind === 'MONTHLY' ? 'month' : 'week';
+  return { title: `${r.childName}'s ${noun}: ${fmt(r.totalMs)}`.slice(0, 120), body: (parts.join(' · ') + '.').slice(0, 400) };
 }
 
 /**
@@ -44,7 +47,7 @@ export class WeeklySummaryService {
   }
 
   /** Local hour (0-23) in an IANA timezone. */
-  private static localHour(tz: string, now: Date): number {
+  static localHour(tz: string, now: Date): number {
     try { return Number(new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', hourCycle: 'h23' }).format(now)); } catch { return now.getUTCHours(); }
   }
 

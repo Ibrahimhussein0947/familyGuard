@@ -7,7 +7,7 @@ const DAY = 86_400_000;
 const addDays = (d: Date, n: number) => new Date(d.getTime() + n * DAY);
 
 export interface PeriodReport {
-  kind: 'WEEKLY' | 'MONTHLY';
+  kind: 'DAILY' | 'WEEKLY' | 'MONTHLY';
   childName: string;
   from: string; to: string; // inclusive calendar dates
   totalMs: number;
@@ -41,6 +41,13 @@ export class ReportsService {
     return { from, to };
   }
 
+  /** One calendar day (YYYY-MM-DD), compared with the day before. Not stored: a day is cheap to rebuild. */
+  async daily(userId: string, childId: string, date: string) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) throw new BadRequestException('date must be YYYY-MM-DD');
+    const day = new Date(`${date}T00:00:00Z`);
+    return this.build(userId, childId, 'DAILY', day, day, addDays(day, -1), addDays(day, -1));
+  }
+
   async weekly(userId: string, childId: string, date: string) {
     const from = ReportsService.weekStart(date);
     const report = await this.build(userId, childId, 'WEEKLY', from, addDays(from, 6), addDays(from, -7), addDays(from, -1));
@@ -65,7 +72,7 @@ export class ReportsService {
     return report;
   }
 
-  private async build(userId: string, childId: string, kind: 'WEEKLY' | 'MONTHLY', from: Date, to: Date, pFrom: Date, pTo: Date): Promise<PeriodReport> {
+  private async build(userId: string, childId: string, kind: 'DAILY' | 'WEEKLY' | 'MONTHLY', from: Date, to: Date, pFrom: Date, pTo: Date): Promise<PeriodReport> {
     const child = await this.access.child(userId, childId);
     const tz = await this.access.familyTimezone(child.familyId);
     const today = localDate(tz);

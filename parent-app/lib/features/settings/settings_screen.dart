@@ -37,6 +37,23 @@ class SettingsScreen extends ConsumerWidget {
     }
   }
 
+  Widget _summarySwitch(BuildContext context, WidgetRef ref, Map<String, dynamic>? me,
+          {required String field, required bool fallback, required String title, required String subtitle}) =>
+      SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        title: Text(title),
+        subtitle: Text(subtitle),
+        value: (me?[field] as bool?) ?? fallback,
+        onChanged: (v) async {
+          try {
+            await ref.read(apiProvider).patch('/me', body: {field: v});
+            await ref.read(authProvider.notifier).refreshMe();
+          } catch (e) {
+            if (context.mounted) showError(context, e);
+          }
+        },
+      );
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final me = ref.watch(authProvider).me;
@@ -64,20 +81,14 @@ class SettingsScreen extends ConsumerWidget {
           ),
         ])),
         const SizedBox(height: 12),
-        SectionCard(title: 'Notifications', child: SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: const Text('Weekly summary'),
-          subtitle: const Text('Every Monday morning: screen time for each child over the past week'),
-          value: (me?['weeklySummary'] as bool?) ?? true,
-          onChanged: (v) async {
-            try {
-              await ref.read(apiProvider).patch('/me', body: {'weeklySummary': v});
-              await ref.read(authProvider.notifier).refreshMe();
-            } catch (e) {
-              if (context.mounted) showError(context, e);
-            }
-          },
-        )),
+        SectionCard(title: 'Notifications', child: Column(children: [
+          _summarySwitch(context, ref, me, field: 'dailySummary', fallback: false,
+              title: 'Daily summary', subtitle: 'Every evening at 8 pm: screen time for each child today (off unless you turn it on)'),
+          _summarySwitch(context, ref, me, field: 'weeklySummary', fallback: true,
+              title: 'Weekly summary', subtitle: 'Every Monday morning: screen time for each child over the past week'),
+          _summarySwitch(context, ref, me, field: 'monthlySummary', fallback: true,
+              title: 'Monthly report', subtitle: 'On the 1st of the month: screen time for each child over the past month'),
+        ])),
         const SizedBox(height: 12),
         SectionCard(title: 'What FamilyGuard collects', child: Text(
           'App names and how long each is used, daily totals, and whether the phone is online. '

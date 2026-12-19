@@ -84,17 +84,17 @@ export class AuthService {
       where: { id: userId }, include: { parentProfile: true, memberships: { include: { family: true } } },
     });
     return {
-      id: u.id, email: u.email, role: u.role, status: u.status, locale: u.locale, timezone: u.timezone, weeklySummary: u.weeklySummary,
+      id: u.id, email: u.email, role: u.role, status: u.status, locale: u.locale, timezone: u.timezone, weeklySummary: u.weeklySummary, dailySummary: u.dailySummary, monthlySummary: u.monthlySummary,
       displayName: u.parentProfile?.displayName, deletionRequestedAt: u.deletionRequestedAt,
       families: u.memberships.map((m) => ({ id: m.familyId, name: m.family.name, role: m.role })),
     };
   }
 
-  async updateProfile(userId: string, dto: { timezone?: string; locale?: string; weeklySummary?: boolean }) {
+  async updateProfile(userId: string, dto: { timezone?: string; locale?: string; weeklySummary?: boolean; dailySummary?: boolean; monthlySummary?: boolean }) {
     if (dto.timezone) {
       try { new Intl.DateTimeFormat('en', { timeZone: dto.timezone }); } catch { throw new BadRequestException('Unknown timezone'); }
     }
-    await this.prisma.user.update({ where: { id: userId }, data: { timezone: dto.timezone, locale: dto.locale, weeklySummary: dto.weeklySummary } });
+    await this.prisma.user.update({ where: { id: userId }, data: { timezone: dto.timezone, locale: dto.locale, weeklySummary: dto.weeklySummary, dailySummary: dto.dailySummary, monthlySummary: dto.monthlySummary } });
     return this.me(userId);
   }
 

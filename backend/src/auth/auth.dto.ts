@@ -23,6 +23,10 @@ export class UpdateProfileDto {
   @IsOptional() @IsString() @Length(2, 10) locale?: string;
   /** Receive the Monday weekly summary notification. */
   @IsOptional() @IsBoolean() weeklySummary?: boolean;
+  /** Receive an evening summary of the day (off by default). */
+  @IsOptional() @IsBoolean() dailySummary?: boolean;
+  /** Receive the monthly report on the 1st. */
+  @IsOptional() @IsBoolean() monthlySummary?: boolean;
 }
 
 export class DeleteAccountDto {

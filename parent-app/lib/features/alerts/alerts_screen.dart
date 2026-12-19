@@ -100,6 +100,8 @@ class _AlertsState extends ConsumerState<AlertsScreen> {
       ? 'Removal request'
       : kind == 'PROTECTION_LOST'
           ? 'Protection off'
+          : type == 'REPORT_READY'
+          ? switch (kind) { 'DAILY' => 'Daily report', 'MONTHLY' => 'Monthly report', _ => 'Weekly report' }
           : _labelByType(type);
 
   String _labelByType(String type) => switch (type) {

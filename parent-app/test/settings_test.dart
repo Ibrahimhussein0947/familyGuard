@@ -13,6 +13,8 @@ import 'package:http/testing.dart';
 
 class FakeAccount {
   bool? weeklySummary; // null = field absent (older server)
+  bool? dailySummary;
+  bool? monthlySummary;
   final patches = <Map<String, dynamic>>[];
   bool failPatch = false;
 
@@ -21,13 +23,15 @@ class FakeAccount {
   Future<http.Response> handle(http.Request r) async {
     final p = r.url.path.replaceFirst('/v1', '');
     if (p == '/me' && r.method == 'GET') {
-      return j({'id': 'u', 'email': 'a@b.co', 'displayName': 'Sara', 'timezone': 'UTC', 'families': [], if (weeklySummary != null) 'weeklySummary': weeklySummary});
+      return j({'id': 'u', 'email': 'a@b.co', 'displayName': 'Sara', 'timezone': 'UTC', 'families': [], if (weeklySummary != null) 'weeklySummary': weeklySummary, if (dailySummary != null) 'dailySummary': dailySummary, if (monthlySummary != null) 'monthlySummary': monthlySummary});
     }
     if (p == '/me' && r.method == 'PATCH') {
       if (failPatch) return j({'message': 'Server is busy'}, 500);
       final body = jsonDecode(r.body) as Map<String, dynamic>;
       patches.add(body);
       if (body['weeklySummary'] is bool) weeklySummary = body['weeklySummary'] as bool;
+      if (body['dailySummary'] is bool) dailySummary = body['dailySummary'] as bool;
+      if (body['monthlySummary'] is bool) monthlySummary = body['monthlySummary'] as bool;
       return j({'id': 'u'});
     }
     return j({'message': 'not found: $p'}, 404);
@@ -53,7 +57,9 @@ Future<ProviderContainer> boot(WidgetTester t, FakeAccount fb) async {
   return container;
 }
 
-Switch _switch(WidgetTester t) => t.widget<Switch>(find.byType(Switch));
+Finder _tile(String title) => find.widgetWithText(SwitchListTile, title);
+Switch _switchOf(WidgetTester t, String title) => t.widget<Switch>(find.descendant(of: _tile(title), matching: find.byType(Switch)));
+Switch _switch(WidgetTester t) => _switchOf(t, 'Weekly summary');
 
 void main() {
   testWidgets('Settings: weekly summary is on by default (older servers send no field)', (t) async {
@@ -65,13 +71,13 @@ void main() {
   testWidgets('Settings: turning it off sends the choice to the server and the switch stays off', (t) async {
     final fb = FakeAccount()..weeklySummary = true;
     await boot(t, fb);
-    await t.tap(find.byType(Switch));
+    await t.tap(find.descendant(of: _tile('Weekly summary'), matching: find.byType(Switch)));
     await t.pump(const Duration(milliseconds: 200));
     await t.pump(const Duration(milliseconds: 200));
     expect(fb.patches, [{'weeklySummary': false}]);
     expect(_switch(t).value, isFalse);
 
-    await t.tap(find.byType(Switch));
+    await t.tap(find.descendant(of: _tile('Weekly summary'), matching: find.byType(Switch)));
     await t.pump(const Duration(milliseconds: 200));
     await t.pump(const Duration(milliseconds: 200));
     expect(fb.patches.last, {'weeklySummary': true});
@@ -81,10 +87,33 @@ void main() {
   testWidgets('Settings: if saving fails the switch does not pretend it worked', (t) async {
     final fb = FakeAccount()..weeklySummary = true..failPatch = true;
     await boot(t, fb);
-    await t.tap(find.byType(Switch));
+    await t.tap(find.descendant(of: _tile('Weekly summary'), matching: find.byType(Switch)));
     await t.pump(const Duration(milliseconds: 200));
     await t.pump(const Duration(milliseconds: 200));
     expect(_switch(t).value, isTrue); // still the stored value
     expect(find.textContaining('Server is busy'), findsOneWidget);
+  });
+
+  testWidgets('Settings: daily summary is off and monthly is on by default (older servers send no field)', (t) async {
+    await boot(t, FakeAccount());
+    expect(find.text('Daily summary'), findsOneWidget);
+    expect(find.text('Monthly report'), findsOneWidget);
+    expect(_switchOf(t, 'Daily summary').value, isFalse);
+    expect(_switchOf(t, 'Monthly report').value, isTrue);
+  });
+
+  testWidgets('Settings: turning the daily summary on and the monthly report off sends each choice', (t) async {
+    final fb = FakeAccount();
+    await boot(t, fb);
+    await t.tap(find.descendant(of: _tile('Daily summary'), matching: find.byType(Switch)));
+    await t.pump(const Duration(milliseconds: 200));
+    await t.pump(const Duration(milliseconds: 200));
+    await t.tap(find.descendant(of: _tile('Monthly report'), matching: find.byType(Switch)));
+    await t.pump(const Duration(milliseconds: 200));
+    await t.pump(const Duration(milliseconds: 200));
+    expect(fb.patches, [{'dailySummary': true}, {'monthlySummary': false}]);
+    expect(_switchOf(t, 'Daily summary').value, isTrue);
+    expect(_switchOf(t, 'Monthly report').value, isFalse);
+    expect(_switchOf(t, 'Weekly summary').value, isTrue); // untouched
   });
 }

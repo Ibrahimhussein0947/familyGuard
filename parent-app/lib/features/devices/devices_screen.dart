@@ -88,7 +88,7 @@ class DevicesScreen extends ConsumerWidget {
                   Padding(
                     padding: const EdgeInsets.only(bottom: 12),
                     child: SectionCard(
-                      title: d.name,
+                      icon: Icons.phone_android_rounded, title: d.name,
                       trailing: StatusChip(d.status == 'ACTIVE' ? tr('Active') : d.status.toLowerCase(), d.status == 'ACTIVE' ? ChipKind.ok : ChipKind.neutral),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text(tr('Last seen {lastSeenAt} · last sync {lastSyncAt}', {'lastSeenAt': ago(d.lastSeenAt), 'lastSyncAt': ago(d.lastSyncAt)}), style: TextStyle(color: context.fg.muted)),

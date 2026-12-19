@@ -107,7 +107,7 @@ class _LocationCard extends StatelessWidget {
     final fix = d['lastFix'] as Map<String, dynamic>?;
     final canLocate = d['canLocate'] as bool;
     return SectionCard(
-      title: tr('Last known location'),
+      icon: Icons.place_rounded, title: tr('Last known location'),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         if (!canLocate)
           Container(
@@ -168,7 +168,7 @@ class _Actions extends ConsumerWidget {
     final lc = _cmdChip(locate, done: tr('Phone answered'));
     final rc = _cmdChip(ring, done: tr('Phone rang'));
     return SectionCard(
-      title: tr('Find it'),
+      icon: Icons.radar_rounded, title: tr('Find it'),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Expanded(
@@ -303,7 +303,7 @@ class _EraseCard extends ConsumerWidget {
     final erase = d['erase'] as Map<String, dynamic>?;
     final chip = _cmdChip(erase?['command'] as Map<String, dynamic>?, done: tr('Erased'));
     return SectionCard(
-      title: tr('Erase FamilyGuard data'),
+      icon: Icons.delete_sweep_rounded, title: tr('Erase FamilyGuard data'),
       trailing: chip,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         if (erase == null) ...[

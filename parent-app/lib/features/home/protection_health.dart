@@ -77,7 +77,7 @@ class ProtectionHealthCard extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: SectionCard(
-        title: tr('Protection health'),
+        icon: Icons.health_and_safety_rounded, title: tr('Protection health'),
         trailing: attention.isEmpty
             ? StatusChip(tr('All good'), ChipKind.ok, icon: Icons.check_circle)
             : StatusChip(tr('{attention} to review', {'attention': attention.length}), attention.any((i) => i.level == HealthLevel.serious) ? ChipKind.bad : ChipKind.warn, icon: Icons.shield_outlined),

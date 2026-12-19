@@ -76,7 +76,7 @@ class SettingsScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: Text(tr('Settings'))),
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        SectionCard(title: tr('Account'), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        SectionCard(icon: Icons.person_rounded, title: tr('Account'), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('${me?['displayName'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w700)),
           Text('${me?['email'] ?? ''}', style: TextStyle(color: context.fg.muted)),
           const SizedBox(height: 14),
@@ -95,7 +95,7 @@ class SettingsScreen extends ConsumerWidget {
           ),
         ])),
         const SizedBox(height: 12),
-        SectionCard(title: tr('Notifications'), child: Column(children: [
+        SectionCard(icon: Icons.notifications_rounded, title: tr('Notifications'), child: Column(children: [
           _summarySwitch(context, ref, me, field: 'dailySummary', fallback: false,
               title: tr('Daily summary'), subtitle: tr('Every evening at 8 pm: screen time for each child today (off unless you turn it on)')),
           _summarySwitch(context, ref, me, field: 'weeklySummary', fallback: true,
@@ -104,17 +104,17 @@ class SettingsScreen extends ConsumerWidget {
               title: tr('Monthly report'), subtitle: tr('On the 1st of the month: screen time for each child over the past month')),
         ])),
         const SizedBox(height: 12),
-        SectionCard(title: tr('Quiet hours'), child: _QuietHours(me: me)),
+        SectionCard(icon: Icons.nightlight_round, title: tr('Quiet hours'), child: _QuietHours(me: me)),
         const SizedBox(height: 12),
         const LanguageCard(),
         const SizedBox(height: 12),
         GoogleAccountCard(me: me),
-        SectionCard(title: tr('What FamilyGuard collects'), child: Text(
+        SectionCard(icon: Icons.visibility_rounded, title: tr('What FamilyGuard collects'), child: Text(
           tr('App names and how long each is used, daily totals, and whether the phone is online. It never collects messages, calls, photos, passwords, what is typed, or banking details. Your child sees the same information and is told about every restriction.'),
           style: TextStyle(color: context.fg.muted),
         )),
         const SizedBox(height: 12),
-        SectionCard(title: tr('What blocking can and cannot do'), child: Text(
+        SectionCard(icon: Icons.block_rounded, title: tr('What blocking can and cannot do'), child: Text(
           tr('Strong enforcement (a phone set up in managed mode) pauses the app at system level. Basic enforcement covers the app with a screen; a determined child can bypass it. Website filtering works at domain level and does not cover every browser. The app always shows which level each phone is on.'),
           style: TextStyle(color: context.fg.muted),
         )),
@@ -162,12 +162,12 @@ class _QuietHours extends ConsumerWidget {
       if (on) ...[
         ListTile(
           contentPadding: EdgeInsets.zero, dense: true, title: Text(tr('From')),
-          trailing: Text(fmtClock(from), style: const TextStyle(fontWeight: FontWeight.w700)),
+          trailing: Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6), decoration: BoxDecoration(color: context.fg.accentBg, borderRadius: BorderRadius.circular(10)), child: Text(fmtClock(from), style: TextStyle(fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.primary))),
           onTap: () async { final m = await _pick(context, from); if (m != null && m != to && context.mounted) await _save(context, ref, m, to); },
         ),
         ListTile(
           contentPadding: EdgeInsets.zero, dense: true, title: Text(tr('Until')),
-          trailing: Text(fmtClock(to), style: const TextStyle(fontWeight: FontWeight.w700)),
+          trailing: Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6), decoration: BoxDecoration(color: context.fg.accentBg, borderRadius: BorderRadius.circular(10)), child: Text(fmtClock(to), style: TextStyle(fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.primary))),
           onTap: () async { final m = await _pick(context, to); if (m != null && m != from && context.mounted) await _save(context, ref, from, m); },
         ),
       ],

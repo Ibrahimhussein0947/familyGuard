@@ -21,7 +21,7 @@ class AiSummaryCard extends ConsumerWidget {
     if (familyId == null) return const SizedBox.shrink();
     final settings = ref.watch(aiSettingsProvider(familyId));
     return SectionCard(
-      title: tr('Weekly AI summary'),
+      icon: Icons.auto_awesome_rounded, title: tr('Weekly AI summary'),
       trailing: settings.valueOrNull?['enabled'] == true
           ? TextButton(onPressed: role == 'OWNER' ? () => _turnOff(context, ref, familyId) : null, child: Text(tr('Turn off')))
           : null,

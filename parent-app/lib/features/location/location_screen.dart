@@ -44,7 +44,7 @@ class LocationScreen extends ConsumerWidget {
           final sharing = (policy?['locationSharingEnabled'] as bool?) ?? false;
           return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             SectionCard(
-              title: tr('Share location'),
+              icon: Icons.share_location_rounded, title: tr('Share location'),
               child: SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 value: sharing,
@@ -93,7 +93,7 @@ class _Devices extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.only(bottom: 12),
           child: SectionCard(
-            title: d['deviceName'] as String,
+            icon: Icons.phone_android_rounded, title: d['deviceName'] as String,
             trailing: _statusChip(d),
             child: d['latitude'] == null
                 ? Text(
@@ -141,7 +141,7 @@ class _HistoryState extends ConsumerState<_History> {
       value: value,
       onRetry: () => ref.invalidate(locationHistoryProvider),
       builder: (fixes) => SectionCard(
-        title: tr('Last 24 hours'),
+        icon: Icons.history_rounded, title: tr('Last 24 hours'),
         child: fixes.isEmpty
             ? Text(tr('No locations recorded yet.'), style: TextStyle(color: context.fg.muted))
             : Column(children: [

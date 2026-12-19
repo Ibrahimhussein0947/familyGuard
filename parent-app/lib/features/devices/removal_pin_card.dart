@@ -68,7 +68,7 @@ class RemovalPinCard extends ConsumerWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: SectionCard(
-        title: tr('Removal password'),
+        icon: Icons.password_rounded, title: tr('Removal password'),
         trailing: status.maybeWhen(data: (s) => StatusChip(s['set'] == true ? 'On' : tr('Off'), s['set'] == true ? ChipKind.ok : ChipKind.neutral), orElse: () => null),
         child: status.when(
           loading: () => const Padding(padding: EdgeInsets.symmetric(vertical: 8), child: LinearProgressIndicator()),

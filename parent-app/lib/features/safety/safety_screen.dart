@@ -255,7 +255,7 @@ class _BatterySection extends ConsumerWidget {
     if (all.hasError) return ErrorView(all.error!, onRetry: () => ref.invalidate(devicesProvider(child.id)));
     final devices = (all.valueOrNull ?? child.devices).where((d) => d.isActive).toList();
     return SectionCard(
-      title: tr('Phone status'),
+      icon: Icons.smartphone_rounded, title: tr('Phone status'),
       child: devices.isEmpty
           ? Text(tr('No paired phone yet.'), style: TextStyle(color: context.fg.muted))
           : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -315,7 +315,7 @@ class _WebSectionState extends ConsumerState<_WebSection> {
         final domains = (s['topDomains'] as List).cast<Map<String, dynamic>>();
         final total = (s['totalVisits'] as num).toInt();
         return SectionCard(
-          title: tr('Browsing, last 7 days'),
+          icon: Icons.public_rounded, title: tr('Browsing, last 7 days'),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             if (total == 0)
               Text(tr('Nothing reported yet. It appears after {child}\'s phone sends its first browsing summary.', {'child': widget.child.name}), style: TextStyle(color: context.fg.muted))

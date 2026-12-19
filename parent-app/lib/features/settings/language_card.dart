@@ -12,7 +12,7 @@ class LanguageCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final lang = ref.watch(langProvider);
     return SectionCard(
-      title: tr('Language'),
+      icon: Icons.translate_rounded, title: tr('Language'),
       child: Column(children: [
         for (final l in AppLang.values)
           RadioListTile<AppLang>(

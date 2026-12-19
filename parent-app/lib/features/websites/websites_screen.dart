@@ -182,7 +182,7 @@ class _BodyState extends ConsumerState<_Body> {
       ),
       const SizedBox(height: 12),
       SectionCard(
-        title: tr('What this can and cannot do'),
+        icon: Icons.info_rounded, title: tr('What this can and cannot do'),
         child: Text(
           tr('It works on website names only, using the phone\'s DNS lookups. {v} sees the Android "VPN" icon and is told about these rules. It cannot block a single page, and a browser that uses its own secure DNS can get around it. It needs the FamilyGuard app on the phone and the VPN permission granted. While rules are on, FamilyGuard also counts which websites were looked up (names only) for the Safety screen.', {'v': name}),
           style: TextStyle(fontSize: 13, color: context.fg.muted),

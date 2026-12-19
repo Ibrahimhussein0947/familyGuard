@@ -59,7 +59,7 @@ class _CheckinsState extends ConsumerState<LocationCheckinsCard> {
       builder: (c) {
         final minutes = c['minutes'] as int?;
         return SectionCard(
-          title: tr('Location check-ins'),
+          icon: Icons.pin_drop_rounded, title: tr('Location check-ins'),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(tr('Choose how often the family gets a notification saying where {v}\'s phone last was. It names a saved place such as School, and never shows coordinates on the lock screen.', {'v': name}),
                 style: TextStyle(color: context.fg.muted, fontSize: 13)),

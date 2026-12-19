@@ -41,7 +41,7 @@ class GoogleAccountCard extends ConsumerWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: SectionCard(
-        title: tr('Google account'),
+        icon: Icons.account_circle_rounded, title: tr('Google account'),
         trailing: StatusChip(linked ? tr('Connected') : tr('Not connected'), linked ? ChipKind.ok : ChipKind.neutral),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(linked ? tr('You can sign in with Google or with your password.') : tr('Connect Google to sign in without typing your password.')),

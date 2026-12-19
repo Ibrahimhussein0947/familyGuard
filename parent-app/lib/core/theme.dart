@@ -51,7 +51,8 @@ ThemeData buildTheme(Brightness b) {
     textTheme: text,
     scaffoldBackgroundColor: dark ? const Color(0xFF0A1424) : const Color(0xFFF4F6FA),
     extensions: [fg],
-    splashFactory: InkSparkle.splashFactory,
+    // The sparkle splash needs fragment shaders: use it on Android only, as Flutter itself does, and the ripple elsewhere (web, tests).
+    splashFactory: (defaultTargetPlatform == TargetPlatform.android && !kIsWeb) ? InkSparkle.splashFactory : InkRipple.splashFactory,
     appBarTheme: AppBarTheme(
       backgroundColor: fg.navy900, foregroundColor: Colors.white, elevation: 0, scrolledUnderElevation: 0, centerTitle: false,
       surfaceTintColor: Colors.transparent,

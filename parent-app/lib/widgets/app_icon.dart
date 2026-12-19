@@ -23,8 +23,11 @@ class AppBadge {
 
   /// Best-effort match on an app's display label. Null when it is not a known app.
   static AppBadge? match(String label) {
+    // Match whole words only, so "Knowledge" is not "edge" and "Operator" is not "opera".
     final l = label.toLowerCase();
-    bool has(List<String> k) => k.any(l.contains);
+    final words = l.split(RegExp(r'[^a-z0-9]+')).where((w) => w.isNotEmpty).toSet();
+    final phrase = ' ${words.join(' ')} ';
+    bool has(List<String> k) => k.any((x) => x.contains(' ') ? phrase.contains(' $x ') : words.contains(x));
     if (has(['youtube'])) return youtube;
     if (has(['instagram'])) return instagram;
     if (has(['tiktok', 'tik tok'])) return tiktok;
@@ -33,7 +36,7 @@ class AppBadge {
     if (has(['snapchat'])) return snapchat;
     if (has(['telegram'])) return telegram;
     if (has(['chrome', 'firefox', 'browser', 'opera', 'edge'])) return browser;
-    if (has(['game', 'minecraft', 'roblox', 'fortnite', 'pubg', 'free fire', 'candy'])) return games;
+    if (has(['game', 'games', 'minecraft', 'roblox', 'fortnite', 'pubg', 'free fire', 'candy'])) return games;
     return null;
   }
 }

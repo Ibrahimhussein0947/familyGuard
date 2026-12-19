@@ -16,6 +16,7 @@
 | Device: name, model, Android version, app version, protection status, battery level and charging state, last seen | Show protection status, find a lost phone, alerts | Until the device is removed |
 | App list and time used per app per day | Reports, daily limits | 90 days |
 | Rules the parent sets (limits, bedtime, blocked apps and websites, trusted contacts, safe zones) | Apply the rules | Until changed or deleted |
+| Removal password (stored only as a salted, slow hash; the password itself is never kept) | Ask for it before FamilyGuard is removed from the child's phone | Until the guardian turns it off or the child profile is deleted |
 | Time requests and decisions | Let a child ask for more time | 90 days (notifications) |
 | Location fixes (**only if sharing or lost mode is on**) | Show where the phone last was, safe-zone alerts, find a lost phone | 14 days |
 | Website names looked up (domain only, **only while website rules are on**) | Safety summary by category | 30 days |

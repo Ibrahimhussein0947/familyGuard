@@ -7,7 +7,7 @@ import { CryptoService } from '../common/crypto.service';
 import { PrismaService } from '../common/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { SafetyService } from '../safety/safety.service';
-import { CreatePairingDto, HeartbeatDto, PairDeviceDto } from './devices.dto';
+import { CreatePairingDto, HeartbeatDto, PairDeviceDto, RemovalPinEventDto } from './devices.dto';
 
 const PAIRING_TTL_MS = 10 * 60_000;
 const RANK = { NONE: 0, ADMIN: 1, LOCKED: 2 } as const; // how hard the phone is to uninstall
@@ -147,6 +147,37 @@ export class DevicesService {
         { kind: 'REMOVAL_REQUEST', deviceId, childId: d.childId });
     }
     return { sent: !recent, note: recent ? 'Your parent was already asked a moment ago.' : 'Your parent was asked.' };
+  }
+
+  /**
+   * The phone reports what happened with the removal password. A removal that the password allowed also unpairs the device
+   * here, so the family's list matches the phone. Wrong-password alerts are sent at most once per 10 minutes per device.
+   */
+  async removalPinEvent(deviceId: string, dto: RemovalPinEventDto) {
+    const d = await this.prisma.device.findUniqueOrThrow({ where: { id: deviceId }, include: { child: true } });
+    const name = d.child.displayName;
+    if (dto.event === 'REMOVED') {
+      await this.prisma.$transaction([
+        this.prisma.device.update({ where: { id: deviceId }, data: { status: 'UNPAIRED', fcmToken: null } }),
+        this.prisma.deviceCredential.updateMany({ where: { deviceId, revokedAt: null }, data: { revokedAt: new Date() } }),
+      ]);
+      await this.audit.record({ actorUserId: null, familyId: d.child.familyId, action: 'DEVICE_REMOVED_WITH_PIN', entity: 'devices', entityId: deviceId });
+      await this.notifications.notifyGuardians(d.child.familyId, 'SYSTEM', `FamilyGuard was removed from ${name}'s phone`,
+        `${name} entered the removal password on ${d.name}, so FamilyGuard is being removed and the phone is no longer protected. Pair it again to restore protection.`,
+        { kind: 'REMOVED_WITH_PIN', deviceId, childId: d.childId });
+      return { ok: true };
+    }
+    const recent = await this.prisma.notification.findFirst({
+      where: { type: 'SYSTEM', createdAt: { gt: new Date(Date.now() - 10 * 60_000) }, AND: [{ data: { path: ['kind'], equals: 'REMOVAL_PIN_FAILED' } }, { data: { path: ['deviceId'], equals: deviceId } }] },
+      select: { id: true },
+    });
+    if (!recent) {
+      const n = dto.attempts ?? 5;
+      await this.notifications.notifyGuardians(d.child.familyId, 'SYSTEM', `Wrong removal password on ${name}'s phone`,
+        `Someone entered the wrong removal password ${n} times on ${d.name}. Removal is locked for 15 minutes. FamilyGuard is still on.`,
+        { kind: 'REMOVAL_PIN_FAILED', deviceId, childId: d.childId, attempts: n });
+    }
+    return { ok: true };
   }
 
   async listForChild(userId: string, childId: string) {

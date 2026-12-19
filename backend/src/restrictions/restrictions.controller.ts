@@ -1,6 +1,7 @@
-import { Body, Controller, Get, Headers, HttpCode, Param, ParseUUIDPipe, Post, Put, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Headers, HttpCode, Param, ParseUUIDPipe, Post, Put, UseGuards } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { AuthDevice, AuthUser, CurrentDevice, CurrentUser, DeviceAuthGuard, UserAuthGuard } from '../common/guards';
-import { AppActionDto, SetLimitsDto, SetLocationSharingDto, SetSchedulesDto, SetWebsitesDto } from './restrictions.dto';
+import { AppActionDto, SetLimitsDto, SetLocationSharingDto, SetRemovalPinDto, SetSchedulesDto, SetWebsitesDto } from './restrictions.dto';
 import { SetTrustedContactsDto } from '../safety/safety.dto';
 import { RestrictionsService } from './restrictions.service';
 
@@ -30,6 +31,15 @@ export class RestrictionsController {
 
   @Put('children/:childId/location-sharing') @UseGuards(UserAuthGuard)
   locationSharing(@CurrentUser() u: AuthUser, @Param('childId', ParseUUIDPipe) c: string, @Body() dto: SetLocationSharingDto) { return this.svc.setLocationSharing(u.id, c, dto); }
+
+  @Get('children/:childId/removal-pin') @UseGuards(UserAuthGuard)
+  removalPin(@CurrentUser() u: AuthUser, @Param('childId', ParseUUIDPipe) c: string) { return this.svc.removalPinStatus(u.id, c); }
+
+  @Put('children/:childId/removal-pin') @UseGuards(UserAuthGuard) @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  setRemovalPin(@CurrentUser() u: AuthUser, @Param('childId', ParseUUIDPipe) c: string, @Body() dto: SetRemovalPinDto) { return this.svc.setRemovalPin(u.id, c, dto); }
+
+  @Delete('children/:childId/removal-pin') @UseGuards(UserAuthGuard)
+  clearRemovalPin(@CurrentUser() u: AuthUser, @Param('childId', ParseUUIDPipe) c: string) { return this.svc.clearRemovalPin(u.id, c); }
 
   @Get('children/:childId/trusted-contacts') @UseGuards(UserAuthGuard)
   getTrusted(@CurrentUser() u: AuthUser, @Param('childId', ParseUUIDPipe) c: string) { return this.svc.trustedContacts(u.id, c); }

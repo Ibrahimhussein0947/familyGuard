@@ -18,6 +18,7 @@ import kotlin.concurrent.thread
 class MainActivity : Activity() {
     private lateinit var status: TextView
     private lateinit var perms: LinearLayout
+    private lateinit var removePinButton: android.widget.Button
     private lateinit var usage: TextView
     private lateinit var rules: TextView
     private lateinit var log: TextView
@@ -41,6 +42,8 @@ class MainActivity : Activity() {
         col.addView(Ui.button(this, "Ask for more time") { askForTime() })
         col.addView(Ui.button(this, "SOS: I need help") { askSos() })
         col.addView(Ui.button(this, "Ask my parent to allow removing FamilyGuard") { askRemoval() })
+        removePinButton = Ui.button(this, "Remove FamilyGuard with my parent's password") { removeWithPin() }
+        col.addView(removePinButton)
 
         col.addView(Ui.heading(this, "Rules from your parent"))
         rules = Ui.body(this, "")
@@ -66,6 +69,7 @@ class MainActivity : Activity() {
 
     private fun refresh() {
         val owner = Enforcement.isDeviceOwner(this)
+        removePinButton.visibility = if (RemovalPin.parse(Store.policy(this)) != null) android.view.View.VISIBLE else android.view.View.GONE
         val last = Store.lastSync(this)
         val lostLine = if (LostMode.active(this)) "LOST MODE IS ON until " + android.text.format.DateFormat.getTimeFormat(this).format(java.util.Date(Store.lostUntil(this))) +
             ": " + (Store.lostMessage(this) ?: "your family is looking for this phone") + (Store.lostContact(this)?.let { " (call $it)" } ?: "") +
@@ -75,6 +79,7 @@ class MainActivity : Activity() {
             else "Enforcement: basic (blocked apps are covered by a screen; this can be bypassed)") + "\n" +
             Push.statusLine(this) + "\n" +
             RemovalProtection.describe(RemovalProtection.level(this)) + "\n" +
+            (if (RemovalPin.parse(Store.policy(this)) != null) "Your parent set a removal password: FamilyGuard can be removed with it, and your parent is told.\n" else "") +
             locationStatusLine() + "\n" +
             "Last sync: " + (if (last == 0L) "never" else android.text.format.DateUtils.getRelativeTimeSpanString(last).toString()) +
             (Store.lastError(this)?.let { "\nLast problem: $it" } ?: "") + "\n" +
@@ -140,6 +145,55 @@ class MainActivity : Activity() {
     private fun permRow(label: String, ok: Boolean, fix: () -> Unit) {
         perms.addView(Ui.body(this, (if (ok) "✓ " else "✗ ") + label, if (ok) Ui.NAVY else android.graphics.Color.rgb(176, 0, 32)))
         if (!ok) perms.addView(Ui.button(this, "Grant") { fix() })
+    }
+
+    /** Only offered when a guardian has set a removal password; shown with what happens, so nothing is hidden from the child. */
+    private fun removeWithPin() {
+        val hash = RemovalPin.parse(Store.policy(this))
+        if (hash == null) { Toast.makeText(this, "Your parent has not set a removal password. Use \"Ask my parent\" instead.", Toast.LENGTH_LONG).show(); return }
+        val left = RemovalPin.lockedFor(Store.removalPinAttempts(this), System.currentTimeMillis())
+        if (left > 0) { Toast.makeText(this, "Too many wrong tries. Try again in ${RemovalPin.lockText(left)}.", Toast.LENGTH_LONG).show(); return }
+        val input = EditText(this).apply {
+            hint = "Removal password"; inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
+            filters = arrayOf(android.text.InputFilter.LengthFilter(8))
+        }
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; setPadding(Ui.dp(context, 20), Ui.dp(context, 8), Ui.dp(context, 20), 0)
+            addView(input)
+        }
+        AlertDialog.Builder(this).setTitle("Remove FamilyGuard")
+            .setMessage("Enter the password your parent chose. Your parent is told when FamilyGuard is removed, and this phone is no longer protected. This phone must be online so they can be told.")
+            .setView(box)
+            .setPositiveButton("Remove") { _, _ -> tryRemoval(input.text.toString(), hash) }
+            .setNegativeButton("Cancel", null).show()
+    }
+
+    private fun tryRemoval(pin: String, hash: RemovalPin.Hash) {
+        thread { // PBKDF2 is slow on purpose
+            val now = System.currentTimeMillis()
+            val msg: String
+            if (RemovalPin.verify(pin, hash)) {
+                msg = try {
+                    Sync.reportRemovalPin(this, "REMOVED") // the family must be told first; if that cannot happen, nothing is removed
+                    Store.setRemovalPinAttempts(this, RemovalPin.FRESH)
+                    Sync.handleUnpaired(this)
+                    "FamilyGuard is released. You can uninstall it now."
+                } catch (e: Exception) {
+                    "Could not reach the server, so your parent could not be told. Connect to the internet and try again."
+                }
+            } else {
+                val o = RemovalPin.afterWrong(Store.removalPinAttempts(this), now)
+                Store.setRemovalPinAttempts(this, o.attempts)
+                if (o.lockedNow) {
+                    try { Sync.reportRemovalPin(this, "WRONG_ATTEMPTS", RemovalPin.MAX_TRIES) } catch (_: Exception) { Store.log(this, "could not report wrong removal passwords") }
+                    msg = "Wrong password. Removal is locked for ${RemovalPin.lockText(RemovalPin.LOCK_MS)} and your parent was told."
+                } else msg = "Wrong password. ${RemovalPin.triesLeft(o.attempts)} tries left."
+            }
+            runOnUiThread {
+                Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+                if (!Store.isPaired(this)) { startActivity(Intent(this, PairActivity::class.java)); finish() }
+            }
+        }
     }
 
     private fun askRemoval() {

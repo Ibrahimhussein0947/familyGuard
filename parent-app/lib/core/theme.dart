@@ -42,6 +42,7 @@ ThemeData buildTheme(Brightness b) {
   );
   return ThemeData(
     useMaterial3: true,
+    fontFamilyFallback: const ['NotoSansEthiopic'], // Amharic text; the bundled font also works where the system has none (web)
     colorScheme: scheme,
     scaffoldBackgroundColor: dark ? const Color(0xFF0A1424) : const Color(0xFFF4F6FA),
     extensions: [fg],

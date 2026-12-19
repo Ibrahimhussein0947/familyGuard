@@ -33,5 +33,20 @@ export class UpdateProfileDto {
 }
 
 export class DeleteAccountDto {
-  @IsString() @MaxLength(128) password: string;
+  /** Needed for an account with a password. */
+  @IsOptional() @IsString() @MaxLength(128) password?: string;
+  /** Needed instead for an account that only signs in with Google: a fresh Google ID token proves it is the owner. */
+  @IsOptional() @IsString() @MaxLength(4096) idToken?: string;
+}
+
+export class GoogleLoginDto {
+  /** The ID token from "Sign in with Google" in the app. */
+  @IsString() @Length(20, 4096) idToken: string;
+  /** Needed only the first time (creating the account): the parent or guardian declaration. */
+  @IsOptional() @IsBoolean() guardianConfirmed?: boolean;
+  @IsOptional() @IsString() @Length(1, 80) displayName?: string;
+}
+
+export class GoogleLinkDto {
+  @IsString() @Length(20, 4096) idToken: string;
 }

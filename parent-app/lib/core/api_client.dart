@@ -162,6 +162,10 @@ class ApiClient {
   Future<void> register(String email, String password, String displayName) async => _saveSession(await request('POST', '/auth/register',
       body: {'email': email, 'password': password, 'displayName': displayName, 'guardianConfirmed': true}, auth: false));
 
+  /// Sign in (or, with [guardianConfirmed], sign up) with a Google ID token. The server decides which.
+  Future<void> loginWithGoogle(String idToken, {bool guardianConfirmed = false}) async => _saveSession(await request('POST', '/auth/google',
+      body: {'idToken': idToken, if (guardianConfirmed) 'guardianConfirmed': true}, auth: false));
+
   Future<void> logout() async {
     final t = _tokens;
     if (t != null) {

@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import '../../core/theme.dart';
 import '../../state/providers.dart';
 import '../../widgets/common.dart';
+import '../settings/language_card.dart';
+import 'google_widgets.dart';
 
 class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({super.key});
@@ -18,6 +20,7 @@ class WelcomeScreen extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.all(28),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Align(alignment: Alignment.centerRight, child: LanguageMenuButton(color: Colors.white70)),
               const Spacer(),
               const Text('FamilyGuard AI', style: TextStyle(color: Colors.white70, fontSize: 14)),
               const SizedBox(height: 8),
@@ -86,6 +89,7 @@ class _LoginState extends ConsumerState<LoginScreen> {
               const SizedBox(height: 22),
               FilledButton(onPressed: _busy ? null : _submit, child: _busy ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2)) : const Text('Log in')),
               TextButton(onPressed: () => context.go('/register'), child: const Text('Create an account')),
+              const GoogleButton(),
             ]),
           ),
         ]),
@@ -145,6 +149,7 @@ class _RegisterState extends ConsumerState<RegisterScreen> {
               ),
               const SizedBox(height: 14),
               FilledButton(onPressed: _busy ? null : _submit, child: _busy ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2)) : const Text('Create account')),
+              const GoogleButton(),
             ]),
           ),
         ]),

@@ -3,8 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/format.dart';
 import '../../core/theme.dart';
+import '../../l10n/l10n.dart';
 import '../../state/providers.dart';
 import '../../widgets/common.dart';
+import 'google_account_card.dart';
+import 'language_card.dart';
 
 const _zones = [
   'UTC', 'Africa/Cairo', 'Africa/Lagos', 'Africa/Johannesburg', 'Asia/Riyadh', 'Asia/Dubai', 'Asia/Karachi', 'Asia/Kolkata', 'Asia/Dhaka',
@@ -16,6 +19,7 @@ class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
   Future<void> _delete(BuildContext context, WidgetRef ref) async {
+    final googleOnly = ref.read(authProvider).me?['hasPassword'] == false;
     final pass = TextEditingController();
     final ok = await showDialog<bool>(
       context: context,
@@ -24,14 +28,23 @@ class SettingsScreen extends ConsumerWidget {
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           const Text('Your account, children and all usage data are permanently deleted after a 14-day grace period. You can cancel by logging in again before then.'),
           const SizedBox(height: 12),
-          TextField(controller: pass, obscureText: true, decoration: const InputDecoration(labelText: 'Confirm with your password')),
+          if (googleOnly)
+            Text(tr('You will be asked to sign in with Google again to confirm.'))
+          else
+            TextField(controller: pass, obscureText: true, decoration: const InputDecoration(labelText: 'Confirm with your password')),
         ]),
         actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')), FilledButton(style: FilledButton.styleFrom(minimumSize: const Size(100, 44), backgroundColor: ctx.fg.danger), onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete'))],
       ),
     );
     if (ok != true || !context.mounted) return;
     try {
-      await ref.read(apiProvider).post('/me/delete', body: {'password': pass.text});
+      Map<String, String> proof = {'password': pass.text};
+      if (googleOnly) {
+        final token = await ref.read(googleAuthProvider).idToken();
+        if (token == null) return;
+        proof = {'idToken': token};
+      }
+      await ref.read(apiProvider).post('/me/delete', body: proof);
       await ref.read(authProvider.notifier).logout();
     } catch (e) {
       if (context.mounted) showError(context, e);
@@ -93,6 +106,9 @@ class SettingsScreen extends ConsumerWidget {
         const SizedBox(height: 12),
         SectionCard(title: 'Quiet hours', child: _QuietHours(me: me)),
         const SizedBox(height: 12),
+        const LanguageCard(),
+        const SizedBox(height: 12),
+        GoogleAccountCard(me: me),
         SectionCard(title: 'What FamilyGuard collects', child: Text(
           'App names and how long each is used, daily totals, and whether the phone is online. '
           'It never collects messages, calls, photos, passwords, what is typed, or banking details. '

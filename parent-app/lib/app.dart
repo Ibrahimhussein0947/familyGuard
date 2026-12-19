@@ -2,10 +2,12 @@ import 'features/find/find_screen.dart';
 import 'features/safety/safety_screen.dart';
 import 'features/websites/websites_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'core/theme.dart';
+import 'l10n/l10n.dart';
 import 'features/alerts/alerts_screen.dart';
 import 'features/apps/apps_screen.dart';
 import 'features/auth/auth_screens.dart';
@@ -69,13 +71,22 @@ final routerProvider = Provider<GoRouter>((ref) {
 class FamilyGuardApp extends ConsumerWidget {
   const FamilyGuardApp({super.key});
   @override
-  Widget build(BuildContext context, WidgetRef ref) => MaterialApp.router(
-        title: 'FamilyGuard',
-        debugShowCheckedModeBanner: false,
-        theme: buildTheme(Brightness.light),
-        darkTheme: buildTheme(Brightness.dark),
-        routerConfig: ref.watch(routerProvider),
-      );
+  Widget build(BuildContext context, WidgetRef ref) {
+    final lang = ref.watch(langProvider);
+    return MaterialApp.router(
+      title: 'FamilyGuard',
+      debugShowCheckedModeBanner: false,
+      theme: buildTheme(Brightness.light),
+      darkTheme: buildTheme(Brightness.dark),
+      routerConfig: ref.watch(routerProvider),
+      // Flutter's own widgets (date and time pickers, "OK") speak Amharic but not Afaan Oromoo, which uses English for them.
+      locale: Locale(lang == AppLang.am ? 'am' : 'en'),
+      supportedLocales: const [Locale('en'), Locale('am')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      // Everything below is rebuilt when the language changes, so every tr() is looked up again.
+      builder: (context, child) => KeyedSubtree(key: ValueKey(lang), child: child ?? const SizedBox.shrink()),
+    );
+  }
 }
 
 class _BootScreen extends ConsumerWidget {

@@ -1,7 +1,7 @@
-import { Body, Controller, Get, HttpCode, Patch, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Patch, Post, UseGuards } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { AuthUser, ClientIp, CurrentUser, UserAuthGuard } from '../common/guards';
-import { DeleteAccountDto, LoginDto, RefreshDto, RegisterDto, UpdateProfileDto } from './auth.dto';
+import { DeleteAccountDto, GoogleLinkDto, GoogleLoginDto, LoginDto, RefreshDto, RegisterDto, UpdateProfileDto } from './auth.dto';
 import { AuthService } from './auth.service';
 
 @Controller()
@@ -20,6 +20,18 @@ export class AuthController {
     return t;
   }
 
+  @Post('auth/google') @HttpCode(200) @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  async google(@Body() dto: GoogleLoginDto, @ClientIp() ip: string | null) {
+    const { refreshTokenId: _omit, ...t } = await this.auth.loginWithGoogle(dto, ip);
+    return t;
+  }
+
+  @Post('auth/google/link') @HttpCode(200) @UseGuards(UserAuthGuard) @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  linkGoogle(@CurrentUser() u: AuthUser, @Body() dto: GoogleLinkDto, @ClientIp() ip: string | null) { return this.auth.linkGoogle(u.id, dto.idToken, ip); }
+
+  @Delete('auth/google/link') @UseGuards(UserAuthGuard)
+  unlinkGoogle(@CurrentUser() u: AuthUser, @ClientIp() ip: string | null) { return this.auth.unlinkGoogle(u.id, ip); }
+
   @Post('auth/refresh') @HttpCode(200) @Throttle({ default: { limit: 30, ttl: 60_000 } })
   refresh(@Body() dto: RefreshDto, @ClientIp() ip: string | null) { return this.auth.refresh(dto.refreshToken, ip); }
 
@@ -34,7 +46,7 @@ export class AuthController {
 
   @Post('me/delete') @HttpCode(200) @UseGuards(UserAuthGuard) @Throttle({ default: { limit: 5, ttl: 60_000 } })
   del(@CurrentUser() u: AuthUser, @Body() dto: DeleteAccountDto, @ClientIp() ip: string | null) {
-    return this.auth.requestDeletion(u.id, dto.password, ip);
+    return this.auth.requestDeletion(u.id, { password: dto.password, idToken: dto.idToken }, ip);
   }
 
   @Post('me/cancel-deletion') @HttpCode(200) @UseGuards(UserAuthGuard)

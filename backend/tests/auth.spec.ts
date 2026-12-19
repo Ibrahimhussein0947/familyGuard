@@ -17,8 +17,8 @@ describe('authentication', () => {
   it('stores an Argon2id hash, never the password', async () => {
     const p = await registerParent(ctx);
     const u = await ctx.prisma.user.findUniqueOrThrow({ where: { id: p.userId } });
-    expect(u.passwordHash.startsWith('$argon2id$')).toBe(true);
-    expect(u.passwordHash).not.toContain(PASSWORD);
+    expect(u.passwordHash!.startsWith('$argon2id$')).toBe(true);
+    expect(u.passwordHash!).not.toContain(PASSWORD);
   });
 
   it('requires the guardian declaration and a long password', async () => {

@@ -17,6 +17,31 @@ You need: a Linux VPS (Ubuntu 22.04/24.04 or Debian 12, **2 GB RAM or more**, SS
 
 All files are in `deploy/vps/`.
 
+## If the server already runs a web server (Caddy, nginx, Apache)
+
+Check with `ss -tlnp | grep -E ':80 |:443 '`. If something already holds ports 80 and 443, **do not start the bundled Caddy** (it would
+fail, and must never replace the existing one). Use the existing web server as the front door instead. Differences from the steps below:
+
+- **Step 2:** install Docker, but **skip the `ufw` line** if the server's firewall is already set up for the other app. Docker is safe
+  here: the API listens on `127.0.0.1:3100` only, so it is not exposed to the internet by itself.
+- **Step 5:** run `docker compose up -d --build` exactly as written (no `--profile with-caddy`). Check port 3100 is free first:
+  `ss -tlnp | grep 3100` should print nothing (otherwise set `API_PORT` in `.env`).
+- **Instead of the bundled Caddy**, add one block to the server's own Caddy config (`/etc/caddy/Caddyfile` on a standard install):
+  ```
+  api.yourdomain.com {
+  	encode zstd gzip
+  	reverse_proxy 127.0.0.1:3100
+  }
+  ```
+  Back it up first (`cp /etc/caddy/Caddyfile /etc/caddy/Caddyfile.bak`), check it (`caddy validate --config /etc/caddy/Caddyfile`),
+  then **reload, not restart**, so the other app is not interrupted: `systemctl reload caddy`.
+  With nginx or Apache, proxy the same name to `http://127.0.0.1:3100` and set `X-Forwarded-For` (the API runs with `TRUST_PROXY=1`).
+- **No domain yet:** use `<ip-with-dashes>.sslip.io` (for `162.35.45.132` that is `162-35-45-132.sslip.io`) as the name in the block above.
+  Caddy gets a real certificate for it. Move to a real domain before real users: the address is built into the apps.
+- **Low memory (2 GB or less shared with another app):** building the image can run out of memory. Add swap first:
+  `fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile`
+  (add `/swapfile none swap sw 0 0` to `/etc/fstab` to keep it after a reboot). Running the stack afterwards needs about 1 GB.
+
 ## Steps
 
 ### 1. Point your domain at the server

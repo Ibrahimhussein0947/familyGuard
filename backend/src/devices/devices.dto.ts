@@ -1,5 +1,5 @@
 import { Type } from 'class-transformer';
-import { Equals, IsBoolean, IsDefined, IsEnum, IsInt, IsOptional, IsString, Length, Matches, Max, MaxLength, Min, ValidateNested } from 'class-validator';
+import { Equals, IsBoolean, IsDefined, IsEnum, IsIn, IsInt, IsOptional, IsString, Length, Matches, Max, MaxLength, Min, ValidateNested } from 'class-validator';
 import { EnforcementTier, RemovalProtection } from '@prisma/client';
 
 export class CreatePairingDto {
@@ -43,6 +43,10 @@ export class HeartbeatDto {
   @IsOptional() @IsBoolean() batteryCharging?: boolean;
 }
 
+export class RemovalPinEventDto {
+  @IsIn(['WRONG_ATTEMPTS', 'REMOVED']) event: 'WRONG_ATTEMPTS' | 'REMOVED';
+  @IsOptional() @IsInt() @Min(1) @Max(1000) attempts?: number;
+}
 export class RemovalRequestDto {
   @IsOptional() @IsString() @MaxLength(300) reason?: string;
 }

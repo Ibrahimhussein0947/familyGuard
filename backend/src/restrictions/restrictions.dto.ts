@@ -37,6 +37,11 @@ export class WebsiteRuleDto {
   /** Bare domain only, e.g. "example.com". Filtering is domain-level (see documented limits). */
   @Matches(DOMAIN, { message: 'domain must be a bare lowercase domain like example.com' }) domain: string;
 }
+export class SetRemovalPinDto {
+  /** 6 to 8 digits. Hashed at once; never stored or logged. */
+  @Matches(/^\d{6,8}$/, { message: 'The removal password must be 6 to 8 digits.' }) pin: string;
+}
+
 export class SetWebsitesDto {
   @IsArray() @ArrayMaxSize(500) @ValidateNested({ each: true }) @Type(() => WebsiteRuleDto) rules: WebsiteRuleDto[];
 }

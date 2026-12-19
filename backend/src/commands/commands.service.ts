@@ -40,6 +40,7 @@ export function commandLabel(type: string, pkg?: string | null): string {
     case 'UPDATE_WEBSITE_RULE': return 'the website rules';
     case 'UPDATE_LOCATION_SHARING': return 'the location setting';
     case 'UPDATE_TRUSTED_CONTACTS': return 'the trusted contacts list';
+    case 'UPDATE_REMOVAL_PIN': return 'the removal password';
     case 'UNPAIR_DEVICE': return 'unpairing';
     case 'LOCATE_NOW': return 'the request to share its location';
     case 'RING_DEVICE': return 'the request to ring';

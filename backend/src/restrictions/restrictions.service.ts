@@ -7,7 +7,8 @@ import { PrismaService } from '../common/prisma.service';
 import { isoDate, localDate } from '../common/time';
 import { CommandsService } from '../commands/commands.service';
 import { SetTrustedContactsDto } from '../safety/safety.dto';
-import { AppActionDto, SetLimitsDto, SetLocationSharingDto, SetSchedulesDto, SetWebsitesDto } from './restrictions.dto';
+import { hashPin, isWeakPin } from '../common/removal-pin';
+import { AppActionDto, SetLimitsDto, SetLocationSharingDto, SetRemovalPinDto, SetSchedulesDto, SetWebsitesDto } from './restrictions.dto';
 
 @Injectable()
 export class RestrictionsService {
@@ -43,6 +44,9 @@ export class RestrictionsService {
       websiteRules: websites.map((w) => ({ mode: w.mode, domain: w.domain })),
       locationSharingEnabled: child.locationSharingEnabled,
       trustedContactsOnly: child.trustedContactsOnly,
+      // The phone checks a typed removal password against this offline. Never the password itself.
+      removalPin: child.removalPinHash && child.removalPinSalt && child.removalPinIterations
+        ? { salt: child.removalPinSalt, hash: child.removalPinHash, iterations: child.removalPinIterations } : null,
       trustedContacts: contacts.map((c) => ({ name: c.name, phone: c.phone })),
       extraMinutesToday: grants._sum.minutes ?? 0,
       latestTimeRequest: latestRequest
@@ -54,7 +58,9 @@ export class RestrictionsService {
 
   async parentPolicy(userId: string, childId: string) {
     await this.access.child(userId, childId);
-    return this.snapshot(childId);
+    // The removal-password hash goes to the child's phone only, never to a parent's screen.
+    const { removalPin, signature: _s, ...rest } = await this.snapshot(childId);
+    return { ...rest, removalPinSet: removalPin !== null };
   }
 
   async setLimits(userId: string, childId: string, dto: SetLimitsDto) {
@@ -119,6 +125,34 @@ export class RestrictionsService {
       this.prisma.childProfile.update({ where: { id: childId }, data: { trustedContactsOnly: dto.enabled } }),
     ]);
     return this.afterPolicyChange(userId, child, dto.enabled ? 'TRUSTED_CONTACTS_ENABLED' : 'TRUSTED_CONTACTS_UPDATED', 'UPDATE_TRUSTED_CONTACTS');
+  }
+
+  /** Set or change the password the child's phone asks for before FamilyGuard can be removed. */
+  async setRemovalPin(userId: string, childId: string, dto: SetRemovalPinDto) {
+    const child = await this.access.child(userId, childId);
+    if (isWeakPin(dto.pin)) throw new BadRequestException('Pick a password that is not a simple pattern such as 123456 or 000000.');
+    const h = hashPin(dto.pin);
+    await this.prisma.childProfile.update({
+      where: { id: childId },
+      data: { removalPinSalt: h.salt, removalPinHash: h.hash, removalPinIterations: h.iterations, removalPinSetAt: new Date() },
+    });
+    return { ...(await this.afterPolicyChange(userId, child, 'REMOVAL_PIN_SET', 'UPDATE_REMOVAL_PIN')), set: true };
+  }
+
+  async clearRemovalPin(userId: string, childId: string) {
+    const child = await this.access.child(userId, childId);
+    await this.prisma.childProfile.update({
+      where: { id: childId },
+      data: { removalPinSalt: null, removalPinHash: null, removalPinIterations: null, removalPinSetAt: null },
+    });
+    return { ...(await this.afterPolicyChange(userId, child, 'REMOVAL_PIN_CLEARED', 'UPDATE_REMOVAL_PIN')), set: false };
+  }
+
+  /** Whether a removal password exists, and since when. The hash itself is never returned to a parent. */
+  async removalPinStatus(userId: string, childId: string) {
+    await this.access.child(userId, childId);
+    const c = await this.prisma.childProfile.findUniqueOrThrow({ where: { id: childId }, select: { removalPinHash: true, removalPinSetAt: true } });
+    return { set: !!c.removalPinHash, setAt: c.removalPinSetAt };
   }
 
   async setWebsites(userId: string, childId: string, dto: SetWebsitesDto) {

@@ -162,6 +162,10 @@ final webSummaryProvider = FutureProvider.autoDispose.family<Map<String, dynamic
 final trustedContactsProvider = FutureProvider.autoDispose.family<Map<String, dynamic>, String>((ref, childId) async =>
     await _get(ref, '/children/$childId/trusted-contacts') as Map<String, dynamic>);
 
+/// GET /children/:id/removal-pin: {set, setAt}. The password and its hash are never sent to a parent.
+final removalPinProvider = FutureProvider.autoDispose.family<Map<String, dynamic>, String>((ref, childId) async =>
+    await _get(ref, '/children/$childId/removal-pin') as Map<String, dynamic>);
+
 /// How many things on the Safety screen need a parent's attention: unacknowledged SOS alerts plus undismissed signals.
 final safetyAttentionProvider = Provider.autoDispose.family<int, String>((ref, childId) {
   final sos = ref.watch(sosProvider(childId)).valueOrNull?.where((a) => a['acknowledgedAt'] == null).length ?? 0;

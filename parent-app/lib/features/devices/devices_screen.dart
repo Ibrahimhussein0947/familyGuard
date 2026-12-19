@@ -11,6 +11,7 @@ import '../../state/models.dart';
 import '../../state/providers.dart';
 import '../../widgets/child_page.dart';
 import '../safety/safety_screen.dart' show BatteryChip;
+import 'removal_pin_card.dart';
 import '../../widgets/common.dart';
 
 class DevicesScreen extends ConsumerWidget {
@@ -81,6 +82,7 @@ class DevicesScreen extends ConsumerWidget {
               value: ref.watch(devicesProvider(child.id)), onRetry: () => ref.invalidate(devicesProvider(child.id)),
               builder: (devices) => ListView(padding: const EdgeInsets.all(16), children: [
                 const ChildSwitcher(),
+                if (devices.any((d) => d.isActive)) RemovalPinCard(child: child),
                 for (final d in devices)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 12),

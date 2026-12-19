@@ -28,6 +28,10 @@ object Store {
         SecretStore.clear(c)
     }
 
+    /** Wrong removal-password tries so far and the end of any lock-out. Kept across restarts so closing the app does not reset it. */
+    fun removalPinAttempts(c: Context) = RemovalPin.Attempts(p(c).getInt("pinFailures", 0), p(c).getLong("pinLockedUntil", 0L))
+    fun setRemovalPinAttempts(c: Context, a: RemovalPin.Attempts) { p(c).edit().putInt("pinFailures", a.failures).putLong("pinLockedUntil", a.lockedUntil).commit() }
+
     // Packages this device currently enforces a block on (offline enforcement for Tier A).
     fun blocked(c: Context): Set<String> = p(c).getStringSet("blocked", emptySet()) ?: emptySet()
     fun setBlocked(c: Context, s: Set<String>) { p(c).edit().putStringSet("blocked", s.toSet()).commit() }

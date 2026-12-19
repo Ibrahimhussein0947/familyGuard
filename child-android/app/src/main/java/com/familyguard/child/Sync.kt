@@ -131,6 +131,15 @@ object Sync {
                     else Result(false, Enforcement.tier(c), if (CallScreening.available()) "NEEDS_CALL_SCREENING_ROLE" else "CALL_SCREENING_UNSUPPORTED")
                 }
             }
+            "UPDATE_REMOVAL_PIN" -> {
+                val policy = cmd.optJSONObject("payload")?.optJSONObject("policy")
+                if (policy == null) Result(false, Enforcement.tier(c), "BAD_PAYLOAD")
+                else {
+                    Store.setPolicy(c, policy)
+                    if (RemovalPin.parse(policy) != null) Result(true, Enforcement.tier(c), "REMOVAL_PIN_SET")
+                    else Result(true, Enforcement.tier(c), "REMOVAL_PIN_CLEARED")
+                }
+            }
             "LOCATE_NOW" -> locateNow(c)
             "RING_DEVICE" -> {
                 val secs = FindRules.ringSeconds(cmd.optJSONObject("payload")?.let { if (it.has("seconds")) it.optInt("seconds") else null })
@@ -329,6 +338,13 @@ object Sync {
         val body = JSONObject().put("requestedMinutes", minutes)
         if (reason.isNotBlank()) body.put("reason", reason.take(300))
         Api.call(c, "POST", "/device/time-requests", body)
+    }
+
+    /** Tells the family about the removal password. Throws if the server cannot be reached; callers decide whether that matters. */
+    fun reportRemovalPin(c: Context, event: String, attempts: Int? = null) {
+        val body = JSONObject().put("event", event)
+        if (attempts != null) body.put("attempts", attempts)
+        Api.call(c, "POST", "/device/removal-pin-events", body)
     }
 
     /** The guardian removed this device (or its credentials were revoked): lift every restriction and forget the pairing. */

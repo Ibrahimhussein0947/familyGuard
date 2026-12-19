@@ -87,6 +87,7 @@ enum CommandType {
   UNPAIR_DEVICE
   UPDATE_LOCATION_SHARING
   UPDATE_TRUSTED_CONTACTS
+  UPDATE_REMOVAL_PIN
   LOCATE_NOW
   RING_DEVICE
   ENABLE_LOST_MODE
@@ -289,6 +290,10 @@ model ChildProfile {
   locationCheckinFrom    Int     @default(420)  @map("location_checkin_from") // minute of the family-local day the check-ins may start (07:00)
   locationCheckinTo      Int     @default(1260) @map("location_checkin_to") // and stop (21:00)
   locationCheckinLastAt  DateTime? @map("location_checkin_last_at") @db.Timestamptz(6)
+  removalPinSalt       String?   @map("removal_pin_salt")        // set by a guardian: the phone asks for this password before FamilyGuard is removed
+  removalPinHash       String?   @map("removal_pin_hash")        // PBKDF2 hash, never the password itself
+  removalPinIterations Int?      @map("removal_pin_iterations")
+  removalPinSetAt      DateTime? @map("removal_pin_set_at") @db.Timestamptz(6)
   trustedContactsOnly Boolean @default(false) @map("trusted_contacts_only") // young-child mode: calls and messages only with approved numbers
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)

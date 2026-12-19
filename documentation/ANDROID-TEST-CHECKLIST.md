@@ -76,7 +76,17 @@ The child app features below were written without an Android SDK or emulator. Th
 5. Text messages are **not** controlled; confirm that is what you see.
 6. Turn the mode off. **Expected:** all calls work again.
 
-## 12. Transparency and safety checks
+## 12. Removal password
+1. Parent: Devices, **Removal password**, **Set a password**. Try `123456` and mismatched entries. **Expected:** both are refused with a plain message. Save `482915`.
+2. **Expected on the phone** (after a sync): the status text says "Your parent set a removal password", and a button "Remove FamilyGuard with my parent's password" appears. The parent's command list shows the update as done.
+3. On the phone, tap that button and enter a wrong password four times. **Expected:** "N tries left" each time; the fifth shows "Removal is locked for 15 minutes and your parent was told". The parent gets a "Wrong removal password" alert (rings even in quiet hours).
+4. Close and reopen the app during the lock. **Expected:** still locked. After 15 minutes a new try is allowed.
+5. Turn on airplane mode, enter the **right** password. **Expected:** "Could not reach the server, so your parent could not be told"; nothing is removed and the phone is still paired.
+6. Go back online and enter the right password. **Expected:** "FamilyGuard is released. You can uninstall it now."; the pairing screen appears, the parent gets "FamilyGuard was removed" and the device shows as unpaired, and the app can now be uninstalled.
+7. **Managed phone only:** repeat 6 and confirm that, before the password, Settings refuses to uninstall FamilyGuard. **Ordinary phone:** confirm that switching device admin off in Settings still works without the password, and that the parent gets the "protection turned off" alert. That is expected; the password cannot gate Android's own Settings.
+8. Parent: **Turn off** the password. **Expected:** the button disappears from the phone after a sync.
+
+## 13. Transparency and safety checks
 - The child's rules section lists trusted contacts, browsing counts and the SOS button when they apply.
 - Nothing in the app is hidden: every feature shows a notification or a line on the child's screen.
 - Unpair the phone from the parent app. **Expected:** restrictions lift, notifications disappear, counts and lost mode are cleared.

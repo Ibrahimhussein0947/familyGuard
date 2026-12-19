@@ -21,6 +21,15 @@ FROM build AS migrate
 ENV NODE_ENV=production
 CMD ["npx", "prisma", "migrate", "deploy"]
 
+# 2b) Fly.io image: the app plus the Prisma CLI, so the platform's release command can run migrations inside the same image
+# (Fly has no separate migration image). It keeps dev dependencies, so it is bigger and is NOT the image CI scans; the
+# `runtime` stage below stays the strict one for platforms that can run the `migrate` image as a separate job.
+FROM build AS fly
+ENV NODE_ENV=production PORT=3000
+USER node
+EXPOSE 3000
+CMD ["node", "dist/main.js"]
+
 # 3) production dependencies only
 FROM base AS prod-deps
 COPY package.json package-lock.json ./

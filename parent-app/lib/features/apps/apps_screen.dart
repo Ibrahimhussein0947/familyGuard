@@ -13,6 +13,38 @@ import '../../widgets/common.dart';
 
 final _pkgRe = RegExp(r'^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+$');
 
+/// The daily time allowance already set for one app, in minutes, or null when there is none.
+int? appAllowanceMinutes(List limits, String pkg) {
+  for (final l in limits) {
+    if (l is Map && l['scope'] == 'APP' && l['packageName'] == pkg && (l['enabled'] ?? true) == true) {
+      return (l['weekdayMinutes'] as num).toInt();
+    }
+  }
+  return null;
+}
+
+/// The full limits list to send after changing one app's allowance. Every other rule is kept exactly
+/// as it is, because the server replaces the whole list. [minutes] null removes the app's allowance.
+List<Map<String, dynamic>> limitsWithAppAllowance(List limits, String pkg, int? minutes) {
+  final out = <Map<String, dynamic>>[];
+  for (final l in limits) {
+    if (l is! Map) continue;
+    if (l['scope'] == 'APP' && l['packageName'] == pkg) continue;
+    out.add({
+      'scope': l['scope'],
+      if (l['categoryKey'] != null) 'categoryKey': l['categoryKey'],
+      if (l['packageName'] != null) 'packageName': l['packageName'],
+      'weekdayMinutes': l['weekdayMinutes'],
+      'weekendMinutes': l['weekendMinutes'],
+      'enabled': l['enabled'] ?? true,
+    });
+  }
+  if (minutes != null) {
+    out.add({'scope': 'APP', 'packageName': pkg, 'weekdayMinutes': minutes, 'weekendMinutes': minutes, 'enabled': true});
+  }
+  return out;
+}
+
 class AppsScreen extends ConsumerStatefulWidget {
   const AppsScreen({super.key});
   @override
@@ -57,6 +89,34 @@ class _AppsState extends ConsumerState<AppsScreen> {
     }
   }
 
+  Future<void> _setAllowance(Child child, AppEntry app, List limits) async {
+    final current = appAllowanceMinutes(limits, app.packageName);
+    final picked = await showModalBottomSheet<int>(
+      context: context, showDragHandle: true, useRootNavigator: true,
+      builder: (_) => _AllowanceSheet(label: app.label, current: current),
+    );
+    if (picked == null || !mounted) return; // dismissed
+    final minutes = picked < 0 ? null : picked; // -1 means "remove the allowance"
+    if (minutes == current) return;
+    if (_busy.contains(app.packageName)) return;
+    setState(() => _busy.add(app.packageName));
+    try {
+      final r = await ref.read(apiProvider).put('/children/${child.id}/limits',
+          body: {'limits': limitsWithAppAllowance(limits, app.packageName, minutes)}) as Map<String, dynamic>;
+      ref.invalidate(policyProvider(child.id));
+      ref.invalidate(commandsProvider(child.id));
+      if (mounted) {
+        showInfo(context, (r['commands'] as List).isEmpty
+            ? 'Saved. It will apply when a device is paired.'
+            : minutes == null ? 'Allowance removed.' : '${app.label} is limited to ${fmtMinutes(minutes)} a day.');
+      }
+    } catch (e) {
+      if (mounted) showError(context, e);
+    } finally {
+      if (mounted) setState(() => _busy.remove(app.packageName));
+    }
+  }
+
   @override
   Widget build(BuildContext context) => ChildPage(
         title: 'Applications',
@@ -65,6 +125,7 @@ class _AppsState extends ConsumerState<AppsScreen> {
           ref.invalidate(appsProvider(c.id));
           ref.invalidate(commandsProvider(c.id));
           ref.invalidate(restrictionsProvider(c.id));
+          ref.invalidate(policyProvider(c.id));
         },
         builder: (context, child) => _body(context, child),
       );
@@ -73,6 +134,8 @@ class _AppsState extends ConsumerState<AppsScreen> {
     _watching = child.id;
     final apps = ref.watch(appsProvider(child.id));
     final blocked = ref.watch(restrictionsProvider(child.id)).valueOrNull ?? <String>{};
+    final policy = ref.watch(policyProvider(child.id)).valueOrNull;
+    final limits = (policy?['limits'] as List?) ?? const [];
     final commands = ref.watch(commandsProvider(child.id));
     final cmdList = commands.valueOrNull ?? [];
     _poller.ensure(cmdList.any((c) => c.isOpen));
@@ -135,6 +198,9 @@ class _AppsState extends ConsumerState<AppsScreen> {
           child: _AppRow(
             app: a, used: usedMs[a.packageName], desiredBlocked: blocked.contains(a.packageName), command: latest(a.packageName),
             busy: _busy.contains(a.packageName),
+            allowance: appAllowanceMinutes(limits, a.packageName),
+            canSetAllowance: policy != null,
+            onAllowance: () => _setAllowance(child, a, limits),
             onToggle: () => _act(child, a.packageName, !blocked.contains(a.packageName)),
             onDetails: () { final c = latest(a.packageName); if (c != null) _showTimeline(context, c); },
           ),
@@ -149,12 +215,14 @@ class _AppsState extends ConsumerState<AppsScreen> {
 }
 
 class _AppRow extends StatelessWidget {
-  const _AppRow({required this.app, required this.used, required this.desiredBlocked, required this.command, required this.busy, required this.onToggle, required this.onDetails});
+  const _AppRow({required this.app, required this.used, required this.desiredBlocked, required this.command, required this.busy, required this.allowance, required this.canSetAllowance, required this.onAllowance, required this.onToggle, required this.onDetails});
   final AppEntry app;
   final num? used;
   final bool desiredBlocked, busy;
   final CommandView? command;
-  final VoidCallback onToggle, onDetails;
+  final int? allowance;
+  final bool canSetAllowance;
+  final VoidCallback onAllowance, onToggle, onDetails;
 
   @override
   Widget build(BuildContext context) => SectionCard(
@@ -168,6 +236,13 @@ class _AppRow extends StatelessWidget {
                 style: TextStyle(fontSize: 12, color: context.fg.muted)),
             const SizedBox(height: 6),
             commandChip(command, desiredBlocked: desiredBlocked),
+            if (!desiredBlocked)
+              TextButton.icon(
+                style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 36), alignment: Alignment.centerLeft),
+                onPressed: canSetAllowance && !busy ? onAllowance : null,
+                icon: const Icon(Icons.timer_outlined, size: 18),
+                label: Text(allowance == null ? 'Set daily time' : 'Max ${fmtMinutes(allowance!)} a day'),
+              ),
           ])),
           const SizedBox(width: 8),
           desiredBlocked
@@ -214,5 +289,46 @@ class _CommandTimeline extends ConsumerWidget {
             ]),
           );
         },
+      );
+}
+
+/// Picks a daily allowance for one app. Pops the minutes, or -1 to remove the allowance.
+class _AllowanceSheet extends StatefulWidget {
+  const _AllowanceSheet({required this.label, required this.current});
+  final String label;
+  final int? current;
+  @override
+  State<_AllowanceSheet> createState() => _AllowanceSheetState();
+}
+
+class _AllowanceSheetState extends State<_AllowanceSheet> {
+  static const presets = [15, 30, 60, 90, 120, 180];
+  late double custom = (widget.current ?? 60).clamp(5, 480).toDouble();
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Daily time for ${widget.label}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 4),
+            Text('How long this app can be used in one day. You do not pick the hours: it can be used any time until the allowance is used up. It resets at midnight on the phone.',
+                style: TextStyle(color: context.fg.muted, fontSize: 13)),
+            const SizedBox(height: 14),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              for (final m in presets)
+                ChoiceChip(label: Text(fmtMinutes(m)), selected: widget.current == m, onSelected: (_) => Navigator.pop(context, m)),
+            ]),
+            const SizedBox(height: 14),
+            Text('Or choose: ${fmtMinutes(custom.round())}', style: const TextStyle(fontWeight: FontWeight.w600)),
+            Slider(value: custom, min: 5, max: 480, divisions: 95, label: fmtMinutes(custom.round()), onChanged: (v) => setState(() => custom = v)),
+            Row(children: [
+              if (widget.current != null)
+                TextButton(onPressed: () => Navigator.pop(context, -1), child: const Text('Remove limit')),
+              const Spacer(),
+              FilledButton(style: FilledButton.styleFrom(minimumSize: const Size(96, 48)), onPressed: () => Navigator.pop(context, custom.round()), child: const Text('Save')),
+            ]),
+          ]),
+        ),
       );
 }

@@ -24,16 +24,16 @@ class SettingsScreen extends ConsumerWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Delete your account?'),
+        title: Text(tr('Delete your account?')),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Text('Your account, children and all usage data are permanently deleted after a 14-day grace period. You can cancel by logging in again before then.'),
+          Text(tr('Your account, children and all usage data are permanently deleted after a 14-day grace period. You can cancel by logging in again before then.')),
           const SizedBox(height: 12),
           if (googleOnly)
             Text(tr('You will be asked to sign in with Google again to confirm.'))
           else
-            TextField(controller: pass, obscureText: true, decoration: const InputDecoration(labelText: 'Confirm with your password')),
+            TextField(controller: pass, obscureText: true, decoration: InputDecoration(labelText: tr('Confirm with your password'))),
         ]),
-        actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')), FilledButton(style: FilledButton.styleFrom(minimumSize: const Size(100, 44), backgroundColor: ctx.fg.danger), onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete'))],
+        actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Cancel'))), FilledButton(style: FilledButton.styleFrom(minimumSize: const Size(100, 44), backgroundColor: ctx.fg.danger), onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Delete')))],
       ),
     );
     if (ok != true || !context.mounted) return;
@@ -74,14 +74,14 @@ class SettingsScreen extends ConsumerWidget {
     final tz = (me?['timezone'] as String?) ?? 'UTC';
     final zones = {..._zones, tz}.toList();
     return Scaffold(
-      appBar: AppBar(title: const Text('Settings')),
+      appBar: AppBar(title: Text(tr('Settings'))),
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        SectionCard(title: 'Account', child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        SectionCard(title: tr('Account'), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('${me?['displayName'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w700)),
           Text('${me?['email'] ?? ''}', style: TextStyle(color: context.fg.muted)),
           const SizedBox(height: 14),
           DropdownButtonFormField<String>(
-            value: tz, decoration: const InputDecoration(labelText: 'Timezone', helperText: 'Defines "today" for reports and bedtime'),
+            value: tz, decoration: InputDecoration(labelText: tr('Timezone'), helperText: tr('Defines "today" for reports and bedtime')),
             items: [for (final z in zones) DropdownMenuItem(value: z, child: Text(z))],
             onChanged: (z) async {
               if (z == null) return;
@@ -95,38 +95,33 @@ class SettingsScreen extends ConsumerWidget {
           ),
         ])),
         const SizedBox(height: 12),
-        SectionCard(title: 'Notifications', child: Column(children: [
+        SectionCard(title: tr('Notifications'), child: Column(children: [
           _summarySwitch(context, ref, me, field: 'dailySummary', fallback: false,
-              title: 'Daily summary', subtitle: 'Every evening at 8 pm: screen time for each child today (off unless you turn it on)'),
+              title: tr('Daily summary'), subtitle: tr('Every evening at 8 pm: screen time for each child today (off unless you turn it on)')),
           _summarySwitch(context, ref, me, field: 'weeklySummary', fallback: true,
-              title: 'Weekly summary', subtitle: 'Every Monday morning: screen time for each child over the past week'),
+              title: tr('Weekly summary'), subtitle: tr('Every Monday morning: screen time for each child over the past week')),
           _summarySwitch(context, ref, me, field: 'monthlySummary', fallback: true,
-              title: 'Monthly report', subtitle: 'On the 1st of the month: screen time for each child over the past month'),
+              title: tr('Monthly report'), subtitle: tr('On the 1st of the month: screen time for each child over the past month')),
         ])),
         const SizedBox(height: 12),
-        SectionCard(title: 'Quiet hours', child: _QuietHours(me: me)),
+        SectionCard(title: tr('Quiet hours'), child: _QuietHours(me: me)),
         const SizedBox(height: 12),
         const LanguageCard(),
         const SizedBox(height: 12),
         GoogleAccountCard(me: me),
-        SectionCard(title: 'What FamilyGuard collects', child: Text(
-          'App names and how long each is used, daily totals, and whether the phone is online. '
-          'It never collects messages, calls, photos, passwords, what is typed, or banking details. '
-          'Your child sees the same information and is told about every restriction.',
+        SectionCard(title: tr('What FamilyGuard collects'), child: Text(
+          tr('App names and how long each is used, daily totals, and whether the phone is online. It never collects messages, calls, photos, passwords, what is typed, or banking details. Your child sees the same information and is told about every restriction.'),
           style: TextStyle(color: context.fg.muted),
         )),
         const SizedBox(height: 12),
-        SectionCard(title: 'What blocking can and cannot do', child: Text(
-          'Strong enforcement (a phone set up in managed mode) pauses the app at system level. '
-          'Basic enforcement covers the app with a screen; a determined child can bypass it. '
-          'Website filtering works at domain level and does not cover every browser. '
-          'The app always shows which level each phone is on.',
+        SectionCard(title: tr('What blocking can and cannot do'), child: Text(
+          tr('Strong enforcement (a phone set up in managed mode) pauses the app at system level. Basic enforcement covers the app with a screen; a determined child can bypass it. Website filtering works at domain level and does not cover every browser. The app always shows which level each phone is on.'),
           style: TextStyle(color: context.fg.muted),
         )),
         const SizedBox(height: 16),
-        OutlinedButton.icon(onPressed: () => ref.read(authProvider.notifier).logout(), icon: const Icon(Icons.logout), label: const Text('Log out')),
+        OutlinedButton.icon(onPressed: () => ref.read(authProvider.notifier).logout(), icon: const Icon(Icons.logout), label: Text(tr('Log out'))),
         const SizedBox(height: 8),
-        TextButton(onPressed: () => _delete(context, ref), child: Text('Delete my account', style: TextStyle(color: context.fg.danger))),
+        TextButton(onPressed: () => _delete(context, ref), child: Text(tr('Delete my account'), style: TextStyle(color: context.fg.danger))),
       ]),
     );
   }
@@ -159,19 +154,19 @@ class _QuietHours extends ConsumerWidget {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       SwitchListTile(
         contentPadding: EdgeInsets.zero,
-        title: const Text('Quiet hours'),
-        subtitle: const Text('No phone alerts during these hours. They still appear in the app. An SOS or protection being switched off always rings.'),
+        title: Text(tr('Quiet hours')),
+        subtitle: Text(tr('No phone alerts during these hours. They still appear in the app. An SOS or protection being switched off always rings.')),
         value: on,
         onChanged: (v) => _save(context, ref, v ? 22 * 60 : null, v ? 7 * 60 : null),
       ),
       if (on) ...[
         ListTile(
-          contentPadding: EdgeInsets.zero, dense: true, title: const Text('From'),
+          contentPadding: EdgeInsets.zero, dense: true, title: Text(tr('From')),
           trailing: Text(fmtClock(from), style: const TextStyle(fontWeight: FontWeight.w700)),
           onTap: () async { final m = await _pick(context, from); if (m != null && m != to && context.mounted) await _save(context, ref, m, to); },
         ),
         ListTile(
-          contentPadding: EdgeInsets.zero, dense: true, title: const Text('Until'),
+          contentPadding: EdgeInsets.zero, dense: true, title: Text(tr('Until')),
           trailing: Text(fmtClock(to), style: const TextStyle(fontWeight: FontWeight.w700)),
           onTap: () async { final m = await _pick(context, to); if (m != null && m != from && context.mounted) await _save(context, ref, from, m); },
         ),

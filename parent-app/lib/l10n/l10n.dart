@@ -23,6 +23,29 @@ class L10n {
   static Map<String, String> table(AppLang l) => switch (l) { AppLang.am => amharic, AppLang.om => oromo, AppLang.en => const {} };
 }
 
+const _monthsEn = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const _monthsAm = ['ጃንዋሪ', 'ፌብሩዋሪ', 'ማርች', 'ኤፕሪል', 'ሜይ', 'ጁን', 'ጁላይ', 'ኦገስት', 'ሴፕቴምበር', 'ኦክቶበር', 'ኖቬምበር', 'ዲሴምበር'];
+const _monthsOm = ['Amajjii', 'Guraandhala', 'Bitootessa', 'Eebila', 'Caamsaa', 'Waxabajjii', 'Adooleessa', 'Hagayya', 'Fuulbana', 'Onkololeessa', 'Sadaasa', 'Muddee'];
+const _dayInitialsEn = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+const _dayInitialsAm = ['ሰ', 'ማ', 'ረ', 'ሐ', 'አ', 'ቅ', 'እ'];
+const _dayInitialsOm = ['W', 'K', 'R', 'K', 'J', 'S', 'D'];
+
+/// Month name (1 to 12) in the current language. Full names; [short] keeps three letters in English only.
+String monthName(int month, {bool short = false}) {
+  final i = (month - 1).clamp(0, 11);
+  return switch (L10n.current) {
+    AppLang.am => _monthsAm[i],
+    AppLang.om => _monthsOm[i],
+    AppLang.en => short ? _monthsEn[i].substring(0, 3) : _monthsEn[i],
+  };
+}
+
+/// One-letter weekday for chart labels; [weekday] is DateTime.weekday (1 = Monday).
+String weekdayInitial(int weekday) {
+  final i = (weekday - 1).clamp(0, 6);
+  return switch (L10n.current) { AppLang.am => _dayInitialsAm[i], AppLang.om => _dayInitialsOm[i], AppLang.en => _dayInitialsEn[i] };
+}
+
 final RegExp _ph = RegExp(r'\{(\w+)\}');
 
 /// Looks up [en] in the current language and fills `{name}` placeholders from [args]. Write the English text exactly once,

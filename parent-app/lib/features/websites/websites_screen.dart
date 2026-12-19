@@ -6,6 +6,7 @@ import '../../state/models.dart';
 import '../../state/providers.dart';
 import '../../widgets/child_page.dart';
 import '../../widgets/common.dart';
+import '../../l10n/l10n.dart';
 
 /// What a guardian types, reduced to the bare domain the phone filters on: no scheme, "www.", port, path or query.
 /// Returns null when the result is not a valid domain (the backend uses the same rule, so nothing valid is rejected later).
@@ -33,7 +34,7 @@ class WebsitesScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => ChildPage(
-        title: 'Websites',
+        title: tr('Websites'),
         subtitle: (c) => c.name,
         onRefresh: (c) async => ref.invalidate(policyProvider(c.id)),
         builder: (context, child) => AsyncBody<Map<String, dynamic>>(
@@ -71,7 +72,7 @@ class _BodyState extends ConsumerState<_Body> {
       ref.invalidate(commandsProvider(widget.child.id));
       if (mounted) {
         final n = (r['commands'] as List).length;
-        showInfo(context, n == 0 ? '$done It will apply when a device is paired.' : '$done Sent to $n device(s). Track it under Alerts.');
+        showInfo(context, n == 0 ? tr('{done} It will apply when a device is paired.', {'done': done}) : tr('{done} Sent to {n} device(s). Track it under Alerts.', {'done': done, 'n': n}));
       }
     } catch (e) {
       if (mounted) showError(context, e);
@@ -87,42 +88,42 @@ class _BodyState extends ConsumerState<_Body> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(block ? 'Block a website' : 'Allow a website'),
+        title: Text(block ? tr('Block a website') : tr('Allow a website')),
         content: Form(
           key: key,
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             TextFormField(
               controller: ctl, autofocus: true, keyboardType: TextInputType.url,
-              decoration: const InputDecoration(labelText: 'Website', hintText: 'example.com'),
+              decoration: InputDecoration(labelText: tr('Website'), hintText: 'example.com'),
               validator: (v) {
                 final d = normalizeDomain(v ?? '');
-                if (d == null) return 'Enter a website like example.com';
-                if (widget.rules.any((r) => r.domain == d && r.mode == mode)) return 'Already on the list';
+                if (d == null) return tr('Enter a website like example.com');
+                if (widget.rules.any((r) => r.domain == d && r.mode == mode)) return tr('Already on the list');
                 return null;
               },
             ),
             const SizedBox(height: 8),
             Text(
               block
-                  ? 'This also blocks its subpages and subdomains (for example m.example.com). It cannot block one page or one search on a site.'
-                  : 'This also allows its subdomains. ${_allowlist ? '' : 'Once you allow a first website, every website that is not allowed is blocked.'}',
+                  ? tr('This also blocks its subpages and subdomains (for example m.example.com). It cannot block one page or one search on a site.')
+                  : (_allowlist ? tr('This also allows its subdomains.') : tr('This also allows its subdomains. Once you allow a first website, every website that is not allowed is blocked.')),
               style: TextStyle(fontSize: 13, color: context.fg.muted),
             ),
           ]),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () { if (key.currentState!.validate()) Navigator.pop(ctx, true); }, child: Text(block ? 'Block' : 'Allow')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Cancel'))),
+          FilledButton(onPressed: () { if (key.currentState!.validate()) Navigator.pop(ctx, true); }, child: Text(block ? tr('Block') : tr('Allow'))),
         ],
       ),
     );
     if (ok != true) return;
     final d = normalizeDomain(ctl.text)!;
     if (widget.rules.length >= 500) {
-      if (mounted) showInfo(context, 'You can have up to 500 website rules.');
+      if (mounted) showInfo(context, tr('You can have up to 500 website rules.'));
       return;
     }
-    await _save([...widget.rules, WebsiteRule(mode, d)], block ? '$d is blocked.' : '$d is allowed.');
+    await _save([...widget.rules, WebsiteRule(mode, d)], block ? tr('{d} is blocked.', {'d': d}) : tr('{d} is allowed.', {'d': d}));
   }
 
   Future<void> _remove(WebsiteRule r) async {
@@ -132,17 +133,17 @@ class _BodyState extends ConsumerState<_Body> {
       final ok = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('Turn off "only these websites"?'),
-          content: Text('That was the last allowed website. Without it, ${widget.child.name} can open any website again, except the ones you block.'),
+          title: Text(tr('Turn off "only these websites"?')),
+          content: Text(tr('That was the last allowed website. Without it, {child} can open any website again, except the ones you block.', {'child': widget.child.name})),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Remove')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Cancel'))),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Remove'))),
           ],
         ),
       );
       if (ok != true) return;
     }
-    await _save(rest, '${r.domain} removed.');
+    await _save(rest, tr('{domain} removed.', {'domain': r.domain}));
   }
 
   @override
@@ -152,40 +153,38 @@ class _BodyState extends ConsumerState<_Body> {
     final name = widget.child.name;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       SectionCard(
-        title: 'How it works now',
-        trailing: _allowlist ? const StatusChip('Only allowed sites', ChipKind.warn, icon: Icons.lock_outline) : (blocks.isEmpty ? const StatusChip('Nothing blocked', ChipKind.neutral) : const StatusChip('Some blocked', ChipKind.info, icon: Icons.block)),
+        title: tr('How it works now'),
+        trailing: _allowlist ? StatusChip(tr('Only allowed sites'), ChipKind.warn, icon: Icons.lock_outline) : (blocks.isEmpty ? StatusChip(tr('Nothing blocked'), ChipKind.neutral) : StatusChip(tr('Some blocked'), ChipKind.info, icon: Icons.block)),
         child: Text(
           _allowlist
-              ? '$name can only open the websites in "Allowed" below (and their subdomains). Everything else is blocked.'
+              ? tr('{v} can only open the websites in "Allowed" below (and their subdomains). Everything else is blocked.', {'v': name})
               : blocks.isEmpty
-                  ? '$name can open any website. Block a site below, or allow a few sites to limit $name to only those.'
-                  : '$name can open any website except the ones in "Blocked" below.',
+                  ? tr('{v} can open any website. Block a site below, or allow a few sites to limit {v} to only those.', {'v': name})
+                  : tr('{v} can open any website except the ones in "Blocked" below.', {'v': name}),
           style: TextStyle(color: context.fg.muted),
         ),
       ),
       const SizedBox(height: 12),
       SectionCard(
-        title: 'Blocked',
-        trailing: TextButton.icon(onPressed: _busy ? null : () => _add('BLOCK'), icon: const Icon(Icons.add), label: const Text('Block a site')),
+        title: tr('Blocked'),
+        trailing: TextButton.icon(onPressed: _busy ? null : () => _add('BLOCK'), icon: const Icon(Icons.add), label: Text(tr('Block a site'))),
         child: blocks.isEmpty
-            ? Text('No blocked websites.', style: TextStyle(color: context.fg.muted))
+            ? Text(tr('No blocked websites.'), style: TextStyle(color: context.fg.muted))
             : Column(children: [for (final r in blocks) _row(r, Icons.block)]),
       ),
       const SizedBox(height: 12),
       SectionCard(
-        title: 'Allowed',
-        trailing: TextButton.icon(onPressed: _busy ? null : () => _add('ALLOW'), icon: const Icon(Icons.add), label: const Text('Allow a site')),
+        title: tr('Allowed'),
+        trailing: TextButton.icon(onPressed: _busy ? null : () => _add('ALLOW'), icon: const Icon(Icons.add), label: Text(tr('Allow a site'))),
         child: allows.isEmpty
-            ? Text('No allowed websites. Allowing a site turns on "only these websites".', style: TextStyle(color: context.fg.muted))
+            ? Text(tr('No allowed websites. Allowing a site turns on "only these websites".'), style: TextStyle(color: context.fg.muted))
             : Column(children: [for (final r in allows) _row(r, Icons.check_circle_outline)]),
       ),
       const SizedBox(height: 12),
       SectionCard(
-        title: 'What this can and cannot do',
+        title: tr('What this can and cannot do'),
         child: Text(
-          'It works on website names only, using the phone\'s DNS lookups. $name sees the Android "VPN" icon and is told about these rules. '
-          'It cannot block a single page, and a browser that uses its own secure DNS can get around it. '
-          'It needs the FamilyGuard app on the phone and the VPN permission granted. While rules are on, FamilyGuard also counts which websites were looked up (names only) for the Safety screen.',
+          tr('It works on website names only, using the phone\'s DNS lookups. {v} sees the Android "VPN" icon and is told about these rules. It cannot block a single page, and a browser that uses its own secure DNS can get around it. It needs the FamilyGuard app on the phone and the VPN permission granted. While rules are on, FamilyGuard also counts which websites were looked up (names only) for the Safety screen.', {'v': name}),
           style: TextStyle(fontSize: 13, color: context.fg.muted),
         ),
       ),
@@ -196,6 +195,6 @@ class _BodyState extends ConsumerState<_Body> {
         contentPadding: EdgeInsets.zero,
         leading: Icon(icon),
         title: Text(r.domain),
-        trailing: IconButton(tooltip: 'Remove ${r.domain}', icon: const Icon(Icons.delete_outline), onPressed: _busy ? null : () => _remove(r)),
+        trailing: IconButton(tooltip: tr('Remove {domain}', {'domain': r.domain}), icon: const Icon(Icons.delete_outline), onPressed: _busy ? null : () => _remove(r)),
       );
 }

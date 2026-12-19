@@ -10,6 +10,7 @@ import '../../state/models.dart';
 import '../../state/providers.dart';
 import '../../widgets/child_page.dart';
 import '../../widgets/common.dart';
+import '../../l10n/l10n.dart';
 
 final _pkgRe = RegExp(r'^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+$');
 
@@ -81,7 +82,7 @@ class _AppsState extends ConsumerState<AppsScreen> {
           body: {'packageName': pkg}, headers: {'Idempotency-Key': key}) as Map<String, dynamic>;
       ref.invalidate(restrictionsProvider(child.id));
       ref.invalidate(commandsProvider(child.id));
-      if ((r['commands'] as List).isEmpty && mounted) showInfo(context, r['note'] as String? ?? 'Saved. It will apply when a device is paired.');
+      if ((r['commands'] as List).isEmpty && mounted) showInfo(context, r['note'] as String? ?? tr('Saved. It will apply when a device is paired.'));
     } catch (e) {
       if (mounted) showError(context, e);
     } finally {
@@ -107,8 +108,8 @@ class _AppsState extends ConsumerState<AppsScreen> {
       ref.invalidate(commandsProvider(child.id));
       if (mounted) {
         showInfo(context, (r['commands'] as List).isEmpty
-            ? 'Saved. It will apply when a device is paired.'
-            : minutes == null ? 'Allowance removed.' : '${app.label} is limited to ${fmtMinutes(minutes)} a day.');
+            ? tr('Saved. It will apply when a device is paired.')
+            : minutes == null ? tr('Allowance removed.') : tr('{label} is limited to {minutes} a day.', {'label': app.label, 'minutes': fmtMinutes(minutes)}));
       }
     } catch (e) {
       if (mounted) showError(context, e);
@@ -119,8 +120,8 @@ class _AppsState extends ConsumerState<AppsScreen> {
 
   @override
   Widget build(BuildContext context) => ChildPage(
-        title: 'Applications',
-        subtitle: (c) => c.activeDevices.isEmpty ? 'No device paired' : c.activeDevices.map((d) => d.name).join(', '),
+        title: tr('Applications'),
+        subtitle: (c) => c.activeDevices.isEmpty ? tr('No device paired') : c.activeDevices.map((d) => d.name).join(', '),
         onRefresh: (c) async {
           ref.invalidate(appsProvider(c.id));
           ref.invalidate(commandsProvider(c.id));
@@ -166,12 +167,12 @@ class _AppsState extends ConsumerState<AppsScreen> {
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Icon(Icons.info_outline, color: context.fg.warn),
               const SizedBox(width: 10),
-              Expanded(child: Text('Some devices use Basic enforcement: a block covers the app with a screen but a determined child can bypass it. Strong enforcement needs the device set up in managed mode.', style: TextStyle(color: context.fg.muted, fontSize: 13))),
+              Expanded(child: Text(tr('Some devices use Basic enforcement: a block covers the app with a screen but a determined child can bypass it. Strong enforcement needs the device set up in managed mode.'), style: TextStyle(color: context.fg.muted, fontSize: 13))),
             ]),
           ),
         ),
       SectionCard(
-        title: 'Block an app by package name',
+        title: tr('Block an app by package name'),
         child: Row(children: [
           Expanded(child: TextField(controller: _pkg, decoration: const InputDecoration(hintText: 'com.example.app', isDense: true), autocorrect: false)),
           const SizedBox(width: 8),
@@ -179,11 +180,11 @@ class _AppsState extends ConsumerState<AppsScreen> {
             style: FilledButton.styleFrom(minimumSize: const Size(80, 48)),
             onPressed: () {
               final p = _pkg.text.trim();
-              if (!_pkgRe.hasMatch(p)) { showInfo(context, 'Enter a package name like com.example.app'); return; }
+              if (!_pkgRe.hasMatch(p)) { showInfo(context, tr('Enter a package name like com.example.app')); return; }
               _pkg.clear();
               _act(child, p, true);
             },
-            child: const Text('Block'),
+            child: Text(tr('Block')),
           ),
         ]),
       ),
@@ -191,7 +192,7 @@ class _AppsState extends ConsumerState<AppsScreen> {
       if (apps.isLoading) const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())),
       if (apps.hasError) ErrorView(apps.error!, onRetry: () => ref.invalidate(appsProvider(child.id))),
       if (!apps.isLoading && rows.isEmpty)
-        const EmptyState(icon: Icons.apps, title: 'No apps yet', message: 'The app list appears after the child\'s phone syncs. You can still block an app above by its package name.'),
+        EmptyState(icon: Icons.apps, title: tr('No apps yet'), message: tr('The app list appears after the child\'s phone syncs. You can still block an app above by its package name.')),
       for (final a in rows)
         Padding(
           padding: const EdgeInsets.only(bottom: 10),
@@ -232,7 +233,7 @@ class _AppRow extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(app.label, style: const TextStyle(fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis),
-            Text([if (app.category != null) app.category!, if (used != null) '${fmtMs(used!)} today'].join(' · '),
+            Text([if (app.category != null) app.category!, if (used != null) tr('{used} today', {'used': fmtMs(used!)})].join(' · '),
                 style: TextStyle(fontSize: 12, color: context.fg.muted)),
             const SizedBox(height: 6),
             commandChip(command, desiredBlocked: desiredBlocked),
@@ -241,13 +242,13 @@ class _AppRow extends StatelessWidget {
                 style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 36), alignment: Alignment.centerLeft),
                 onPressed: canSetAllowance && !busy ? onAllowance : null,
                 icon: const Icon(Icons.timer_outlined, size: 18),
-                label: Text(allowance == null ? 'Set daily time' : 'Max ${fmtMinutes(allowance!)} a day'),
+                label: Text(allowance == null ? tr('Set daily time') : tr('Max {allowance} a day', {'allowance': fmtMinutes(allowance!)})),
               ),
           ])),
           const SizedBox(width: 8),
           desiredBlocked
-              ? OutlinedButton(style: OutlinedButton.styleFrom(minimumSize: const Size(92, 44)), onPressed: busy ? null : onToggle, child: const Text('Unblock'))
-              : FilledButton(style: FilledButton.styleFrom(minimumSize: const Size(80, 44)), onPressed: busy ? null : onToggle, child: const Text('Block')),
+              ? OutlinedButton(style: OutlinedButton.styleFrom(minimumSize: const Size(92, 44)), onPressed: busy ? null : onToggle, child: Text(tr('Unblock')))
+              : FilledButton(style: FilledButton.styleFrom(minimumSize: const Size(80, 44)), onPressed: busy ? null : onToggle, child: Text(tr('Block'))),
         ]),
       );
 }
@@ -262,7 +263,7 @@ class _CommandTimeline extends ConsumerWidget {
         builder: (context, snap) {
           Widget body;
           if (snap.hasError) {
-            body = Text(snap.error is ApiException ? (snap.error as ApiException).message : 'Could not load details.');
+            body = Text(snap.error is ApiException ? (snap.error as ApiException).message : tr('Could not load details.'));
           } else if (!snap.hasData) {
             body = const Center(child: CircularProgressIndicator());
           } else {
@@ -273,10 +274,10 @@ class _CommandTimeline extends ConsumerWidget {
                   dense: true, contentPadding: EdgeInsets.zero,
                   leading: Icon(l['source'] == 'DEVICE' ? Icons.phone_android : Icons.cloud_outlined, size: 20),
                   title: Text('${l['status']}'),
-                  subtitle: Text('${l['source'] == 'DEVICE' ? 'Reported by the device' : 'Server'} · ${ago(DateTime.tryParse(l['at'] as String))}'),
+                  subtitle: Text('${l['source'] == 'DEVICE' ? tr('Reported by the device') : tr('Server')} · ${ago(DateTime.tryParse(l['at'] as String))}'),
                 ),
               const SizedBox(height: 8),
-              Text('Only "Enforced" means the device applied the rule and checked it. "Sent" only means we handed it over.', style: TextStyle(fontSize: 12, color: context.fg.muted)),
+              Text(tr('Only "Enforced" means the device applied the rule and checked it. "Sent" only means we handed it over.'), style: TextStyle(fontSize: 12, color: context.fg.muted)),
             ]);
           }
           return Padding(
@@ -310,9 +311,9 @@ class _AllowanceSheetState extends State<_AllowanceSheet> {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Daily time for ${widget.label}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+            Text(tr('Daily time for {label}', {'label': widget.label}), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
             const SizedBox(height: 4),
-            Text('How long this app can be used in one day. You do not pick the hours: it can be used any time until the allowance is used up. It resets at midnight on the phone.',
+            Text(tr('How long this app can be used in one day. You do not pick the hours: it can be used any time until the allowance is used up. It resets at midnight on the phone.'),
                 style: TextStyle(color: context.fg.muted, fontSize: 13)),
             const SizedBox(height: 14),
             Wrap(spacing: 8, runSpacing: 8, children: [
@@ -320,13 +321,13 @@ class _AllowanceSheetState extends State<_AllowanceSheet> {
                 ChoiceChip(label: Text(fmtMinutes(m)), selected: widget.current == m, onSelected: (_) => Navigator.pop(context, m)),
             ]),
             const SizedBox(height: 14),
-            Text('Or choose: ${fmtMinutes(custom.round())}', style: const TextStyle(fontWeight: FontWeight.w600)),
+            Text(tr('Or choose: {custom}', {'custom': fmtMinutes(custom.round())}), style: const TextStyle(fontWeight: FontWeight.w600)),
             Slider(value: custom, min: 5, max: 480, divisions: 95, label: fmtMinutes(custom.round()), onChanged: (v) => setState(() => custom = v)),
             Row(children: [
               if (widget.current != null)
-                TextButton(onPressed: () => Navigator.pop(context, -1), child: const Text('Remove limit')),
+                TextButton(onPressed: () => Navigator.pop(context, -1), child: Text(tr('Remove limit'))),
               const Spacer(),
-              FilledButton(style: FilledButton.styleFrom(minimumSize: const Size(96, 48)), onPressed: () => Navigator.pop(context, custom.round()), child: const Text('Save')),
+              FilledButton(style: FilledButton.styleFrom(minimumSize: const Size(96, 48)), onPressed: () => Navigator.pop(context, custom.round()), child: Text(tr('Save'))),
             ]),
           ]),
         ),

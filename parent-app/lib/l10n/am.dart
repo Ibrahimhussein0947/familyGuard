@@ -1,2 +1,1129 @@
-/// Amharic (አማርኛ). Key = the English source string exactly as written in the code.
-const Map<String, String> amharic = {};
+// Amharic translations. Key = the English text in the code, exactly. `{name}` placeholders must stay.
+// Written without a native review: a native speaker should read these before a public launch.
+
+const Map<String, String> amharic = {
+  '1 app restricted':
+      '1 መተግበሪያ ተገድቧል',
+  '1 day over the daily limit':
+      '1 ቀን ከዕለታዊ ገደብ በላይ',
+  '1 device':
+      '1 መሣሪያ',
+  '50 to 5000. Very small zones can misfire because GPS is not that exact.':
+      'ከ50 እስከ 5000። በጣም ትንንሽ ዞኖች ጂፒኤስ ትክክለኛ ስላልሆነ ሊሳሳቱ ይችላሉ።',
+  '<1m':
+      '<1ደ',
+  'A short written summary of the week, with gentle questions you could ask. It is off, so nothing is sent anywhere.':
+      'የሳምንቱ አጭር የጽሑፍ ማጠቃለያ እና ልትጠይቋቸው የሚችሉ ለስላሳ ጥያቄዎች። ጠፍቷል፤ ስለዚህ ምንም ወደ የትም አይላክም።',
+  'A starting point for {child}':
+      'ለ{child} መነሻ ሐሳብ',
+  'AM':
+      'ጥዋት',
+  'Account':
+      'መለያ',
+  'Active':
+      'ንቁ',
+  'Add':
+      'ጨምር',
+  'Add Home or School to hear when {child} arrives or leaves. You get an alert only when they cross the edge, not a live feed.':
+      '{child} ሲደርስ ወይም ሲወጣ ለመስማት ቤት ወይም ትምህርት ቤት ጨምሩ። ማንቂያ የሚደርሳችሁ ድንበሩን ሲያልፍ ብቻ ነው፤ ቀጥታ ክትትል አይደለም።',
+  'Add a child':
+      'ልጅ ጨምር',
+  'Add a child first':
+      'መጀመሪያ ልጅ ጨምሩ',
+  'Add a child first.':
+      'መጀመሪያ ልጅ ጨምሩ።',
+  'Add a safe zone':
+      'አስተማማኝ ዞን ጨምር',
+  'Add a trusted contact':
+      'የታመነ እውቂያ ጨምር',
+  'Add at least one trusted contact first, or {child} could not reach anyone.':
+      'መጀመሪያ ቢያንስ አንድ የታመነ እውቂያ ጨምሩ፤ አለበለዚያ {child} ማንንም ማግኘት አይችልም።',
+  'Add your first child':
+      'የመጀመሪያ ልጃችሁን ጨምሩ',
+  'After this the phone is no longer protected or monitored until you pair it again.':
+      'ከዚህ በኋላ ስልኩ እንደገና እስክታጣምሩት ድረስ አይጠበቅም አይከታተልምም።',
+  'Ages 13 to 15':
+      'ከ13 እስከ 15 ዓመት',
+  'Ages 16 and over':
+      '16 ዓመትና ከዚያ በላይ',
+  'Ages 9 to 12':
+      'ከ9 እስከ 12 ዓመት',
+  'Ages up to 8':
+      'እስከ 8 ዓመት',
+  'Alerts':
+      'ማንቂያዎች',
+  'All good':
+      'ሁሉም ጥሩ ነው',
+  'Allow':
+      'ፍቀድ',
+  'Allow a site':
+      'ድረ ገጽ ፍቀድ',
+  'Allow a website':
+      'ድረ ገጽ ፍቀድ',
+  'Allow removal':
+      'ማስወገድን ፍቀድ',
+  'Allow removing FamilyGuard from {d}?':
+      'FamilyGuard ከ{d} እንዲወገድ ይፈቀድ?',
+  'Allowance removed.':
+      'ፈቃዱ ተወግዷል።',
+  'Allowed':
+      'ተፈቅዷል',
+  'Allowed (confirmed)':
+      'ተፈቅዷል (ተረጋግጧል)',
+  'Already on the list':
+      'አስቀድሞ በዝርዝሩ ላይ አለ',
+  'App names and how long each is used, daily totals, and whether the phone is online. It never collects messages, calls, photos, passwords, what is typed, or banking details. Your child sees the same information and is told about every restriction.':
+      'የመተግበሪያ ስሞች እና እያንዳንዱ ምን ያህል ጊዜ እንደተጠቀመ፣ የዕለት ድምሮች፣ እና ስልኩ መስመር ላይ መሆኑ። መልዕክቶችን፣ ጥሪዎችን፣ ፎቶዎችን፣ የይለፍ ቃሎችን፣ የተተየበን ወይም የባንክ ዝርዝሮችን በፍጹም አይሰበስብም። ልጃችሁ ተመሳሳዩን መረጃ ያያል፤ ስለ እያንዳንዱ ገደብም ይነገረዋል።',
+  'Applications':
+      'መተግበሪያዎች',
+  'Approve {minutes} min':
+      '{minutes} ደቂቃ ፍቀድ',
+  'Apps':
+      'መተግበሪያዎች',
+  'Arrived':
+      'ደርሷል',
+  'Ask for a password before FamilyGuard can be removed from {child}\'s phone.':
+      'FamilyGuard ከ{child} ስልክ ከመወገዱ በፊት የይለፍ ቃል ጠይቁ።',
+  'Ask {child} to turn on Removal protection in the FamilyGuard app. For a real lock, set the phone up in managed mode.':
+      '{child} በFamilyGuard መተግበሪያ ውስጥ የማስወገድ ጥበቃን እንዲያበራ ጠይቁት። ለእውነተኛ መቆለፊያ ስልኩን በሚተዳደር ሁነታ አዘጋጁት።',
+  'Asked the phone for its location. It answers when it is online.':
+      'ስልኩን አካባቢውን ጠይቀነዋል። መስመር ላይ ሲሆን ይመልሳል።',
+  'At all other times, including days you did not pick, these apps are blocked. Other apps are not affected. Apps that do not declare a category are not covered.':
+      'ከሌሎቹ ጊዜያት ሁሉ፣ ያልመረጣችኋቸውን ቀናት ጨምሮ፣ እነዚህ መተግበሪያዎች ታግደዋል። ሌሎች መተግበሪያዎች አይነኩም። ምድብ የማያሳውቁ መተግበሪያዎች አይካተቱም።',
+  'At least 10 characters':
+      'ቢያንስ 10 ቁምፊዎች',
+  'At {zone}':
+      'በ{zone}',
+  'Based on measured usage only. These are observations, not judgements.':
+      'በተለካ አጠቃቀም ላይ ብቻ የተመሠረተ። እነዚህ ምልከታዎች ናቸው እንጂ ፍርዶች አይደሉም።',
+  'Basic':
+      'መሠረታዊ',
+  'Basic (can be bypassed)':
+      'መሠረታዊ (ሊታለፍ ይችላል)',
+  'Battery':
+      'ባትሪ',
+  'Battery unknown':
+      'ባትሪ አይታወቅም',
+  'Bedtime (every day)':
+      'የመኝታ ሰዓት (በየቀኑ)',
+  'Bedtime: {bedStart} to {bedEnd}':
+      'የመኝታ ሰዓት፦ ከ{bedStart} እስከ {bedEnd}',
+  'Between -180 and 180':
+      'ከ-180 እስከ 180 መካከል',
+  'Between -90 and 90':
+      'ከ-90 እስከ 90 መካከል',
+  'Between 50 and 5000':
+      'ከ50 እስከ 5000 መካከል',
+  'Block':
+      'አግድ',
+  'Block a site':
+      'ድረ ገጽ አግድ',
+  'Block a website':
+      'ድረ ገጽ አግድ',
+  'Block an app by package name':
+      'መተግበሪያን በጥቅል ስም አግድ',
+  'Block websites, or allow only the ones you choose.':
+      'ድረ ገጾችን አግዱ፣ ወይም የመረጧቸውን ብቻ ፍቀዱ።',
+  'Blocked':
+      'ታግዷል',
+  'Blocked apps':
+      'የታገዱ መተግበሪያዎች',
+  'Browsing, last 7 days':
+      'አሰሳ፣ ያለፉት 7 ቀናት',
+  'By category':
+      'በምድብ',
+  'Call: {contactPhone}':
+      'ደውል፦ {contactPhone}',
+  'Calls on {child}\'s phone are limited to the numbers below. Emergency numbers always work. Text messages are not controlled.':
+      'በ{child} ስልክ ላይ ጥሪዎች ከታች ባሉት ቁጥሮች ብቻ የተገደቡ ናቸው። የአደጋ ጊዜ ቁጥሮች ሁልጊዜ ይሰራሉ። የጽሑፍ መልዕክቶች አይቆጣጠሩም።',
+  'Can be uninstalled freely':
+      'በነፃነት ሊወገድ ይችላል',
+  'Cancel':
+      'ሰርዝ',
+  'Cancel the erase':
+      'ማጥፋቱን ሰርዝ',
+  'Cannot reach FamilyGuard':
+      'FamilyGuardን ማግኘት አልተቻለም',
+  'Cannot reach the server. Check your connection.':
+      'አገልጋዩን ማግኘት አልተቻለም። ግንኙነታችሁን ፈትሹ።',
+  'Category limits (per day)':
+      'የምድብ ገደቦች (በቀን)',
+  'Change password':
+      'የይለፍ ቃል ቀይር',
+  'Change removal password':
+      'የማስወገድ የይለፍ ቃል ቀይር',
+  'Chart. {summary}':
+      'ሰንጠረዥ። {summary}',
+  'Check your connection.':
+      'ግንኙነታችሁን ፈትሹ።',
+  'Check-ins use your own time zone and only report location {v} already shares. Turning location sharing off stops them.':
+      'ማሳወቂያዎቹ የራሳችሁን የሰዓት ሰቅ ይጠቀማሉ፤ {v} አስቀድሞ የሚያጋራውን አካባቢ ብቻ ይናገራሉ። የአካባቢ መጋራትን ማጥፋት ያቆማቸዋል።',
+  'Choose how often the family gets a notification saying where {v}\'s phone last was. It names a saved place such as School, and never shows coordinates on the lock screen.':
+      'ቤተሰቡ የ{v} ስልክ መጨረሻ የት እንደነበር የሚነገርበትን ድግግሞሽ ምረጡ። እንደ ትምህርት ቤት ያለ የተቀመጠ ቦታ ስም ይጠራል፤ መጋጠሚያዎችን በመቆለፊያ ማያ ገጽ ላይ በፍጹም አያሳይም።',
+  'Confirm with your password':
+      'በይለፍ ቃላችሁ አረጋግጡ',
+  'Connect Google':
+      'Google አገናኝ',
+  'Connect Google to sign in without typing your password.':
+      'የይለፍ ቃል ሳትተይቡ ለመግባት Googleን አገናኙ።',
+  'Connected':
+      'ተገናኝቷል',
+  'Continue with Google':
+      'በGoogle ቀጥል',
+  'Could not load details.':
+      'ዝርዝሮችን መጫን አልተቻለም።',
+  'Could not load this setting. Pull to refresh and try again.':
+      'ይህን ቅንብር መጫን አልተቻለም። ለማደስ ወደ ታች ጎትቱና እንደገና ሞክሩ።',
+  'Could not load this. Pull down to try again.':
+      'ይህን መጫን አልተቻለም። እንደገና ለመሞከር ወደ ታች ጎትቱ።',
+  'Could not save the PDF. Please try again.':
+      'PDFውን ማስቀመጥ አልተቻለም። እባክዎ እንደገና ይሞክሩ።',
+  'Create a pairing code and enter it in the FamilyGuard child app on their phone.':
+      'የማጣመሪያ ኮድ ፍጠሩና በልጃችሁ ስልክ ላይ ባለው የFamilyGuard የልጅ መተግበሪያ ውስጥ አስገቡ።',
+  'Create a profile, then pair their phone to see screen time and set limits.':
+      'መገለጫ ፍጠሩ፣ ከዚያ የማያ ገጽ ጊዜን ለማየትና ገደቦችን ለማዘጋጀት ስልካቸውን አጣምሩ።',
+  'Create account':
+      'መለያ ፍጠር',
+  'Create an account':
+      'መለያ ይፍጠሩ',
+  'Create code':
+      'ኮድ ፍጠር',
+  'Create your account':
+      'መለያዎን ይፍጠሩ',
+  'Daily limit reached':
+      'የዕለት ገደብ ደርሷል',
+  'Daily report':
+      'የዕለት ሪፖርት',
+  'Daily screen time':
+      'የዕለት የማያ ገጽ ጊዜ',
+  'Daily summary':
+      'የዕለት ማጠቃለያ',
+  'Daily time for {label}':
+      'ለ{label} የዕለት ጊዜ',
+  'Day':
+      'ቀን',
+  'Decline':
+      'ውድቅ አድርግ',
+  'Defines "today" for reports and bedtime':
+      'ለሪፖርቶችና ለመኝታ ሰዓት «ዛሬ»ን ይወስናል',
+  'Delete':
+      'ሰርዝ',
+  'Delete my account':
+      'መለያዬን ሰርዝ',
+  'Delete your account?':
+      'መለያዎን ይሰርዙ?',
+  'Delivery status':
+      'የመላኪያ ሁኔታ',
+  'Device':
+      'መሣሪያ',
+  'Device connection':
+      'የመሣሪያ ግንኙነት',
+  'Devices':
+      'መሣሪያዎች',
+  'Devices are paired to a child profile.':
+      'መሣሪያዎች ከልጅ መገለጫ ጋር ይጣመራሉ።',
+  'Disconnect Google':
+      'Googleን አቋርጥ',
+  'Dismiss':
+      'አሰናብት',
+  'Done':
+      'ተጠናቋል',
+  'Each day':
+      'በየቀኑ',
+  'Each day of the week':
+      'በሳምንቱ ውስጥ በየቀኑ',
+  'Each week, FamilyGuard\'s server sends a short list of numbers to an AI service (Anthropic\'s Claude) so it can write a summary in words.':
+      'በየሳምንቱ የFamilyGuard አገልጋይ ማጠቃለያውን በቃላት እንዲጽፍ አጭር የቁጥሮች ዝርዝር ወደ AI አገልግሎት (የAnthropic Claude) ይልካል።',
+  'Edit or renew':
+      'አርም ወይም አድስ',
+  'Email':
+      'ኢሜይል',
+  'Enable':
+      'አንቃ',
+  'Ends':
+      'ያበቃል',
+  'Ends automatically in about {hours} h. While it is on, the phone reports its location even if sharing is off.':
+      'በራሱ በ{hours} ሰዓት ገደማ ውስጥ ያበቃል። በሚሰራበት ጊዜ መጋራት ቢጠፋም ስልኩ አካባቢውን ይናገራል።',
+  'Enforced':
+      'ተፈጻሚ ሆኗል',
+  'Enforced · {t}':
+      'ተፈጻሚ ሆኗል · {t}',
+  'Enter a name':
+      'ስም ያስገቡ',
+  'Enter a package name like com.example.app':
+      'እንደ com.example.app ያለ የጥቅል ስም ያስገቡ',
+  'Enter a valid email':
+      'ትክክለኛ ኢሜይል ያስገቡ',
+  'Enter a valid year':
+      'ትክክለኛ ዓመት ያስገቡ',
+  'Enter a website like example.com':
+      'እንደ example.com ያለ ድረ ገጽ ያስገቡ',
+  'Enter this code on the phone':
+      'ይህን ኮድ በስልኩ ላይ ያስገቡ',
+  'Enter your email':
+      'ኢሜይልዎን ያስገቡ',
+  'Enter your name':
+      'ስምዎን ያስገቡ',
+  'Enter your password':
+      'የይለፍ ቃልዎን ያስገቡ',
+  'Entertainment hours':
+      'የመዝናኛ ሰዓቶች',
+  'Erase':
+      'አጥፋ',
+  'Erase FamilyGuard data':
+      'የFamilyGuard ውሂብ አጥፋ',
+  'Erase FamilyGuard data…':
+      'የFamilyGuard ውሂብ አጥፋ…',
+  'Erase FamilyGuard from this phone?':
+      'FamilyGuardን ከዚህ ስልክ ይጥፋ?',
+  'Erase cancelled.':
+      'ማጥፋቱ ተሰርዟል።',
+  'Erase requested. It happens the next time the phone connects.':
+      'ማጥፋት ተጠይቋል። ስልኩ በሚቀጥለው ጊዜ ሲገናኝ ይፈጸማል።',
+  'Erased':
+      'ጠፍቷል',
+  'Every 2 hours':
+      'በየ2 ሰዓቱ',
+  'Every 3 hours':
+      'በየ3 ሰዓቱ',
+  'Every 4 hours':
+      'በየ4 ሰዓቱ',
+  'Every 6 hours':
+      'በየ6 ሰዓቱ',
+  'Every Monday morning: screen time for each child over the past week':
+      'በየሰኞ ጠዋት፦ ላለፈው ሳምንት የእያንዳንዱ ልጅ የማያ ገጽ ጊዜ',
+  'Every day':
+      'በየቀኑ',
+  'Every evening at 8 pm: screen time for each child today (off unless you turn it on)':
+      'በየምሽቱ 20:00፦ የእያንዳንዱ ልጅ የዛሬ የማያ ገጽ ጊዜ (ካላበሩት ጠፍቷል)',
+  'Every hour':
+      'በየሰዓቱ',
+  'Every phone is connected and protected. Nothing needs your attention.':
+      'ሁሉም ስልኮች ተገናኝተዋል የተጠበቁም ናቸው። ትኩረት የሚፈልግ ምንም ነገር የለም።',
+  'Expired. Close and create a new code.':
+      'ጊዜው አልፏል። ዝጉና አዲስ ኮድ ፍጠሩ።',
+  'Expires in {mm}:{ss} · works once':
+      'በ{mm}:{ss} ውስጥ ያበቃል · አንድ ጊዜ ብቻ ይሰራል',
+  'Export as PDF':
+      'እንደ PDF ላክ',
+  'Export day as PDF':
+      'ቀኑን እንደ PDF ላክ',
+  'Failed':
+      'አልተሳካም',
+  'Failed: {code}':
+      'አልተሳካም፦ {code}',
+  'Family dashboard':
+      'የቤተሰብ ዳሽቦርድ',
+  'FamilyGuard AI':
+      'FamilyGuard AI',
+  'FamilyGuard will be visible on the phone. Your child will see exactly what is monitored and must accept it before the phone connects.':
+      'FamilyGuard በስልኩ ላይ ይታያል። ልጃችሁ ምን እንደሚከታተል በትክክል ያያል፤ ስልኩ ከመገናኘቱ በፊት መቀበል አለበት።',
+  'FamilyGuard will erase its own data on the phone (limits, saved usage and sign-in) and unpair it the next time it connects. Your child\'s photos, messages and accounts are not touched, and this does not wipe the phone.':
+      'FamilyGuard በስልኩ ላይ ያለውን የራሱን ውሂብ (ገደቦች፣ የተቀመጠ አጠቃቀም እና መግቢያ) ያጠፋል፤ በሚቀጥለው ጊዜ ሲገናኝም ያላቅቀዋል። የልጃችሁ ፎቶዎች፣ መልዕክቶችና መለያዎች አይነኩም፤ ይህ ስልኩን አያጸዳም።',
+  'Fill in common limits and a bedtime for {child}\'s age, then change whatever you like.':
+      'ለ{child} ዕድሜ የተለመዱ ገደቦችንና የመኝታ ሰዓት ሙሉ፤ ከዚያ የፈለጋችሁትን ቀይሩ።',
+  'Filled in. Look it over, then press Save and send to device.':
+      'ተሞልቷል። ይመልከቱት፣ ከዚያ አስቀምጥ እና ወደ መሣሪያ ላክ የሚለውን ይጫኑ።',
+  'Find it':
+      'ፈልገው',
+  'Find phone':
+      'ስልክ ፈልግ',
+  'Find this phone':
+      'ይህን ስልክ ፈልግ',
+  'Find {name}':
+      '{name}ን ፈልግ',
+  'First name':
+      'የመጀመሪያ ስም',
+  'For younger children: limit calls to numbers you approve. Add at least one contact first.':
+      'ለትናንሽ ልጆች፦ ጥሪዎችን በምትፈቅዷቸው ቁጥሮች ብቻ ገድቡ። መጀመሪያ ቢያንስ አንድ እውቂያ ጨምሩ።',
+  'From':
+      'ከ',
+  'Games':
+      'ጨዋታዎች',
+  'Games: no separate limit':
+      'ጨዋታዎች፦ የተለየ ገደብ የለም',
+  'Games: {games} a day':
+      'ጨዋታዎች፦ በቀን {games}',
+  'Give 15 min instead':
+      'በምትኩ 15 ደቂቃ ስጥ',
+  'Google account':
+      'የGoogle መለያ',
+  'Google did not return a sign-in token. Please try again.':
+      'Google የመግቢያ ቶከን አልመለሰም። እባክዎ እንደገና ይሞክሩ።',
+  'Google is connected. You can now sign in with it.':
+      'Google ተገናኝቷል። አሁን በእሱ መግባት ይችላሉ።',
+  'Google is the only way into this account, so it cannot be disconnected.':
+      'Google ወደዚህ መለያ የሚያስገባው ብቸኛ መንገድ ነው፤ ስለዚህ ሊቋረጥ አይችልም።',
+  'Google sign-in did not work ({code}). Check your connection and try again.':
+      'የGoogle መግቢያ አልሰራም ({code})። ግንኙነታችሁን ፈትሹና እንደገና ሞክሩ።',
+  'Granted {granted} min':
+      '{granted} ደቂቃ ተሰጥቷል',
+  'Healthy screen habits, together.':
+      'ጤናማ የማያ ገጽ ልማዶች፣ በጋራ።',
+  'Home':
+      'መነሻ',
+  'Home, School…':
+      'ቤት፣ ትምህርት ቤት…',
+  'How it works now':
+      'አሁን እንዴት እንደሚሰራ',
+  'How long this app can be used in one day. You do not pick the hours: it can be used any time until the allowance is used up. It resets at midnight on the phone.':
+      'ይህ መተግበሪያ በአንድ ቀን ውስጥ ምን ያህል ጊዜ መጠቀም እንደሚቻል። ሰዓቶቹን አትመርጡም፤ ድርሻው እስኪያልቅ ድረስ በማንኛውም ሰዓት መጠቀም ይቻላል። በስልኩ ላይ እኩለ ሌሊት ላይ እንደገና ይጀምራል።',
+  'I already have an account':
+      'አስቀድሞ መለያ አለኝ',
+  'I am authorised to supervise this device and I have told {child}.':
+      'ይህን መሣሪያ የመቆጣጠር ሥልጣን አለኝ፤ ለ{child} ነግሬዋለሁ።',
+  'I am the parent or legal guardian of the children I will add, and I will tell them how their device is supervised.':
+      'እኔ የምጨምራቸው ልጆች ወላጅ ወይም ሕጋዊ አሳዳጊ ነኝ፤ መሣሪያቸው እንዴት እንደሚቆጣጠር እነግራቸዋለሁ።',
+  'I confirm':
+      'አረጋግጣለሁ',
+  'I understand':
+      'ገብቶኛል',
+  'I\'ve seen this':
+      'አይቻለሁ',
+  'If the phone is stolen, ask FamilyGuard to erase its own data from it and unpair it. This does not touch your child\'s photos, messages or accounts.':
+      'ስልኩ ከተሰረቀ FamilyGuard የራሱን ውሂብ ከስልኩ እንዲያጠፋና እንዲያላቅቅ ጠይቁ። ይህ የልጃችሁን ፎቶዎች፣ መልዕክቶች ወይም መለያዎች አይነካም።',
+  'Info':
+      'መረጃ',
+  'Insights':
+      'ግንዛቤዎች',
+  'International format, starting with +':
+      'ዓለም አቀፍ ቅርጸት፣ በ+ የሚጀምር',
+  'It works on website names only, using the phone\'s DNS lookups. {v} sees the Android "VPN" icon and is told about these rules. It cannot block a single page, and a browser that uses its own secure DNS can get around it. It needs the FamilyGuard app on the phone and the VPN permission granted. While rules are on, FamilyGuard also counts which websites were looked up (names only) for the Safety screen.':
+      'የሚሰራው በድረ ገጽ ስሞች ብቻ ነው፣ የስልኩን DNS ፍለጋዎች በመጠቀም። {v} የአንድሮይድ «VPN» ምልክትን ያያል፤ ስለእነዚህ ደንቦችም ይነገረዋል። አንድን ገጽ ብቻ ማገድ አይችልም፤ የራሱን ደህንነቱ የተጠበቀ DNS የሚጠቀም አሳሽም ሊያልፈው ይችላል። በስልኩ ላይ የFamilyGuard መተግበሪያ እና የVPN ፈቃድ ያስፈልገዋል። ደንቦቹ ሲበሩ FamilyGuard ለደህንነት ማያ ገጹ የትኞቹ ድረ ገጾች እንደተፈለጉ (ስሞች ብቻ) ይቆጥራል።',
+  'Keep it':
+      'አቆየው',
+  'Keep protection on':
+      'ጥበቃውን አቆይ',
+  'Language':
+      'ቋንቋ',
+  'Last 24 hours':
+      'ያለፉት 24 ሰዓታት',
+  'Last 7 days':
+      'ያለፉት 7 ቀናት',
+  'Last known location':
+      'መጨረሻ የታወቀ አካባቢ',
+  'Last known {capturedAt}':
+      'መጨረሻ የታወቀው {capturedAt}',
+  'Last seen {lastSeenAt}':
+      'መጨረሻ የታየው {lastSeenAt}',
+  'Last seen {lastSeenAt} · last sync {lastSyncAt}':
+      'መጨረሻ የታየው {lastSeenAt} · መጨረሻ ማመሳሰል {lastSyncAt}',
+  'Latitude':
+      'ኬክሮስ',
+  'Left':
+      'ወጥቷል',
+  'Limit':
+      'ገደብ',
+  'Limit violations':
+      'የገደብ ጥሰቶች',
+  'Limits':
+      'ገደቦች',
+  'Limits and schedules':
+      'ገደቦች እና መርሐ ግብሮች',
+  'Locate now':
+      'አሁን አግኝ',
+  'Location':
+      'አካባቢ',
+  'Location check-ins':
+      'የአካባቢ ማረጋገጫዎች',
+  'Location sharing is off, so you will not get arrival or leaving alerts yet. Turn it on in Location.':
+      'የአካባቢ መጋራት ጠፍቷል፤ ስለዚህ የመድረስ ወይም የመውጣት ማንቂያዎች እስካሁን አይደርሷችሁም። በአካባቢ ክፍል ውስጥ አብሩት።',
+  'Location sharing turned off. Past locations are not deleted by this.':
+      'የአካባቢ መጋራት ጠፍቷል። ያለፉ አካባቢዎች በዚህ አይሰረዙም።',
+  'Log in':
+      'ግባ',
+  'Log out':
+      'ውጣ',
+  'Longitude':
+      'ኬንትሮስ',
+  'Lost mode':
+      'የጠፋ ሁነታ',
+  'Lost mode is off.':
+      'የጠፋ ሁነታ ጠፍቷል።',
+  'Lost mode is on. Every guardian was told.':
+      'የጠፋ ሁነታ በርቷል። ሁሉም አሳዳጊዎች ተነግሯቸዋል።',
+  'Lost mode off':
+      'የጠፋ ሁነታ ጠፍቷል',
+  'Manage':
+      'አስተዳድር',
+  'Mark all read':
+      'ሁሉንም እንደተነበበ ምልክት አድርግ',
+  'Max {allowance} a day':
+      'በቀን ቢበዛ {allowance}',
+  'Message on the screen':
+      'በማያ ገጹ ላይ መልዕክት',
+  'Mon-Fri':
+      'ሰኞ-ዓርብ',
+  'Month':
+      'ወር',
+  'Monthly report':
+      'የወር ሪፖርት',
+  'Most used apps':
+      'ብዙ የተጠቀሙባቸው መተግበሪያዎች',
+  'Most used this week':
+      'በዚህ ሳምንት ብዙ የተጠቀሙባቸው',
+  'Most visited':
+      'ብዙ የተጎበኙ',
+  'Mum, Nana…':
+      'እማዬ፣ አያት…',
+  'Name':
+      'ስም',
+  'Needs attention':
+      'ትኩረት ይፈልጋል',
+  'Needs the latest FamilyGuard app on the child\'s phone. The list is sent signed and applied by the phone.':
+      'በልጁ ስልክ ላይ የቅርብ ጊዜውን የFamilyGuard መተግበሪያ ይፈልጋል። ዝርዝሩ ተፈርሞ ይላካል፣ በስልኩም ይተገበራል።',
+  'Needs you':
+      'እርስዎን ይፈልጋል',
+  'Never sent:':
+      'ፈጽሞ የማይላክ፦',
+  'New app':
+      'አዲስ መተግበሪያ',
+  'New apps and unusually high screen time show up here. FamilyGuard never reads messages.':
+      'አዳዲስ መተግበሪያዎች እና ያልተለመደ ከፍተኛ የማያ ገጽ ጊዜ እዚህ ይታያሉ። FamilyGuard መልዕክቶችን በፍጹም አያነብም።',
+  'Next day':
+      'ቀጣይ ቀን',
+  'Next month':
+      'ቀጣይ ወር',
+  'Next week':
+      'ቀጣይ ሳምንት',
+  'No active devices':
+      'ንቁ መሣሪያዎች የሉም',
+  'No allowed websites. Allowing a site turns on "only these websites".':
+      'የተፈቀዱ ድረ ገጾች የሉም። ድረ ገጽ መፍቀድ «እነዚህ ድረ ገጾች ብቻ»ን ያበራል።',
+  'No answer':
+      'መልስ የለም',
+  'No answer from the phone':
+      'ከስልኩ መልስ የለም',
+  'No apps yet':
+      'እስካሁን መተግበሪያ የለም',
+  'No blocked websites.':
+      'የታገዱ ድረ ገጾች የሉም።',
+  'No child selected':
+      'ምንም ልጅ አልተመረጠም',
+  'No device paired':
+      'ምንም መሣሪያ አልተጣመረም',
+  'No device paired yet':
+      'እስካሁን ምንም መሣሪያ አልተጣመረም',
+  'No devices':
+      'መሣሪያዎች የሉም',
+  'No devices yet':
+      'እስካሁን መሣሪያዎች የሉም',
+  'No location has been reported by this phone yet.':
+      'ይህ ስልክ እስካሁን ምንም አካባቢ አልተናገረም።',
+  'No location was available.':
+      'ምንም አካባቢ አልተገኘም።',
+  'No location yet. Turn on location sharing first, or type the coordinates.':
+      'እስካሁን አካባቢ የለም። መጀመሪያ የአካባቢ መጋራትን አብሩ፣ ወይም መጋጠሚያዎቹን ይተይቡ።',
+  'No locations recorded yet.':
+      'እስካሁን የተመዘገበ አካባቢ የለም።',
+  'No paired device yet.':
+      'እስካሁን የተጣመረ መሣሪያ የለም።',
+  'No paired phone yet.':
+      'እስካሁን የተጣመረ ስልክ የለም።',
+  'No phone alerts during these hours. They still appear in the app. An SOS or protection being switched off always rings.':
+      'በእነዚህ ሰዓቶች የስልክ ማንቂያዎች የሉም። አሁንም በመተግበሪያው ውስጥ ይታያሉ። SOS ወይም ጥበቃ መጥፋት ሁልጊዜ ያሰማል።',
+  'No requests':
+      'ጥያቄዎች የሉም',
+  'No screen-time limit or bedtime is set yet.':
+      'እስካሁን የማያ ገጽ ጊዜ ገደብ ወይም የመኝታ ሰዓት አልተዘጋጀም።',
+  'No summary yet.':
+      'እስካሁን ማጠቃለያ የለም።',
+  'No time':
+      'ጊዜ የለም',
+  'No usage reported yet. It appears after the child\'s phone syncs.':
+      'እስካሁን ምንም አጠቃቀም አልተዘገበም። የልጁ ስልክ ከተመሳሰለ በኋላ ይታያል።',
+  'None':
+      'ምንም',
+  'None open':
+      'ምንም የተከፈተ የለም',
+  'None today':
+      'ዛሬ የለም',
+  'Not confirmed in time':
+      'በጊዜው አልተረጋገጠም',
+  'Not connected':
+      'አልተገናኘም',
+  'Not enough usage data yet. Insights appear after a few days of measured use.':
+      'እስካሁን በቂ የአጠቃቀም መረጃ የለም። ግንዛቤዎች ከጥቂት ቀናት የተለካ አጠቃቀም በኋላ ይታያሉ።',
+  'Not now':
+      'አሁን አይደለም',
+  'Not sure where to start?':
+      'ከየት እንደሚጀምሩ አያውቁም?',
+  'Nothing blocked':
+      'ምንም አልታገደም',
+  'Nothing more will be sent, and the saved summaries are deleted.':
+      'ተጨማሪ ምንም አይላክም፤ የተቀመጡት ማጠቃለያዎችም ይሰረዛሉ።',
+  'Nothing reported yet. It appears after {child}\'s phone sends its first browsing summary.':
+      'እስካሁን ምንም አልተዘገበም። የ{child} ስልክ የመጀመሪያ የአሰሳ ማጠቃለያውን ከላከ በኋላ ይታያል።',
+  'Nothing to compare with':
+      'ለማወዳደር ምንም የለም',
+  'Nothing to review':
+      'ለመገምገም ምንም የለም',
+  'Nothing unusual this week':
+      'በዚህ ሳምንት ያልተለመደ ነገር የለም',
+  'Nothing yet':
+      'እስካሁን ምንም የለም',
+  'Notifications':
+      'ማሳወቂያዎች',
+  'Off':
+      'ጠፍቷል',
+  'Off by default. Turning this on asks {child} to allow it on their phone; nothing is shared until they agree.':
+      'በነባሪ ጠፍቷል። ማብራቱ {child} በስልኩ ላይ እንዲፈቅድ ይጠይቃል፤ እስኪስማማ ድረስ ምንም አይጋራም።',
+  'Offline':
+      'ከመስመር ውጭ',
+  'On a phone set up in managed mode this is a real lock. On other phones Android lets your child switch protection off in Settings without this password; you are still alerted the moment that happens.':
+      'በሚተዳደር ሁነታ በተዘጋጀ ስልክ ላይ ይህ እውነተኛ መቆለፊያ ነው። በሌሎች ስልኮች ላይ አንድሮይድ ልጃችሁ ያለዚህ የይለፍ ቃል በቅንብሮች ውስጥ ጥበቃውን እንዲያጠፋ ይፈቅዳል፤ ሲሆን ግን ወዲያውኑ ማንቂያ ይደርሳችኋል።',
+  'On the 1st of the month: screen time for each child over the past month':
+      'በወሩ 1ኛ ቀን፦ ላለፈው ወር የእያንዳንዱ ልጅ የማያ ገጽ ጊዜ',
+  'Online':
+      'መስመር ላይ',
+  'Only "Enforced" means the device applied the rule and checked it. "Sent" only means we handed it over.':
+      '«ተፈጻሚ ሆኗል» ማለት መሣሪያው ደንቡን ተግብሮ አረጋግጧል ማለት ብቻ ነው። «ተልኳል» ማለት ግን አሳልፈን ሰጥተናል ማለት ብቻ ነው።',
+  'Only after':
+      'ከዚህ በኋላ ብቻ',
+  'Only allow games, social and video during these hours':
+      'ጨዋታዎችን፣ ማህበራዊ ሚዲያ እና ቪዲዮን በእነዚህ ሰዓቶች ብቻ ፍቀድ',
+  'Only allowed sites':
+      'የተፈቀዱ ድረ ገጾች ብቻ',
+  'Only the family owner can turn this on.':
+      'ይህን ማብራት የሚችለው የቤተሰቡ ባለቤት ብቻ ነው።',
+  'Only these numbers':
+      'እነዚህ ቁጥሮች ብቻ',
+  'Open':
+      'ክፈት',
+  'Open in Maps':
+      'በካርታ ክፈት',
+  'Or choose: {custom}':
+      'ወይም ይምረጡ፦ {custom}',
+  'Other':
+      'ሌላ',
+  'Overnight is fine: 9:30 PM to 6:00 AM runs through the night.':
+      'ሌሊት ማለፍ ችግር የለውም፦ ከምሽቱ 9:30 እስከ ጠዋቱ 6:00 ሌሊቱን ሙሉ ይሰራል።',
+  'PM':
+      'ከሰዓት',
+  'Pair a device':
+      'መሣሪያ አጣምር',
+  'Pair a new device':
+      'አዲስ መሣሪያ አጣምር',
+  'Pair {child}\'s phone':
+      'የ{child}ን ስልክ አጣምር',
+  'Pair {child}\'s phone to start seeing screen time and apply limits.':
+      'የማያ ገጽ ጊዜን ማየትና ገደቦችን መተግበር ለመጀመር የ{child}ን ስልክ አጣምሩ።',
+  'Paired':
+      'ተጣምሯል',
+  'Pairing code {join}':
+      'የማጣመሪያ ኮድ {join}',
+  'Password':
+      'የይለፍ ቃል',
+  'Password (6 to 8 digits)':
+      'የይለፍ ቃል (ከ6 እስከ 8 አሃዞች)',
+  'Phone answered':
+      'ስልኩ መልሷል',
+  'Phone is working on it':
+      'ስልኩ እየሰራበት ነው',
+  'Phone number':
+      'ስልክ ቁጥር',
+  'Phone number to call (optional)':
+      'የሚደወልበት ስልክ ቁጥር (አማራጭ)',
+  'Phone rang':
+      'ስልኩ ጮኋል',
+  'Phone status':
+      'የስልክ ሁኔታ',
+  'Pick something that is not a simple pattern like 123456 or 000000.':
+      'እንደ 123456 ወይም 000000 ያለ ቀላል ስርዓተ ጥለት ያልሆነ ነገር ይምረጡ።',
+  'Please confirm you are the parent or legal guardian.':
+      'እባክዎ ወላጅ ወይም ሕጋዊ አሳዳጊ መሆንዎን ያረጋግጡ።',
+  'Please try again.':
+      'እባክዎ እንደገና ይሞክሩ።',
+  'Preparing PDF…':
+      'PDF በማዘጋጀት ላይ…',
+  'Previous day':
+      'ያለፈው ቀን',
+  'Previous month':
+      'ያለፈው ወር',
+  'Previous week':
+      'ያለፈው ሳምንት',
+  'Protected':
+      'የተጠበቀ',
+  'Protection health':
+      'የጥበቃ ጤና',
+  'Protection off':
+      'ጥበቃ ጠፍቷል',
+  'Queued':
+      'ተሰልፏል',
+  'Quiet hours':
+      'ጸጥታ ሰዓቶች',
+  'Radius (metres)':
+      'ራዲየስ (ሜትር)',
+  'Received':
+      'ደርሷል',
+  'Removal blocked by the phone':
+      'ማስወገዱ በስልኩ ታግዷል',
+  'Removal needs admin switched off first':
+      'ማስወገድ መጀመሪያ አድሚኑ እንዲጠፋ ይፈልጋል',
+  'Removal password':
+      'የማስወገድ የይለፍ ቃል',
+  'Removal password saved. {child}\'s phone will ask for it.':
+      'የማስወገድ የይለፍ ቃል ተቀምጧል። የ{child} ስልክ ይጠይቀዋል።',
+  'Removal request':
+      'የማስወገድ ጥያቄ',
+  'Remove':
+      'አስወግድ',
+  'Remove limit':
+      'ገደቡን አስወግድ',
+  'Remove {domain}':
+      '{domain}ን አስወግድ',
+  'Remove {name}':
+      '{name}ን አስወግድ',
+  'Replaced':
+      'ተተክቷል',
+  'Replaced by a newer request':
+      'በአዲስ ጥያቄ ተተክቷል',
+  'Reported by the device':
+      'በመሣሪያው የተዘገበ',
+  'Reported {when}':
+      'የተዘገበው {when}',
+  'Reports':
+      'ሪፖርቶች',
+  'Reports show measured usage only. Today and recent days can still grow while the phone uploads.':
+      'ሪፖርቶች የተለካ አጠቃቀምን ብቻ ያሳያሉ። ስልኩ እየሰቀለ ሳለ ዛሬና የቅርብ ቀናት አሁንም ሊጨምሩ ይችላሉ።',
+  'Reports show measured usage only. Use Week or Month for comparisons over time.':
+      'ሪፖርቶች የተለካ አጠቃቀምን ብቻ ያሳያሉ። በጊዜ ሂደት ለማወዳደር ሳምንት ወይም ወር ይጠቀሙ።',
+  'Request':
+      'ጥያቄ',
+  'Request declined':
+      'ጥያቄው ውድቅ ተደርጓል',
+  'Requested {requestedAt}. It happens the next time the phone connects. You can cancel until the phone starts.':
+      'የተጠየቀው {requestedAt}። ስልኩ በሚቀጥለው ጊዜ ሲገናኝ ይፈጸማል። ስልኩ እስኪጀምር ድረስ መሰረዝ ይችላሉ።',
+  'Ring for 30 s':
+      'ለ30 ሰከንድ አደውል',
+  'Routine update':
+      'መደበኛ ዝማኔ',
+  'SOS alerts':
+      'የSOS ማንቂያዎች',
+  'SOS alerts, safe zones, new apps, battery, browsing summary and trusted contacts.':
+      'የSOS ማንቂያዎች፣ አስተማማኝ ዞኖች፣ አዳዲስ መተግበሪያዎች፣ ባትሪ፣ የአሰሳ ማጠቃለያ እና የታመኑ እውቂያዎች።',
+  'Safe zones':
+      'አስተማማኝ ዞኖች',
+  'Safety':
+      'ደህንነት',
+  'Safety signals':
+      'የደህንነት ምልክቶች',
+  'Sat-Sun':
+      'ቅዳሜ-እሁድ',
+  'Save':
+      'አስቀምጥ',
+  'Save and send to device':
+      'አስቀምጥ እና ወደ መሣሪያ ላክ',
+  'Saved and sent to {activeDevices} device(s). Track it under Alerts.':
+      'ተቀምጧል ወደ {activeDevices} መሣሪያ(ዎች) ተልኳል። በማንቂያዎች ውስጥ ይከታተሉት።',
+  'Saved.':
+      'ተቀምጧል።',
+  'Saved. It will apply when a device is paired.':
+      'ተቀምጧል። መሣሪያ ሲጣመር ይተገበራል።',
+  'Saved. {child}\'s phone will apply this once it receives it.':
+      'ተቀምጧል። የ{child} ስልክ ሲቀበለው ይተገብረዋል።',
+  'Schedules':
+      'መርሐ ግብሮች',
+  'School':
+      'ትምህርት ቤት',
+  'Screen time':
+      'የማያ ገጽ ጊዜ',
+  'See how your child uses their phone and set limits that are clear, fair and visible to them.':
+      'ልጃችሁ ስልኩን እንዴት እንደሚጠቀም ተመልከቱ፣ ግልጽ፣ ፍትሐዊና ለእነሱም የሚታዩ ገደቦችን አዘጋጁ።',
+  'See where {child}\'s phone was last. Off by default.':
+      'የ{child} ስልክ መጨረሻ የት እንደነበር ይመልከቱ። በነባሪ ጠፍቷል።',
+  'Seen {lastSeenAt}':
+      'የታየው {lastSeenAt}',
+  'Sent':
+      'ተልኳል',
+  'Sent as the phone was switched off':
+      'ስልኩ ሲጠፋ የተላከ',
+  'Sent just before the battery ran low':
+      'ባትሪው ዝቅ ከማለቱ በፊት የተላከ',
+  'Sent to the phone':
+      'ወደ ስልኩ ተልኳል',
+  'Sent when you asked for it':
+      'ሲጠይቁ የተላከ',
+  'Sent while in lost mode':
+      'በጠፋ ሁነታ ላይ ሳለ የተላከ',
+  'Sent:':
+      'የተላከ፦',
+  'Server':
+      'አገልጋይ',
+  'Set a daily limit in Schedules.':
+      'በመርሐ ግብሮች ውስጥ የዕለት ገደብ ያዘጋጁ።',
+  'Set a password':
+      'የይለፍ ቃል አዘጋጅ',
+  'Set a removal password':
+      'የማስወገድ የይለፍ ቃል አዘጋጅ',
+  'Set daily time':
+      'የዕለት ጊዜ አዘጋጅ',
+  'Set limits':
+      'ገደቦችን አዘጋጅ',
+  'Set {when}. {child}\'s phone asks for it before FamilyGuard can be removed. Five wrong tries lock removal for 15 minutes and you are told.':
+      '{when} ተዘጋጅቷል። የ{child} ስልክ FamilyGuard ከመወገዱ በፊት ይጠይቀዋል። አምስት የተሳሳቱ ሙከራዎች ማስወገድን ለ15 ደቂቃ ይቆልፋሉ፤ እናንተም ይነገራችኋል።',
+  'Settings':
+      'ቅንብሮች',
+  'Setup':
+      'ማዋቀር',
+  'Share location':
+      'አካባቢ አጋራ',
+  'Signing up as {email}':
+      'እንደ {email} በመመዝገብ ላይ',
+  'Social media':
+      'ማህበራዊ ሚዲያ',
+  'Social media: no separate limit':
+      'ማህበራዊ ሚዲያ፦ የተለየ ገደብ የለም',
+  'Social media: {social} a day':
+      'ማህበራዊ ሚዲያ፦ በቀን {social}',
+  'Some blocked':
+      'አንዳንዶቹ ታግደዋል',
+  'Some devices use Basic enforcement: a block covers the app with a screen but a determined child can bypass it. Strong enforcement needs the device set up in managed mode.':
+      'አንዳንድ መሣሪያዎች መሠረታዊ ማስፈጸሚያ ይጠቀማሉ፦ ማገዱ መተግበሪያውን በማያ ገጽ ይሸፍናል፣ ቆርጦ የተነሳ ልጅ ግን ሊያልፈው ይችላል። ጠንካራ ማስፈጸሚያ መሣሪያው በሚተዳደር ሁነታ እንዲዘጋጅ ይፈልጋል።',
+  'Something went wrong':
+      'የሆነ ችግር ተፈጥሯል',
+  'Something went wrong ({statusCode}).':
+      'የሆነ ችግር ተፈጥሯል ({statusCode})።',
+  'Something went wrong. Please try again.':
+      'የሆነ ችግር ተፈጥሯል። እባክዎ እንደገና ይሞክሩ።',
+  'Start and end times must differ.':
+      'የመጀመሪያና የማብቂያ ሰዓቶች መለያየት አለባቸው።',
+  'Starts':
+      'ይጀምራል',
+  'Status updates when the device confirms. See Alerts for results.':
+      'መሣሪያው ሲያረጋግጥ ሁኔታው ይዘመናል። ውጤቶችን በማንቂያዎች ይመልከቱ።',
+  'Status: {label}':
+      'ሁኔታ፦ {label}',
+  'Still unprotected':
+      'አሁንም ያልተጠበቀ',
+  'Strong':
+      'ጠንካራ',
+  'Strong enforcement':
+      'ጠንካራ ማስፈጸሚያ',
+  'Strong enforcement (a phone set up in managed mode) pauses the app at system level. Basic enforcement covers the app with a screen; a determined child can bypass it. Website filtering works at domain level and does not cover every browser. The app always shows which level each phone is on.':
+      'ጠንካራ ማስፈጸሚያ (በሚተዳደር ሁነታ የተዘጋጀ ስልክ) መተግበሪያውን በሲስተም ደረጃ ያቆመዋል። መሠረታዊ ማስፈጸሚያ መተግበሪያውን በማያ ገጽ ይሸፍናል፤ ቆርጦ የተነሳ ልጅ ሊያልፈው ይችላል። የድረ ገጽ ማጣሪያ በጎራ ደረጃ ይሰራል፤ ሁሉንም አሳሾች አይሸፍንም። መተግበሪያው እያንዳንዱ ስልክ በየትኛው ደረጃ ላይ እንዳለ ሁልጊዜ ያሳያል።',
+  'Study time (school days)':
+      'የጥናት ሰዓት (የትምህርት ቀናት)',
+  'Suggest limits for their age':
+      'ለዕድሜያቸው ገደቦችን ጠቁም',
+  'That was the last allowed website. Without it, {child} can open any website again, except the ones you block.':
+      'ይህ የመጨረሻው የተፈቀደ ድረ ገጽ ነበር። ያለሱ {child} ከምታግዷቸው በስተቀር ማንኛውንም ድረ ገጽ እንደገና መክፈት ይችላል።',
+  'The app list appears after the child\'s phone syncs. You can still block an app above by its package name.':
+      'የመተግበሪያ ዝርዝሩ የልጁ ስልክ ከተመሳሰለ በኋላ ይታያል። አሁንም ከላይ መተግበሪያን በጥቅል ስሙ ማገድ ይችላሉ።',
+  'The phone is connected and protected. Nothing needs your attention.':
+      'ስልኩ ተገናኝቷል የተጠበቀም ነው። ትኩረት የሚፈልግ ምንም ነገር የለም።',
+  'The phone shows that it is being rung. Both only work while the phone is switched on and online.':
+      'ስልኩ እየተደወለበት መሆኑን ያሳያል። ሁለቱም የሚሰሩት ስልኩ ሲበራና መስመር ላይ ሲሆን ብቻ ነው።',
+  'The phone stops being monitored, every restriction and the removal protection are lifted, and your child can then uninstall the app. This cannot be undone; you can pair again with a new code.':
+      'ስልኩ መከታተል ያቆማል፣ ሁሉም ገደቦችና የማስወገድ ጥበቃ ይነሳሉ፣ ልጃችሁም መተግበሪያውን ማራገፍ ይችላል። ይህ ሊመለስ አይችልም፤ በአዲስ ኮድ እንደገና ማጣመር ይችላሉ።',
+  'The phone will ring for 30 seconds, even on silent, once it is online.':
+      'ስልኩ መስመር ላይ ሲሆን በዝምታ ላይ ቢሆንም ለ30 ሰከንድ ይደውላል።',
+  'The phone will show this message on its screen and report its location while lost mode is on. Your child can see that lost mode is on. It ends by itself after 24 hours.':
+      'የጠፋ ሁነታ በርቶ ሳለ ስልኩ ይህን መልዕክት በማያ ገጹ ላይ ያሳያል አካባቢውንም ይናገራል። ልጃችሁ የጠፋ ሁነታ መብራቱን ማየት ይችላል። ከ24 ሰዓት በኋላ በራሱ ያበቃል።',
+  'The server took too long to respond. Check your connection.':
+      'አገልጋዩ ለመመለስ ረጅም ጊዜ ወስዷል። ግንኙነታችሁን ፈትሹ።',
+  'The start time must be before the end time.':
+      'የመጀመሪያው ሰዓት ከማብቂያው ሰዓት በፊት መሆን አለበት።',
+  'The summary can be wrong, so it is labelled as written by an AI. You can turn this off at any time; that also deletes the saved summaries.':
+      'ማጠቃለያው ሊሳሳት ይችላል፤ ስለዚህ በAI የተጻፈ ተብሎ ተሰይሟል። በማንኛውም ጊዜ ማጥፋት ይችላሉ፤ ይህም የተቀመጡትን ማጠቃለያዎች ይሰርዛል።',
+  'The two passwords do not match.':
+      'ሁለቱ የይለፍ ቃሎች አይመሳሰሉም።',
+  'These are common starting values, not rules. Every child is different, so adjust them. Nothing is sent until you press Save.':
+      'እነዚህ የተለመዱ መነሻ እሴቶች ናቸው እንጂ ደንቦች አይደሉም። እያንዳንዱ ልጅ የተለየ ነው፤ ስለዚህ አስተካክሏቸው። አስቀምጥን እስኪጫኑ ድረስ ምንም አይላክም።',
+  'Things you could ask':
+      'ሊጠይቋቸው የሚችሏቸው ነገሮች',
+  'This also allows its subdomains.':
+      'ይህ ደግሞ ንዑስ ጎራዎቹን ይፈቅዳል።',
+  'This also allows its subdomains. Once you allow a first website, every website that is not allowed is blocked.':
+      'ይህ ደግሞ ንዑስ ጎራዎቹን ይፈቅዳል። የመጀመሪያውን ድረ ገጽ አንዴ ከፈቀዱ፣ ያልተፈቀደ ማንኛውም ድረ ገጽ ይታገዳል።',
+  'This also blocks its subpages and subdomains (for example m.example.com). It cannot block one page or one search on a site.':
+      'ይህ ደግሞ ንዑስ ገጾቹንና ንዑስ ጎራዎቹን ያግዳል (ለምሳሌ m.example.com)። በአንድ ድረ ገጽ ላይ አንድን ገጽ ወይም ፍለጋ ብቻ ማገድ አይችልም።',
+  'This is where the phone last reported, not necessarily where it is now.':
+      'ስልኩ መጨረሻ የተናገረው ይህ ነው፤ አሁን ያለበት ቦታ ላይሆን ይችላል።',
+  'This phone is lost. Please call my parent.':
+      'ይህ ስልክ ጠፍቷል። እባክዎ ወላጄን ይደውሉ።',
+  'This shows the last known location, updated roughly every 15 minutes while the phone is online — it is not a live, real-time tracker. Locations are kept for 14 days.':
+      'ይህ ስልኩ መስመር ላይ ሳለ በየ15 ደቂቃው ገደማ የሚዘምን መጨረሻ የታወቀ አካባቢን ያሳያል — ቀጥታ የእውነተኛ ጊዜ መከታተያ አይደለም። አካባቢዎች ለ14 ቀናት ይቆያሉ።',
+  'This week':
+      'በዚህ ሳምንት',
+  'Time request waiting':
+      'የጊዜ ጥያቄ እየጠበቀ ነው',
+  'Time requests':
+      'የጊዜ ጥያቄዎች',
+  'Timezone':
+      'የሰዓት ሰቅ',
+  'Tip':
+      'ጠቃሚ ምክር',
+  'Today':
+      'ዛሬ',
+  'Too many attempts. Please wait a minute and try again.':
+      'በጣም ብዙ ሙከራዎች። እባክዎ አንድ ደቂቃ ጠብቀው እንደገና ይሞክሩ።',
+  'Trusted contacts':
+      'የታመኑ እውቂያዎች',
+  'Try again':
+      'እንደገና ሞክር',
+  'Turn off':
+      'አጥፋ',
+  'Turn off "only these websites"?':
+      '«እነዚህ ድረ ገጾች ብቻ» ይጥፋ?',
+  'Turn off AI summaries?':
+      'የAI ማጠቃለያዎች ይጥፉ?',
+  'Turn off the removal password?':
+      'የማስወገድ የይለፍ ቃል ይጥፋ?',
+  'Turn on':
+      'አብራ',
+  'Turn on lost mode':
+      'የጠፋ ሁነታን አብራ',
+  'Turn on lost mode below to ask the phone for its location.':
+      'ስልኩን አካባቢውን ለመጠየቅ ከታች የጠፋ ሁነታን ያብሩ።',
+  'Turn on weekly AI summaries?':
+      'ሳምንታዊ የAI ማጠቃለያዎች ይብሩ?',
+  'Turn sharing on above to see where {child}\'s phone was last.':
+      'የ{child} ስልክ መጨረሻ የት እንደነበር ለማየት ከላይ መጋራትን ያብሩ።',
+  'Turn the mode off before removing the last contact.':
+      'የመጨረሻውን እውቂያ ከማስወገድዎ በፊት ሁነታውን ያጥፉ።',
+  'Twice a day':
+      'በቀን ሁለት ጊዜ',
+  'Type':
+      'ዓይነት',
+  'Type it again':
+      'እንደገና ይተይቡ',
+  'Unblock':
+      'ክፈት',
+  'Unread':
+      'ያልተነበቡ',
+  'Until':
+      'እስከ',
+  'Update lost mode':
+      'የጠፋ ሁነታን አዘምን',
+  'Use 6 to 8 digits.':
+      'ከ6 እስከ 8 አሃዞች ይጠቀሙ።',
+  'Use at least 10 characters':
+      'ቢያንስ 10 ቁምፊዎች ይጠቀሙ',
+  'Use the form +201001234567':
+      'በ+201001234567 ቅርጸት ይጠቀሙ',
+  'Use these':
+      'እነዚህን ተጠቀም',
+  'Use this if the phone is lost or stolen. The phone shows your message and reports where it is, even if location sharing is off. Your child can see it is on, and every guardian is notified.':
+      'ስልኩ ከጠፋ ወይም ከተሰረቀ ይህን ይጠቀሙ። ስልኩ መልዕክታችሁን ያሳያል፤ የአካባቢ መጋራት ቢጠፋም የት እንዳለ ይናገራል። ልጃችሁ መብራቱን ማየት ይችላል፤ ሁሉም አሳዳጊዎችም ይነገራሉ።',
+  'Use {child}\'s last known location':
+      'የ{child}ን መጨረሻ የታወቀ አካባቢ ተጠቀም',
+  'Waiting for a device':
+      'መሣሪያ በመጠበቅ ላይ',
+  'Waiting for first update':
+      'የመጀመሪያውን ዝመና በመጠበቅ ላይ',
+  'Waiting for permission':
+      'ፈቃድ በመጠበቅ ላይ',
+  'Waiting for the first update from this phone.':
+      'ከዚህ ስልክ የመጀመሪያውን ዝመና በመጠበቅ ላይ።',
+  'Waiting for the location permission to be granted on this phone.':
+      'በዚህ ስልክ ላይ የአካባቢ ፈቃድ እስኪሰጥ በመጠበቅ ላይ።',
+  'Website':
+      'ድረ ገጽ',
+  'Website names and categories only. FamilyGuard never records full addresses, page titles, searches or content.':
+      'የድረ ገጽ ስሞችና ምድቦች ብቻ። FamilyGuard ሙሉ አድራሻዎችን፣ የገጽ ርዕሶችን፣ ፍለጋዎችን ወይም ይዘትን በፍጹም አይመዘግብም።',
+  'Websites':
+      'ድረ ገጾች',
+  'Week':
+      'ሳምንት',
+  'Weekdays':
+      'የሳምንቱ ቀናት',
+  'Weekends':
+      'ቅዳሜና እሁድ',
+  'Weekly AI summary':
+      'ሳምንታዊ የAI ማጠቃለያ',
+  'Weekly report':
+      'ሳምንታዊ ሪፖርት',
+  'Weekly summary':
+      'ሳምንታዊ ማጠቃለያ',
+  'Welcome back':
+      'እንኳን ደህና መጡ',
+  'What FamilyGuard collects':
+      'FamilyGuard የሚሰበስበው',
+  'What blocking can and cannot do':
+      'ማገድ ምን ማድረግ ይችላል እና አይችልም',
+  'What this can and cannot do':
+      'ይህ ምን ማድረግ ይችላል እና አይችልም',
+  'When your child asks for more time it shows up here.':
+      'ልጃችሁ ተጨማሪ ጊዜ ሲጠይቅ እዚህ ይታያል።',
+  'Whole phone: {weekday} on school days, {weekend} at weekends':
+      'ሙሉ ስልክ፦ በትምህርት ቀናት {weekday}፣ ቅዳሜና እሁድ {weekend}',
+  'Worth a look':
+      'ማየት ተገቢ ነው',
+  'Written by an AI. It can be wrong.':
+      'በAI የተጻፈ። ሊሳሳት ይችላል።',
+  'Year of birth':
+      'የትውልድ ዓመት',
+  'Year only: we do not store full birth dates':
+      'ዓመት ብቻ፦ ሙሉ የትውልድ ቀኖችን አናከማችም',
+  'You appear to be offline':
+      'ከመስመር ውጭ ሆነው ይመስላል',
+  'You are told when the battery is low, when the phone goes offline and when it comes back.':
+      'ባትሪ ሲቀንስ፣ ስልኩ መስመር ሲለቅ እና ሲመለስ ይነገራችኋል።',
+  'You can have up to 500 website rules.':
+      'እስከ 500 የድረ ገጽ ደንቦች ሊኖሩዎት ይችላሉ።',
+  'You can sign in with Google or with your password.':
+      'በGoogle ወይም በይለፍ ቃልዎ መግባት ይችላሉ።',
+  'You will be asked to sign in with Google again to confirm.':
+      'ለማረጋገጥ እንደገና በGoogle እንዲገቡ ይጠየቃሉ።',
+  'You will see time requests, confirmed restrictions and device problems here.':
+      'የጊዜ ጥያቄዎችን፣ የተረጋገጡ ገደቦችን እና የመሣሪያ ችግሮችን እዚህ ያያሉ።',
+  'Your account, children and all usage data are permanently deleted after a 14-day grace period. You can cancel by logging in again before then.':
+      'መለያዎ፣ ልጆችዎ እና ሁሉም የአጠቃቀም ውሂብ ከ14 ቀን የጸጋ ጊዜ በኋላ እስከመጨረሻው ይሰረዛሉ። ከዚያ በፊት እንደገና በመግባት መሰረዝ ይችላሉ።',
+  'Your child always knows what is monitored. Nothing is hidden.':
+      'ልጃችሁ ምን እንደሚከታተል ሁልጊዜ ያውቃል። ምንም አልተደበቀም።',
+  'Your child can still remove the app by switching admin off in Settings. You are alerted the moment that happens. For a real lock, set the phone up in managed mode.':
+      'ልጃችሁ አሁንም በቅንብሮች ውስጥ አድሚንን በማጥፋት መተግበሪያውን ማስወገድ ይችላል። ይህ በሆነበት ቅጽበት ማንቂያ ይደርሳችኋል። ለእውነተኛ መቆለፊያ ስልኩን በሚተዳደር ሁነታ አዘጋጁት።',
+  'Your name':
+      'ስምዎ',
+  'Your session has expired. Please log in again.':
+      'ክፍለ ጊዜዎ አብቅቷል። እባክዎ እንደገና ይግቡ።',
+  'and before':
+      'እና ከዚያ በፊት',
+  'avg {total}/day':
+      'አማካይ {total}/ቀን',
+  'battery {pct}%':
+      'ባትሪ {pct}%',
+  'busiest {date}':
+      'በጣም የተጨናነቀው {date}',
+  'charging':
+      'እየሞላ ነው',
+  'just now':
+      'አሁን',
+  'most used · {ms}':
+      'ብዙ የተጠቀሙበት · {ms}',
+  'never':
+      'በጭራሽ',
+  'no limit set':
+      'ገደብ አልተዘጋጀም',
+  'or':
+      'ወይም',
+  'screen time':
+      'የማያ ገጽ ጊዜ',
+  'screen time · {from} to {to}':
+      'የማያ ገጽ ጊዜ · ከ{from} እስከ {to}',
+  'synced {when}':
+      'የተመሳሰለው {when}',
+  'unknown':
+      'ያልታወቀ',
+  'waiting for the first location':
+      'የመጀመሪያውን አካባቢ በመጠበቅ ላይ',
+  '{activeDays} of {days} days active':
+      'ከ{days} ቀናት ውስጥ {activeDays} ቀናት ንቁ',
+  '{attention} to review':
+      '{attention} ለመገምገም',
+  '{change} vs previous month ({prev})':
+      '{change} ከያለፈው ወር ({prev}) ጋር',
+  '{change} vs previous week ({prev})':
+      '{change} ከያለፈው ሳምንት ({prev}) ጋር',
+  '{childName} must type this before FamilyGuard can be removed from their phone. Keep it to yourself and do not reuse a code you use elsewhere.':
+      'FamilyGuard ከስልኩ ከመወገዱ በፊት {childName} ይህን መተየብ አለበት። ለራሳችሁ ያቆዩት፤ በሌላ ቦታ የምትጠቀሙትን ኮድ አትድገሙ።',
+  '{child} asked for {minutes} min':
+      '{child} {minutes} ደቂቃ ጠይቋል',
+  '{child} asked for {n} more minutes':
+      '{child} ተጨማሪ {n} ደቂቃ ጠይቋል',
+  '{child} asked for {n} more minutes: "{reason}"':
+      '{child} ተጨማሪ {n} ደቂቃ ጠይቋል፦ «{reason}»',
+  '{child} can press SOS in the FamilyGuard app to send you an alert with their location. None so far.':
+      '{child} በFamilyGuard መተግበሪያ ውስጥ SOS ተጭኖ ከአካባቢው ጋር ማንቂያ ሊልክላችሁ ይችላል። እስካሁን ምንም የለም።',
+  '{child} can uninstall FamilyGuard from {d} without asking.':
+      '{child} FamilyGuardን ከ{d} ሳይጠይቅ ማራገፍ ይችላል።',
+  '{child} is asked to allow it on their phone before anything is shared.':
+      'ማንኛውም ነገር ከመጋራቱ በፊት {child} በስልኩ ላይ እንዲፈቅድ ይጠየቃል።',
+  '{child} is inside':
+      '{child} ውስጥ ነው',
+  '{child} is outside':
+      '{child} ውጭ ነው',
+  '{child} will be asked to allow location on their phone. It starts once they agree.':
+      '{child} በስልኩ ላይ አካባቢን እንዲፈቅድ ይጠየቃል። ከተስማማ በኋላ ይጀምራል።',
+  '{child} · today':
+      '{child} · ዛሬ',
+  '{child}\'s devices':
+      'የ{child} መሣሪያዎች',
+  '{child}\'s phone will no longer ask for a password. Removal protection and your alerts stay as they are.':
+      'የ{child} ስልክ ከዚህ በኋላ የይለፍ ቃል አይጠይቅም። የማስወገድ ጥበቃ እና ማንቂያዎቻችሁ እንደነበሩ ይቆያሉ።',
+  '{dailyAverageMs}/day':
+      '{dailyAverageMs}/ቀን',
+  '{domain} removed.':
+      '{domain} ተወግዷል።',
+  '{done} It will apply when a device is paired.':
+      '{done} መሣሪያ ሲጣመር ይተገበራል።',
+  '{done} Sent to {n} device(s). Track it under Alerts.':
+      '{done} ወደ {n} መሣሪያ(ዎች) ተልኳል። በማንቂያዎች ውስጥ ይከታተሉት።',
+  '{d} battery is at {b}%.':
+      'የ{d} ባትሪ {b}% ነው።',
+  '{d} has not connected for {gap}.':
+      '{d} ለ{gap} አልተገናኘም።',
+  '{d} has not connected for {gap}. Limits may not be applying.':
+      '{d} ለ{gap} አልተገናኘም። ገደቦች ላይተገበሩ ይችላሉ።',
+  '{d} has not connected yet. Open FamilyGuard on that phone to finish setup.':
+      '{d} እስካሁን አልተገናኘም። ማዋቀሩን ለመጨረስ በዚያ ስልክ ላይ FamilyGuardን ይክፈቱ።',
+  '{d} is allowed.':
+      '{d} ተፈቅዷል።',
+  '{d} is blocked.':
+      '{d} ታግዷል።',
+  '{d} uses Basic enforcement: a determined child can get around a block.':
+      '{d} መሠረታዊ ማስፈጸሚያ ይጠቀማል፦ ቆርጦ የተነሳ ልጅ ማገዱን ሊያልፍ ይችላል።',
+  '{from} to {to}':
+      'ከ{from} እስከ {to}',
+  '{h} h':
+      '{h} ሰዓት',
+  '{h}h {m}m':
+      '{h}ሰ {m}ደ',
+  '{inDays} d ago':
+      'ከ{inDays} ቀን በፊት',
+  '{inDays} days':
+      '{inDays} ቀናት',
+  '{inHours} h ago':
+      'ከ{inHours} ሰዓት በፊት',
+  '{inHours} hours':
+      '{inHours} ሰዓታት',
+  '{inMinutes} min ago':
+      'ከ{inMinutes} ደቂቃ በፊት',
+  '{inMinutes} minutes':
+      '{inMinutes} ደቂቃዎች',
+  '{label} is limited to {minutes} a day.':
+      '{label} በቀን {minutes} ተገድቧል።',
+  '{list} to review':
+      '{list} ለመገምገም',
+  '{minutes} minutes granted':
+      '{minutes} ደቂቃ ተሰጥቷል',
+  '{ms} · {launches} opens':
+      '{ms} · {launches} ጊዜ ተከፍቷል',
+  '{m} h {m2} min':
+      '{m} ሰዓት {m2} ደቂቃ',
+  '{m} m radius':
+      '{m} ሜትር ራዲየስ',
+  '{m} min':
+      '{m} ደቂቃ',
+  '{m}m':
+      '{m}ደ',
+  '{n} apps restricted':
+      '{n} መተግበሪያዎች ተገድበዋል',
+  '{n} days over the daily limit':
+      '{n} ቀናት ከዕለታዊ ገደብ በላይ',
+  '{n} devices':
+      '{n} መሣሪያዎች',
+  '{n} to review':
+      '{n} ለመገምገም',
+  '{open} open':
+      '{open} ክፍት',
+  '{todayMs} left':
+      '{todayMs} ቀርቷል',
+  '{usedMinutes} / {limitMinutes} min':
+      '{usedMinutes} / {limitMinutes} ደቂቃ',
+  '{used} today':
+      'ዛሬ {used}',
+  '{visits} visits':
+      '{visits} ጉብኝቶች',
+  '{v} can only open the websites in "Allowed" below (and their subdomains). Everything else is blocked.':
+      '{v} ከታች «ተፈቅዷል» ውስጥ ያሉትን ድረ ገጾች (እና ንዑስ ጎራዎቻቸውን) ብቻ መክፈት ይችላል። ሌላው ሁሉ ታግዷል።',
+  '{v} can open any website except the ones in "Blocked" below.':
+      '{v} ከታች «ታግዷል» ውስጥ ካሉት በስተቀር ማንኛውንም ድረ ገጽ መክፈት ይችላል።',
+  '{v} can open any website. Block a site below, or allow a few sites to limit {v} to only those.':
+      '{v} ማንኛውንም ድረ ገጽ መክፈት ይችላል። ከታች ድረ ገጽ አግዱ፣ ወይም {v}ን በእነዚያ ብቻ ለመገደብ ጥቂት ድረ ገጾችን ፍቀዱ።',
+  '• total and average screen time for the week\n• how it compares with the week before\n• time by kind of app (for example games or video)\n• whether a daily limit and bedtime are set':
+      '• የሳምንቱ ጠቅላላና አማካይ የማያ ገጽ ጊዜ\n• ከቀደመው ሳምንት ጋር ያለው ንጽጽር\n• በመተግበሪያ ዓይነት የተከፋፈለ ጊዜ (ለምሳሌ ጨዋታዎች ወይም ቪዲዮ)\n• የዕለት ገደብና የመኝታ ሰዓት መዘጋጀቱ',
+  '• your child\'s name\n• app or website names\n• messages, searches or pages\n• location':
+      '• የልጃችሁ ስም\n• የመተግበሪያ ወይም የድረ ገጽ ስሞች\n• መልዕክቶች፣ ፍለጋዎች ወይም ገጾች\n• አካባቢ',
+};

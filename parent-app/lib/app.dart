@@ -96,7 +96,7 @@ class _BootScreen extends ConsumerWidget {
     final s = ref.watch(authProvider);
     return Scaffold(
       body: s.status == AuthStatus.error
-          ? EmptyState(icon: Icons.cloud_off, title: 'Cannot reach FamilyGuard', message: s.error ?? 'Check your connection.', action: FilledButton(onPressed: () => ref.read(authProvider.notifier).restore(), child: const Text('Try again')))
+          ? EmptyState(icon: Icons.cloud_off, title: tr('Cannot reach FamilyGuard'), message: s.error ?? tr('Check your connection.'), action: FilledButton(onPressed: () => ref.read(authProvider.notifier).restore(), child: Text(tr('Try again'))))
           : const Center(child: CircularProgressIndicator()),
     );
   }
@@ -119,14 +119,14 @@ class _Shell extends ConsumerWidget {
         selectedIndex: idx,
         onDestinationSelected: (i) => context.go(_tabs[i]),
         destinations: [
-          const NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
-          const NavigationDestination(icon: Icon(Icons.apps_outlined), selectedIcon: Icon(Icons.apps), label: 'Apps'),
-          const NavigationDestination(icon: Icon(Icons.schedule_outlined), selectedIcon: Icon(Icons.schedule), label: 'Limits'),
-          const NavigationDestination(icon: Icon(Icons.bar_chart_outlined), selectedIcon: Icon(Icons.bar_chart), label: 'Reports'),
+          NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: tr('Home')),
+          NavigationDestination(icon: Icon(Icons.apps_outlined), selectedIcon: Icon(Icons.apps), label: tr('Apps')),
+          NavigationDestination(icon: Icon(Icons.schedule_outlined), selectedIcon: Icon(Icons.schedule), label: tr('Limits')),
+          NavigationDestination(icon: Icon(Icons.bar_chart_outlined), selectedIcon: Icon(Icons.bar_chart), label: tr('Reports')),
           NavigationDestination(
             icon: Badge(isLabelVisible: unread > 0, label: Text('$unread'), child: const Icon(Icons.notifications_outlined)),
             selectedIcon: Badge(isLabelVisible: unread > 0, label: Text('$unread'), child: const Icon(Icons.notifications)),
-            label: 'Alerts',
+            label: tr('Alerts'),
           ),
         ],
       ),

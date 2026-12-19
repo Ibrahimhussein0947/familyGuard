@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 
 import 'token_store.dart';
+import '../l10n/l10n.dart';
 
 typedef Json = Map<String, dynamic>;
 
@@ -60,7 +61,7 @@ class ApiClient {
         res = await _once('GET', path, null, query, {'accept': '*/*'}, true);
       } else {
         await _expire();
-        throw ApiException(401, 'Your session has expired. Please log in again.');
+        throw ApiException(401, tr('Your session has expired. Please log in again.'));
       }
     }
     if (res.statusCode < 200 || res.statusCode >= 300) _decode(res); // throws a readable ApiException
@@ -76,7 +77,7 @@ class ApiClient {
         res = await _once(method, path, body, query, headers, auth);
       } else {
         await _expire();
-        throw ApiException(401, 'Your session has expired. Please log in again.');
+        throw ApiException(401, tr('Your session has expired. Please log in again.'));
       }
     }
     return _decode(res);
@@ -95,9 +96,9 @@ class ApiClient {
       final streamed = await _http.send(req).timeout(const Duration(seconds: 20));
       return await http.Response.fromStream(streamed);
     } on TimeoutException {
-      throw ApiException(0, 'The server took too long to respond. Check your connection.');
+      throw ApiException(0, tr('The server took too long to respond. Check your connection.'));
     } on http.ClientException {
-      throw ApiException(0, 'Cannot reach the server. Check your connection.');
+      throw ApiException(0, tr('Cannot reach the server. Check your connection.'));
     }
   }
 
@@ -112,7 +113,7 @@ class ApiClient {
       }
     }
     if (res.statusCode >= 200 && res.statusCode < 300) return data;
-    var message = 'Something went wrong (${res.statusCode}).';
+    var message = tr('Something went wrong ({statusCode}).', {'statusCode': res.statusCode});
     String? code;
     if (data is Map) {
       final m = data['message'];
@@ -123,7 +124,7 @@ class ApiClient {
       }
       if (data['error'] is String) code = data['error'] as String;
     }
-    if (res.statusCode == 429) message = 'Too many attempts. Please wait a minute and try again.';
+    if (res.statusCode == 429) message = tr('Too many attempts. Please wait a minute and try again.');
     throw ApiException(res.statusCode, message, code);
   }
 

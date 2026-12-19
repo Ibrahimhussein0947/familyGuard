@@ -8,12 +8,13 @@ import '../../state/providers.dart';
 import '../../widgets/child_page.dart';
 import '../../widgets/common.dart';
 import 'starter_profiles.dart';
+import '../../l10n/l10n.dart';
 
 class SchedulesScreen extends ConsumerWidget {
   const SchedulesScreen({super.key});
   @override
   Widget build(BuildContext context, WidgetRef ref) => ChildPage(
-        title: 'Limits and schedules',
+        title: tr('Limits and schedules'),
         subtitle: (c) => c.name,
         onRefresh: (c) async => ref.invalidate(policyProvider(c.id)),
         builder: (context, child) => AsyncBody<Map<String, dynamic>>(
@@ -117,7 +118,7 @@ class _EditorState extends ConsumerState<_Editor> {
             'type': s['type'], if (s['name'] != null) 'name': s['name'], 'daysMask': s['daysMask'], 'startMinute': s['startMinute'],
             'endMinute': s['endMinute'], 'timezone': s['timezone'], 'enabled': s['enabled'] ?? true,
           };
-      if (bedStart == bedEnd || (studyOn && studyStart == studyEnd) || (entOn && entStart == entEnd)) throw ArgumentError('Start and end times must differ.');
+      if (bedStart == bedEnd || (studyOn && studyStart == studyEnd) || (entOn && entStart == entEnd)) throw ArgumentError(tr('Start and end times must differ.'));
       final schedules = [
         {'type': 'BEDTIME', 'daysMask': 127, 'startMinute': bedStart, 'endMinute': bedEnd, 'timezone': tz},
         if (studyOn) {'type': 'STUDY', 'daysMask': 31, 'startMinute': studyStart, 'endMinute': studyEnd, 'timezone': tz},
@@ -130,7 +131,7 @@ class _EditorState extends ConsumerState<_Editor> {
       ref.invalidate(policyProvider(widget.child.id));
       ref.invalidate(commandsProvider(widget.child.id));
       if (mounted) {
-        showInfo(context, sent.isEmpty ? 'Saved. It will apply when a device is paired.' : 'Saved and sent to ${widget.child.activeDevices.length} device(s). Track it under Alerts.');
+        showInfo(context, sent.isEmpty ? tr('Saved. It will apply when a device is paired.') : tr('Saved and sent to {activeDevices} device(s). Track it under Alerts.', {'activeDevices': widget.child.activeDevices.length}));
       }
     } on ArgumentError catch (e) {
       if (mounted) showInfo(context, e.message.toString());
@@ -148,17 +149,17 @@ class _EditorState extends ConsumerState<_Editor> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('A starting point for ${widget.child.name}'),
+        title: Text(tr('A starting point for {child}', {'child': widget.child.name})),
         content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(p.label, style: const TextStyle(fontWeight: FontWeight.w700)),
           const SizedBox(height: 8),
           for (final line in p.summary) Padding(padding: const EdgeInsets.only(bottom: 4), child: Text(line)),
           const SizedBox(height: 8),
-          const Text('These are common starting values, not rules. Every child is different, so adjust them. Nothing is sent until you press Save.', style: TextStyle(fontSize: 12)),
+          Text(tr('These are common starting values, not rules. Every child is different, so adjust them. Nothing is sent until you press Save.'), style: TextStyle(fontSize: 12)),
         ]),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Not now')),
-          FilledButton(style: FilledButton.styleFrom(minimumSize: const Size(110, 44)), onPressed: () => Navigator.pop(ctx, true), child: const Text('Use these')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Not now'))),
+          FilledButton(style: FilledButton.styleFrom(minimumSize: const Size(110, 44)), onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Use these'))),
         ],
       ),
     );
@@ -173,11 +174,11 @@ class _EditorState extends ConsumerState<_Editor> {
       bedStart = p.bedStart;
       bedEnd = p.bedEnd;
     });
-    if (mounted) showInfo(context, 'Filled in. Look it over, then press Save and send to device.');
+    if (mounted) showInfo(context, tr('Filled in. Look it over, then press Save and send to device.'));
   }
 
   Widget _slider(String label, double v, double max, ValueChanged<double> on) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text(label), Text(v == 0 ? 'No time' : fmtMinutes(v.round()), style: const TextStyle(fontWeight: FontWeight.w700))]),
+        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text(label), Text(v == 0 ? tr('No time') : fmtMinutes(v.round()), style: const TextStyle(fontWeight: FontWeight.w700))]),
         Slider(value: v, min: 0, max: max, divisions: (max / 15).round(), label: fmtMinutes(v.round()), onChanged: on),
       ]);
 
@@ -190,65 +191,65 @@ class _EditorState extends ConsumerState<_Editor> {
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         if (starterProfileFor(widget.child.birthYear) != null) ...[
           SectionCard(
-            title: 'Not sure where to start?',
+            title: tr('Not sure where to start?'),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Fill in common limits and a bedtime for ${widget.child.name}\'s age, then change whatever you like.', style: TextStyle(color: context.fg.muted)),
+              Text(tr('Fill in common limits and a bedtime for {child}\'s age, then change whatever you like.', {'child': widget.child.name}), style: TextStyle(color: context.fg.muted)),
               const SizedBox(height: 8),
-              OutlinedButton.icon(onPressed: _suggest, icon: const Icon(Icons.auto_awesome_outlined), label: const Text('Suggest limits for their age')),
+              OutlinedButton.icon(onPressed: _suggest, icon: const Icon(Icons.auto_awesome_outlined), label: Text(tr('Suggest limits for their age'))),
             ]),
           ),
           const SizedBox(height: 12),
         ],
-        SectionCard(title: 'Daily screen time', child: Column(children: [
-          _slider('Weekdays', weekday, 480, (v) => setState(() => weekday = v)),
-          _slider('Weekends', weekend, 480, (v) => setState(() => weekend = v)),
+        SectionCard(title: tr('Daily screen time'), child: Column(children: [
+          _slider(tr('Weekdays'), weekday, 480, (v) => setState(() => weekday = v)),
+          _slider(tr('Weekends'), weekend, 480, (v) => setState(() => weekend = v)),
         ])),
         const SizedBox(height: 12),
-        SectionCard(title: 'Category limits (per day)', child: Column(children: [
-          SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Social media'), value: socialOn, onChanged: (v) => setState(() => socialOn = v)),
-          if (socialOn) _slider('Social media', social, 240, (v) => setState(() => social = v)),
-          SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Games'), value: gamesOn, onChanged: (v) => setState(() => gamesOn = v)),
-          if (gamesOn) _slider('Games', games, 240, (v) => setState(() => games = v)),
+        SectionCard(title: tr('Category limits (per day)'), child: Column(children: [
+          SwitchListTile(contentPadding: EdgeInsets.zero, title: Text(tr('Social media')), value: socialOn, onChanged: (v) => setState(() => socialOn = v)),
+          if (socialOn) _slider(tr('Social media'), social, 240, (v) => setState(() => social = v)),
+          SwitchListTile(contentPadding: EdgeInsets.zero, title: Text(tr('Games')), value: gamesOn, onChanged: (v) => setState(() => gamesOn = v)),
+          if (gamesOn) _slider(tr('Games'), games, 240, (v) => setState(() => games = v)),
         ])),
         const SizedBox(height: 12),
-        SectionCard(title: 'Bedtime (every day)', child: Column(children: [
-          _time('Starts', bedStart, (m) => bedStart = m),
-          _time('Ends', bedEnd, (m) => bedEnd = m),
-          Text('Overnight is fine: 9:30 PM to 6:00 AM runs through the night.', style: TextStyle(fontSize: 12, color: context.fg.muted)),
+        SectionCard(title: tr('Bedtime (every day)'), child: Column(children: [
+          _time(tr('Starts'), bedStart, (m) => bedStart = m),
+          _time(tr('Ends'), bedEnd, (m) => bedEnd = m),
+          Text(tr('Overnight is fine: 9:30 PM to 6:00 AM runs through the night.'), style: TextStyle(fontSize: 12, color: context.fg.muted)),
         ])),
         const SizedBox(height: 12),
-        SectionCard(title: 'Study time (school days)', child: Column(children: [
-          SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Enable'), value: studyOn, onChanged: (v) => setState(() => studyOn = v)),
-          if (studyOn) ...[_time('Starts', studyStart, (m) => studyStart = m), _time('Ends', studyEnd, (m) => studyEnd = m)],
+        SectionCard(title: tr('Study time (school days)'), child: Column(children: [
+          SwitchListTile(contentPadding: EdgeInsets.zero, title: Text(tr('Enable')), value: studyOn, onChanged: (v) => setState(() => studyOn = v)),
+          if (studyOn) ...[_time(tr('Starts'), studyStart, (m) => studyStart = m), _time(tr('Ends'), studyEnd, (m) => studyEnd = m)],
         ])),
         const SizedBox(height: 12),
-        SectionCard(title: 'Entertainment hours', child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Only allow games, social and video during these hours'), value: entOn, onChanged: (v) => setState(() => entOn = v)),
+        SectionCard(title: tr('Entertainment hours'), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          SwitchListTile(contentPadding: EdgeInsets.zero, title: Text(tr('Only allow games, social and video during these hours')), value: entOn, onChanged: (v) => setState(() => entOn = v)),
           if (entOn) ...[
-            _time('From', entStart, (m) => entStart = m),
-            _time('Until', entEnd, (m) => entEnd = m),
+            _time(tr('From'), entStart, (m) => entStart = m),
+            _time(tr('Until'), entEnd, (m) => entEnd = m),
             const SizedBox(height: 8),
             SegmentedButton<int>(
-              segments: const [
-                ButtonSegment(value: 127, label: Text('Every day')),
-                ButtonSegment(value: 31, label: Text('Mon-Fri')),
-                ButtonSegment(value: 96, label: Text('Sat-Sun')),
+              segments: [
+                ButtonSegment(value: 127, label: Text(tr('Every day'))),
+                ButtonSegment(value: 31, label: Text(tr('Mon-Fri'))),
+                ButtonSegment(value: 96, label: Text(tr('Sat-Sun'))),
               ],
               selected: {entDays},
               onSelectionChanged: (s) => setState(() => entDays = s.first),
             ),
             const SizedBox(height: 8),
-            Text('At all other times, including days you did not pick, these apps are blocked. Other apps are not affected. Apps that do not declare a category are not covered.', style: TextStyle(fontSize: 12, color: context.fg.muted)),
+            Text(tr('At all other times, including days you did not pick, these apps are blocked. Other apps are not affected. Apps that do not declare a category are not covered.'), style: TextStyle(fontSize: 12, color: context.fg.muted)),
           ],
         ])),
         const SizedBox(height: 16),
-        FilledButton(onPressed: saving ? null : _save, child: saving ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2)) : const Text('Save and send to device')),
+        FilledButton(onPressed: saving ? null : _save, child: saving ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2)) : Text(tr('Save and send to device'))),
         if (sent.isNotEmpty) ...[
           const SizedBox(height: 12),
-          SectionCard(title: 'Delivery status', child: Column(children: [
+          SectionCard(title: tr('Delivery status'), child: Column(children: [
             for (final c in sent)
-              Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Row(children: [Expanded(child: Text(c.type == 'UPDATE_SCREEN_TIME_LIMIT' ? 'Limits' : 'Schedules')), commandChip(c, desiredBlocked: false)])),
-            Text('Status updates when the device confirms. See Alerts for results.', style: TextStyle(fontSize: 12, color: context.fg.muted)),
+              Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Row(children: [Expanded(child: Text(c.type == 'UPDATE_SCREEN_TIME_LIMIT' ? tr('Limits') : tr('Schedules'))), commandChip(c, desiredBlocked: false)])),
+            Text(tr('Status updates when the device confirms. See Alerts for results.'), style: TextStyle(fontSize: 12, color: context.fg.muted)),
           ])),
         ],
         const SizedBox(height: 24),

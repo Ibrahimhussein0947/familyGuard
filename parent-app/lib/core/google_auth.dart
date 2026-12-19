@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
+import '../l10n/l10n.dart';
+
 /// The Google "web" OAuth client id of this app's Google Cloud project, passed at build time:
 ///   --dart-define=GOOGLE_CLIENT_ID=1234-abc.apps.googleusercontent.com
 /// The server must list the same id in GOOGLE_CLIENT_IDS. Without it the Google button is not shown.
@@ -36,11 +38,11 @@ class PluginGoogleAuth implements GoogleAuth {
     try {
       final account = await GoogleSignIn.instance.authenticate();
       final token = account.authentication.idToken;
-      if (token == null) throw 'Google did not return a sign-in token. Please try again.';
+      if (token == null) throw tr('Google did not return a sign-in token. Please try again.');
       return token;
     } on GoogleSignInException catch (e) {
       if (e.code == GoogleSignInExceptionCode.canceled) return null;
-      throw 'Google sign-in did not work (${e.code.name}). Check your connection and try again.';
+      throw tr('Google sign-in did not work ({code}). Check your connection and try again.', {'code': e.code.name});
     }
   }
 

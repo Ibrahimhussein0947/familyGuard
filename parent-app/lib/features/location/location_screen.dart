@@ -9,6 +9,7 @@ import '../../state/providers.dart';
 import '../../widgets/child_page.dart';
 import '../../widgets/common.dart';
 import 'checkins_card.dart';
+import '../../l10n/l10n.dart';
 
 /// Last-known location per device, not a live tracker: the phone reports roughly once per sync pass (about every
 /// 15 seconds while active, up to 15 minutes otherwise), and only while a guardian has turned sharing on AND the
@@ -23,7 +24,7 @@ class LocationScreen extends ConsumerWidget {
       ref.invalidate(latestLocationProvider(child.id));
       ref.invalidate(locationCheckinsProvider(child.id));
       if (context.mounted) {
-        showInfo(context, enabled ? '${child.name} will be asked to allow location on their phone. It starts once they agree.' : 'Location sharing turned off. Past locations are not deleted by this.');
+        showInfo(context, enabled ? tr('{child} will be asked to allow location on their phone. It starts once they agree.', {'child': child.name}) : tr('Location sharing turned off. Past locations are not deleted by this.'));
       }
     } catch (e) {
       if (context.mounted) showError(context, e);
@@ -32,7 +33,7 @@ class LocationScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => ChildPage(
-        title: 'Location',
+        title: tr('Location'),
         subtitle: (c) => c.name,
         onRefresh: (c) async {
           ref.invalidate(policyProvider(c.id));
@@ -43,14 +44,14 @@ class LocationScreen extends ConsumerWidget {
           final sharing = (policy?['locationSharingEnabled'] as bool?) ?? false;
           return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             SectionCard(
-              title: 'Share location',
+              title: tr('Share location'),
               child: SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 value: sharing,
-                title: Text(sharing ? 'On' : 'Off'),
+                title: Text(sharing ? 'On' : tr('Off')),
                 subtitle: Text(sharing
-                    ? '${child.name} is asked to allow it on their phone before anything is shared.'
-                    : 'Off by default. Turning this on asks ${child.name} to allow it on their phone; nothing is shared until they agree.'),
+                    ? tr('{child} is asked to allow it on their phone before anything is shared.', {'child': child.name})
+                    : tr('Off by default. Turning this on asks {child} to allow it on their phone; nothing is shared until they agree.', {'child': child.name})),
                 onChanged: policy == null ? null : (v) => _setSharing(context, ref, child, v),
               ),
             ),
@@ -66,10 +67,10 @@ class LocationScreen extends ConsumerWidget {
               const SizedBox(height: 12),
               _History(childId: child.id),
             ] else
-              SectionCard(child: Text('Turn sharing on above to see where ${child.name}\'s phone was last.', style: TextStyle(color: context.fg.muted))),
+              SectionCard(child: Text(tr('Turn sharing on above to see where {child}\'s phone was last.', {'child': child.name}), style: TextStyle(color: context.fg.muted))),
             const SizedBox(height: 12),
             Text(
-              'This shows the last known location, updated roughly every 15 minutes while the phone is online — it is not a live, real-time tracker. Locations are kept for 14 days.',
+              tr('This shows the last known location, updated roughly every 15 minutes while the phone is online — it is not a live, real-time tracker. Locations are kept for 14 days.'),
               style: TextStyle(fontSize: 12, color: context.fg.muted),
             ),
           ]);
@@ -86,7 +87,7 @@ class _Devices extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (devices.isEmpty) return SectionCard(child: Text('No paired device yet.', style: TextStyle(color: context.fg.muted)));
+    if (devices.isEmpty) return SectionCard(child: Text(tr('No paired device yet.'), style: TextStyle(color: context.fg.muted)));
     return Column(children: [
       for (final d in devices)
         Padding(
@@ -96,7 +97,7 @@ class _Devices extends StatelessWidget {
             trailing: _statusChip(d),
             child: d['latitude'] == null
                 ? Text(
-                    (d['locationPermission'] as bool) ? 'Waiting for the first update from this phone.' : 'Waiting for the location permission to be granted on this phone.',
+                    (d['locationPermission'] as bool) ? tr('Waiting for the first update from this phone.') : tr('Waiting for the location permission to be granted on this phone.'),
                     style: TextStyle(color: context.fg.muted),
                   )
                 : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -105,7 +106,7 @@ class _Devices extends StatelessWidget {
                     const SizedBox(height: 8),
                     OutlinedButton.icon(
                       onPressed: () => _openMaps((d['latitude'] as num).toDouble(), (d['longitude'] as num).toDouble()),
-                      icon: const Icon(Icons.map_outlined), label: const Text('Open in Maps'),
+                      icon: const Icon(Icons.map_outlined), label: Text(tr('Open in Maps')),
                     ),
                   ]),
           ),
@@ -114,9 +115,9 @@ class _Devices extends StatelessWidget {
   }
 
   Widget _statusChip(Map<String, dynamic> d) {
-    if (d['latitude'] != null) return StatusChip('Last known ${ago(DateTime.parse(d['capturedAt'] as String))}', ChipKind.ok, icon: Icons.my_location);
-    if (d['locationPermission'] as bool) return const StatusChip('Waiting for first update', ChipKind.neutral, icon: Icons.hourglass_empty);
-    return const StatusChip('Waiting for permission', ChipKind.warn, icon: Icons.location_off);
+    if (d['latitude'] != null) return StatusChip(tr('Last known {capturedAt}', {'capturedAt': ago(DateTime.parse(d['capturedAt'] as String))}), ChipKind.ok, icon: Icons.my_location);
+    if (d['locationPermission'] as bool) return StatusChip(tr('Waiting for first update'), ChipKind.neutral, icon: Icons.hourglass_empty);
+    return StatusChip(tr('Waiting for permission'), ChipKind.warn, icon: Icons.location_off);
   }
 }
 
@@ -140,9 +141,9 @@ class _HistoryState extends ConsumerState<_History> {
       value: value,
       onRetry: () => ref.invalidate(locationHistoryProvider),
       builder: (fixes) => SectionCard(
-        title: 'Last 24 hours',
+        title: tr('Last 24 hours'),
         child: fixes.isEmpty
-            ? Text('No locations recorded yet.', style: TextStyle(color: context.fg.muted))
+            ? Text(tr('No locations recorded yet.'), style: TextStyle(color: context.fg.muted))
             : Column(children: [
                 for (final f in fixes.reversed.take(20))
                   Padding(

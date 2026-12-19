@@ -135,6 +135,9 @@ typedef Range = ({String childId, String from, String to});
 final latestLocationProvider = FutureProvider.autoDispose.family<Map<String, dynamic>, String>((ref, childId) async =>
     await _get(ref, '/children/$childId/location/latest') as Map<String, dynamic>);
 
+final locationCheckinsProvider = FutureProvider.autoDispose.family<Map<String, dynamic>, String>((ref, childId) async =>
+    await _get(ref, '/children/$childId/location/checkins') as Map<String, dynamic>);
+
 final locationHistoryProvider = FutureProvider.autoDispose.family<List<Map<String, dynamic>>, Range>((ref, r) async {
   final list = await _get(ref, '/children/${r.childId}/location/history', {'from': r.from, 'to': r.to}) as List;
   return list.cast<Map<String, dynamic>>();

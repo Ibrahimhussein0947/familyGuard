@@ -34,6 +34,7 @@ class _AlertsState extends ConsumerState<AlertsScreen> {
   /// Where tapping a safety alert goes: about one phone -> its Find screen (the phone is gone, so Devices), otherwise the Safety screen.
   String _safetyTarget(AppNotification a) {
     const aboutPhone = {'LOW_BATTERY', 'BACK_ONLINE', 'PROTECTION_STILL_OFF', 'PROTECTION_RESTORED', 'LOST_MODE_ON', 'LOST_MODE_CONFIRMED', 'LOST_MODE_OFF', 'LOST_MODE_OFF_CONFIRMED', 'LOST_MODE_ENDED', 'FIND_FAILED', 'FIND_UNANSWERED', 'ERASE_REQUESTED', 'ERASE_EXPIRED'};
+    if (a.kind == 'LOCATION_CHECKIN') return '/location';
     if (a.kind == 'ERASED') return '/devices';
     if (aboutPhone.contains(a.kind)) return a.deviceId != null ? '/find/${a.deviceId}' : '/devices';
     return '/safety';
@@ -54,6 +55,7 @@ class _AlertsState extends ConsumerState<AlertsScreen> {
         'FIND_FAILED' || 'FIND_UNANSWERED' => (Icons.search_off, ChipKind.bad),
         'ERASE_REQUESTED' || 'ERASE_EXPIRED' => (Icons.delete_sweep_outlined, ChipKind.warn),
         'ERASED' => (Icons.delete_forever_outlined, ChipKind.info),
+        'LOCATION_CHECKIN' => (Icons.place_outlined, ChipKind.info),
         'ZONE_ENTER' => (Icons.home_outlined, ChipKind.ok),
         'ZONE_EXIT' => (Icons.directions_walk, ChipKind.info),
         'LOW_BATTERY' => (Icons.battery_alert, ChipKind.bad),
@@ -72,6 +74,7 @@ class _AlertsState extends ConsumerState<AlertsScreen> {
         'FIND_FAILED' || 'FIND_UNANSWERED' => 'No answer',
         'ERASE_REQUESTED' || 'ERASE_EXPIRED' => 'Erase',
         'ERASED' => 'Erased',
+        'LOCATION_CHECKIN' => 'Location',
         'ZONE_ENTER' => 'Arrived',
         'ZONE_EXIT' => 'Left',
         'LOW_BATTERY' => 'Battery',

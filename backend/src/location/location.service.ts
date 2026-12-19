@@ -1,8 +1,9 @@
 import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/common';
 import { AccessService } from '../common/access.service';
 import { PrismaService } from '../common/prisma.service';
+import { AuditService } from '../common/audit.service';
 import { SafetyService } from '../safety/safety.service';
-import { IngestLocationDto } from './location.dto';
+import { IngestLocationDto, SetLocationCheckinsDto } from './location.dto';
 
 const MAX_RANGE_MS = 7 * 24 * 3600_000;
 const MAX_HISTORY_ROWS = 2000;
@@ -15,7 +16,7 @@ const FUTURE_SLACK_MS = 5 * 60_000; // allow a little device/server clock drift
  */
 @Injectable()
 export class LocationService {
-  constructor(private readonly prisma: PrismaService, private readonly access: AccessService, private readonly safety: SafetyService) {}
+  constructor(private readonly prisma: PrismaService, private readonly access: AccessService, private readonly safety: SafetyService, private readonly audit: AuditService) {}
 
   async ingest(device: { id: string; childId: string }, dto: IngestLocationDto) {
     const [child, dev] = await Promise.all([
@@ -60,6 +61,33 @@ export class LocationService {
       };
     }));
     return { sharingEnabled: child.locationSharingEnabled, devices: rows };
+  }
+
+  /** The check-in schedule, as the guardians chose it. minutes null means no check-in notifications. */
+  async checkins(userId: string, childId: string) {
+    const c = await this.access.child(userId, childId);
+    return { sharingEnabled: c.locationSharingEnabled, minutes: c.locationCheckinMinutes, fromMinute: c.locationCheckinFrom, toMinute: c.locationCheckinTo };
+  }
+
+  /**
+   * "From time to time": every guardian of the family gets a notification saying where the phone last was, as often
+   * as a guardian chooses and only inside the chosen hours. It only reuses location the child already shares, so it
+   * needs sharing to be on; turning sharing off clears the schedule.
+   */
+  async setCheckins(userId: string, childId: string, dto: SetLocationCheckinsDto) {
+    const child = await this.access.child(userId, childId);
+    if (dto.minutes !== null && !child.locationSharingEnabled) {
+      throw new BadRequestException('Turn on location sharing first; check-ins only report location the child already shares.');
+    }
+    const from = dto.fromMinute ?? child.locationCheckinFrom;
+    const to = dto.toMinute ?? child.locationCheckinTo;
+    if (from >= to) throw new BadRequestException('The start time must be before the end time.');
+    await this.prisma.childProfile.update({
+      where: { id: childId },
+      data: { locationCheckinMinutes: dto.minutes, locationCheckinFrom: from, locationCheckinTo: to, locationCheckinLastAt: null },
+    });
+    await this.audit.record({ actorUserId: userId, familyId: child.familyId, action: dto.minutes === null ? 'LOCATION_CHECKINS_OFF' : 'LOCATION_CHECKINS_ON', entity: 'child_profiles', entityId: childId, metadata: { minutes: dto.minutes, from, to } });
+    return this.checkins(userId, childId);
   }
 
   async history(userId: string, childId: string, from: string, to: string, deviceId?: string) {

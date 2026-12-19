@@ -283,6 +283,10 @@ model ChildProfile {
   birthYear   Int      @map("birth_year") @db.SmallInt // year only: data minimisation
   avatar      String?  @db.VarChar(40)
   locationSharingEnabled Boolean @default(false) @map("location_sharing_enabled") // off by default; a guardian must turn it on
+  locationCheckinMinutes Int?    @map("location_checkin_minutes") // null = no check-in notifications; else how often the family is told where the phone last was
+  locationCheckinFrom    Int     @default(420)  @map("location_checkin_from") // minute of the family-local day the check-ins may start (07:00)
+  locationCheckinTo      Int     @default(1260) @map("location_checkin_to") // and stop (21:00)
+  locationCheckinLastAt  DateTime? @map("location_checkin_last_at") @db.Timestamptz(6)
   trustedContactsOnly Boolean @default(false) @map("trusted_contacts_only") // young-child mode: calls and messages only with approved numbers
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)

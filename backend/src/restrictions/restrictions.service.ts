@@ -94,7 +94,8 @@ export class RestrictionsService {
   /** On by nothing but a guardian's own action; off again if they change their mind. Either way the device is told. */
   async setLocationSharing(userId: string, childId: string, dto: SetLocationSharingDto) {
     const child = await this.access.child(userId, childId);
-    await this.prisma.childProfile.update({ where: { id: childId }, data: { locationSharingEnabled: dto.enabled } });
+    // switching sharing off also ends the check-in notifications, so turning it back on never silently resumes them
+    await this.prisma.childProfile.update({ where: { id: childId }, data: { locationSharingEnabled: dto.enabled, ...(dto.enabled ? {} : { locationCheckinMinutes: null, locationCheckinLastAt: null }) } });
     return this.afterPolicyChange(userId, child, dto.enabled ? 'LOCATION_SHARING_ENABLED' : 'LOCATION_SHARING_DISABLED', 'UPDATE_LOCATION_SHARING');
   }
 

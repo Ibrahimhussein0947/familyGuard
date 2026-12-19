@@ -16,6 +16,9 @@ class FakeLocation {
   bool sharing;
   Map<String, dynamic>? device; // null = no device, else {locationPermission, latitude, longitude, accuracyM, capturedAt}
   final puts = <Map<String, dynamic>>[];
+  final checkinPuts = <Map<String, dynamic>>[];
+  int? minutes;
+  int from = 420, to = 1260;
 
   http.Response j(Object o, [int c = 200]) => http.Response(jsonEncode(o), c, headers: {'content-type': 'application/json'});
 
@@ -34,6 +37,16 @@ class FakeLocation {
       puts.add(jsonDecode(r.body) as Map<String, dynamic>);
       sharing = (jsonDecode(r.body) as Map)['enabled'] as bool;
       return j({'commands': []});
+    }
+    if (p == '/children/c1/location/checkins') {
+      if (r.method == 'PUT') {
+        final b = jsonDecode(r.body) as Map<String, dynamic>;
+        checkinPuts.add(b);
+        minutes = b['minutes'] as int?;
+        if (b['fromMinute'] != null) from = b['fromMinute'] as int;
+        if (b['toMinute'] != null) to = b['toMinute'] as int;
+      }
+      return j({'sharingEnabled': sharing, 'minutes': minutes, 'fromMinute': from, 'toMinute': to});
     }
     if (p == '/children/c1/location/latest') {
       return j({'sharingEnabled': sharing, 'devices': device == null ? [] : [{'deviceId': 'd1', 'deviceName': "Ali's phone", ...device!}]});
@@ -102,5 +115,35 @@ void main() {
     expect(find.text('Open in Maps'), findsWidgets);
     expect(find.text('Last 24 hours'), findsOneWidget);
     expect(find.text('No locations recorded yet.'), findsNothing);
+  });
+
+  testWidgets('Check-ins: hidden while sharing is off', (t) async {
+    await boot(t, FakeLocation());
+    expect(find.text('Location check-ins'), findsNothing);
+  });
+
+  testWidgets('Check-ins: offered once sharing is on, and off by default', (t) async {
+    await boot(t, FakeLocation(sharing: true));
+    expect(find.text('Location check-ins'), findsOneWidget);
+    expect(find.textContaining('never shows coordinates'), findsOneWidget);
+    expect(find.text('Only after'), findsNothing); // the hours only matter once a frequency is chosen
+  });
+
+  testWidgets('Check-ins: choosing a frequency saves it and then shows the hours; Off clears it', (t) async {
+    final fb = FakeLocation(sharing: true);
+    await boot(t, fb);
+    await t.ensureVisible(find.text('Every 2 hours'));
+    await t.tap(find.text('Every 2 hours'));
+    for (var i = 0; i < 10; i++) { await t.pump(const Duration(milliseconds: 100)); }
+    expect(fb.checkinPuts.last, {'minutes': 120});
+    expect(find.text('Only after'), findsOneWidget);
+    expect(find.text('7:00 AM'), findsOneWidget);
+    expect(find.text('9:00 PM'), findsOneWidget);
+
+    await t.ensureVisible(find.text('Off'));
+    await t.tap(find.text('Off'));
+    for (var i = 0; i < 10; i++) { await t.pump(const Duration(milliseconds: 100)); }
+    expect(fb.checkinPuts.last, {'minutes': null});
+    expect(find.text('Only after'), findsNothing);
   });
 }

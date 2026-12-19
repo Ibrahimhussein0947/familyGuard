@@ -59,7 +59,7 @@ class _SosSection extends ConsumerWidget {
       builder: (list) {
         final open = list.where((a) => a['acknowledgedAt'] == null).toList();
         return SectionCard(
-          title: tr('SOS alerts'),
+          icon: Icons.sos_rounded, title: tr('SOS alerts'),
           trailing: open.isEmpty ? StatusChip(tr('None open'), ChipKind.ok, icon: Icons.check) : StatusChip(tr('{open} open', {'open': open.length}), ChipKind.bad, icon: Icons.sos),
           child: list.isEmpty
               ? Text(tr('{child} can press SOS in the FamilyGuard app to send you an alert with their location. None so far.', {'child': child.name}), style: TextStyle(color: context.fg.muted))
@@ -110,7 +110,7 @@ class _SignalsSection extends ConsumerWidget {
         value: ref.watch(safetySignalsProvider(child.id)),
         onRetry: () => ref.invalidate(safetySignalsProvider(child.id)),
         builder: (list) => SectionCard(
-          title: tr('Safety signals'),
+          icon: Icons.notifications_active_rounded, title: tr('Safety signals'),
           trailing: list.isEmpty ? StatusChip(tr('Nothing to review'), ChipKind.ok, icon: Icons.check) : StatusChip(tr('{list} to review', {'list': list.length}), ChipKind.warn),
           child: list.isEmpty
               ? Text(tr('New apps and unusually high screen time show up here. FamilyGuard never reads messages.'), style: TextStyle(color: context.fg.muted))
@@ -209,7 +209,7 @@ class _ZonesSection extends ConsumerWidget {
           final zones = (r['zones'] as List).cast<Map<String, dynamic>>();
           final sharing = r['locationSharingEnabled'] as bool;
           return SectionCard(
-            title: tr('Safe zones'),
+            icon: Icons.fence_rounded, title: tr('Safe zones'),
             trailing: TextButton.icon(onPressed: () => _add(context, ref), icon: const Icon(Icons.add), label: Text(tr('Add'))),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               if (!sharing)
@@ -400,7 +400,7 @@ class _TrustedSection extends ConsumerWidget {
           final enabled = r['enabled'] as bool;
           final contacts = (r['contacts'] as List).cast<Map<String, dynamic>>();
           return SectionCard(
-            title: tr('Trusted contacts'),
+            icon: Icons.contacts_rounded, title: tr('Trusted contacts'),
             trailing: TextButton.icon(onPressed: () => _add(context, ref, enabled, contacts), icon: const Icon(Icons.add), label: Text(tr('Add'))),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               SwitchListTile(

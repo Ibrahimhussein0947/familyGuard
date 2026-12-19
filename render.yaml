@@ -1,0 +1,37 @@
+# Render blueprint: FamilyGuard API + PostgreSQL. Guide: documentation/deploy/RENDER.md
+#
+# FREE PLAN = TESTING ONLY. A free web service sleeps after ~15 minutes without traffic (so phones' commands are delayed and the
+# scheduled jobs stop), and a free database expires after about 30 days. For real families use a paid plan: change both `plan:` lines.
+# The API must run as exactly ONE instance (its jobs run inside it): never scale it above 1.
+
+databases:
+  - name: familyguard-db
+    plan: free
+    region: frankfurt
+    databaseName: familyguard
+    user: familyguard
+
+services:
+  - type: web
+    name: familyguard-api
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./backend/Dockerfile.render
+    dockerContext: ./backend
+    healthCheckPath: /v1/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY
+        value: "1"                # Render's proxy is one hop in front, so rate limits see the real client address
+      - key: DATABASE_URL
+        fromDatabase:
+          name: familyguard-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true       # Render creates a long random value and keeps it
+      - key: COMMAND_SIGNING_PRIVATE_KEY
+        sync: false               # you paste it in the Render dashboard (see the guide); never commit it
+      - key: CORS_ORIGINS
+        sync: false               # origin of the parent web app, e.g. https://you.github.io ; leave empty for the mobile app only

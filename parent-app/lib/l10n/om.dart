@@ -1126,4 +1126,22 @@ const Map<String, String> oromo = {
       '• yeroo fuula torbanii waliigala fi giddugaleessa\n• torban darbe wajjin wal bira qabuu\n• yeroo gosa appiitiin (fkn taphaa ykn viidiyoo)\n• daangaan guyyaa fi sa\'aatiin rafuu kaa\'amuu',
   '• your child\'s name\n• app or website names\n• messages, searches or pages\n• location':
       '• maqaa ijoollee keessanii\n• maqaa appii ykn marsariitii\n• ergaa, barbaacha ykn fuula\n• iddoo',
+  'Apps your family uses':
+      'Appiiwwan maatiin keessan fayyadamu',
+  'Back':
+      'Duubatti',
+  'Log in to see how your family is doing.':
+      'Maatiin keessan akkamitti akka jiran arguuf seenaa.',
+  'Set up FamilyGuard in a minute.':
+      'FamilyGuard daqiiqaa keessatti qopheessaa.',
+  'Clear usage reports':
+      'Gabaasa fayyadama ifaa',
+  'Daily and weekly screen time for every app.':
+      'Yeroo fuulaa guyyaa fi torbanii appii hundaaf.',
+  'Fair limits':
+      'Daangaa haqa qabeessa',
+  'Set time limits and bedtimes your child can see.':
+      'Daangaa yeroo fi sa\'aatii rafuu ijoolleen keessan arguu danda\'an kaa\'aa.',
+  'Nothing hidden':
+      'Homtuu hin dhokatu',
 };

@@ -178,12 +178,12 @@ class _EditorState extends ConsumerState<_Editor> {
   }
 
   Widget _slider(String label, double v, double max, ValueChanged<double> on) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text(label), Text(v == 0 ? tr('No time') : fmtMinutes(v.round()), style: const TextStyle(fontWeight: FontWeight.w700))]),
+        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text(label), Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4), decoration: BoxDecoration(color: context.fg.accentBg, borderRadius: BorderRadius.circular(99)), child: Text(v == 0 ? tr('No time') : fmtMinutes(v.round()), style: TextStyle(fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.primary)))]),
         Slider(value: v, min: 0, max: max, divisions: (max / 15).round(), label: fmtMinutes(v.round()), onChanged: on),
       ]);
 
   Widget _time(String label, int minute, ValueChanged<int> on) => ListTile(
-        contentPadding: EdgeInsets.zero, dense: true, title: Text(label), trailing: Text(fmtClock(minute), style: const TextStyle(fontWeight: FontWeight.w700)),
+        contentPadding: EdgeInsets.zero, dense: true, title: Text(label), trailing: Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6), decoration: BoxDecoration(color: context.fg.accentBg, borderRadius: BorderRadius.circular(10)), child: Text(fmtClock(minute), style: TextStyle(fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.primary))),
         onTap: () async { final m = await _pick(minute); setState(() => on(m)); },
       );
 
@@ -191,6 +191,7 @@ class _EditorState extends ConsumerState<_Editor> {
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         if (starterProfileFor(widget.child.birthYear) != null) ...[
           SectionCard(
+            icon: Icons.auto_awesome_rounded,
             title: tr('Not sure where to start?'),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(tr('Fill in common limits and a bedtime for {child}\'s age, then change whatever you like.', {'child': widget.child.name}), style: TextStyle(color: context.fg.muted)),
@@ -200,30 +201,30 @@ class _EditorState extends ConsumerState<_Editor> {
           ),
           const SizedBox(height: 12),
         ],
-        SectionCard(title: tr('Daily screen time'), child: Column(children: [
+        SectionCard(icon: Icons.hourglass_bottom_rounded, title: tr('Daily screen time'), child: Column(children: [
           _slider(tr('Weekdays'), weekday, 480, (v) => setState(() => weekday = v)),
           _slider(tr('Weekends'), weekend, 480, (v) => setState(() => weekend = v)),
         ])),
         const SizedBox(height: 12),
-        SectionCard(title: tr('Category limits (per day)'), child: Column(children: [
+        SectionCard(icon: Icons.category_rounded, title: tr('Category limits (per day)'), child: Column(children: [
           SwitchListTile(contentPadding: EdgeInsets.zero, title: Text(tr('Social media')), value: socialOn, onChanged: (v) => setState(() => socialOn = v)),
           if (socialOn) _slider(tr('Social media'), social, 240, (v) => setState(() => social = v)),
           SwitchListTile(contentPadding: EdgeInsets.zero, title: Text(tr('Games')), value: gamesOn, onChanged: (v) => setState(() => gamesOn = v)),
           if (gamesOn) _slider(tr('Games'), games, 240, (v) => setState(() => games = v)),
         ])),
         const SizedBox(height: 12),
-        SectionCard(title: tr('Bedtime (every day)'), child: Column(children: [
+        SectionCard(icon: Icons.bedtime_rounded, title: tr('Bedtime (every day)'), child: Column(children: [
           _time(tr('Starts'), bedStart, (m) => bedStart = m),
           _time(tr('Ends'), bedEnd, (m) => bedEnd = m),
           Text(tr('Overnight is fine: 9:30 PM to 6:00 AM runs through the night.'), style: TextStyle(fontSize: 12, color: context.fg.muted)),
         ])),
         const SizedBox(height: 12),
-        SectionCard(title: tr('Study time (school days)'), child: Column(children: [
+        SectionCard(icon: Icons.menu_book_rounded, title: tr('Study time (school days)'), child: Column(children: [
           SwitchListTile(contentPadding: EdgeInsets.zero, title: Text(tr('Enable')), value: studyOn, onChanged: (v) => setState(() => studyOn = v)),
           if (studyOn) ...[_time(tr('Starts'), studyStart, (m) => studyStart = m), _time(tr('Ends'), studyEnd, (m) => studyEnd = m)],
         ])),
         const SizedBox(height: 12),
-        SectionCard(title: tr('Entertainment hours'), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        SectionCard(icon: Icons.sports_esports_rounded, title: tr('Entertainment hours'), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           SwitchListTile(contentPadding: EdgeInsets.zero, title: Text(tr('Only allow games, social and video during these hours')), value: entOn, onChanged: (v) => setState(() => entOn = v)),
           if (entOn) ...[
             _time(tr('From'), entStart, (m) => entStart = m),
@@ -246,7 +247,7 @@ class _EditorState extends ConsumerState<_Editor> {
         FilledButton(onPressed: saving ? null : _save, child: saving ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2)) : Text(tr('Save and send to device'))),
         if (sent.isNotEmpty) ...[
           const SizedBox(height: 12),
-          SectionCard(title: tr('Delivery status'), child: Column(children: [
+          SectionCard(icon: Icons.outbox_rounded, title: tr('Delivery status'), child: Column(children: [
             for (final c in sent)
               Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Row(children: [Expanded(child: Text(c.type == 'UPDATE_SCREEN_TIME_LIMIT' ? tr('Limits') : tr('Schedules'))), commandChip(c, desiredBlocked: false)])),
             Text(tr('Status updates when the device confirms. See Alerts for results.'), style: TextStyle(fontSize: 12, color: context.fg.muted)),

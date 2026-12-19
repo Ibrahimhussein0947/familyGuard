@@ -5,6 +5,7 @@ import '../../core/api_client.dart';
 import '../../core/format.dart';
 import '../../core/theme.dart';
 import '../../state/providers.dart';
+import '../../widgets/app_icon.dart';
 import '../../widgets/common.dart';
 import '../../l10n/l10n.dart';
 
@@ -110,6 +111,7 @@ class _BodyState extends ConsumerState<_Body> {
       ),
       const SizedBox(height: 12),
       SectionCard(
+        icon: Icons.bar_chart_rounded,
         title: widget.monthly ? tr('Each day') : tr('Each day of the week'),
         trailing: busiest != null && (busiest['totalMs'] as num) > 0
             ? Text(tr('busiest {date}', {'date': (busiest['date'] as String).substring(5)}), style: TextStyle(color: context.fg.muted, fontSize: 12))
@@ -122,17 +124,19 @@ class _BodyState extends ConsumerState<_Body> {
       ),
       if (apps.isNotEmpty) ...[
         const SizedBox(height: 12),
-        SectionCard(title: tr('Most used apps'), child: Column(children: [
+        SectionCard(icon: Icons.apps_rounded, title: tr('Most used apps'), child: Column(children: [
           for (final a in apps)
-            Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Row(children: [
-              Expanded(child: Text(a['label'] as String, overflow: TextOverflow.ellipsis)),
+            Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Row(children: [
+              AppIcon.forLabel(a['label'] as String, size: 36),
+              const SizedBox(width: 12),
+              Expanded(child: Text(a['label'] as String, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600))),
               Text(tr('{ms} · {launches} opens', {'ms': fmtMs(a['ms'] as num), 'launches': a['launches']}), style: TextStyle(color: context.fg.muted, fontSize: 13)),
             ])),
         ])),
       ],
       if (cats.isNotEmpty) ...[
         const SizedBox(height: 12),
-        SectionCard(title: tr('By category'), child: Column(children: [
+        SectionCard(icon: Icons.pie_chart_rounded, title: tr('By category'), child: Column(children: [
           for (final c in cats)
             Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Row(children: [
               Expanded(child: Text(c['category'] as String)),

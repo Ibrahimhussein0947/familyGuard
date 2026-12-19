@@ -37,9 +37,10 @@ class InsightsCard extends ConsumerWidget {
         final list = (r['insights'] as List).cast<Map>();
         final win = r['window'] as Map;
         if (!(r['enoughData'] as bool)) {
-          return SectionCard(title: tr('Insights'), child: Text(tr('Not enough usage data yet. Insights appear after a few days of measured use.'), style: TextStyle(color: context.fg.muted)));
+          return SectionCard(icon: Icons.lightbulb_rounded, title: tr('Insights'), child: Text(tr('Not enough usage data yet. Insights appear after a few days of measured use.'), style: TextStyle(color: context.fg.muted)));
         }
         return SectionCard(
+          icon: Icons.lightbulb_rounded,
           title: tr('Insights'),
           trailing: Text(tr('{from} to {to}', {'from': win['from'], 'to': win['to']}), style: TextStyle(color: context.fg.muted, fontSize: 12)),
           child: list.isEmpty

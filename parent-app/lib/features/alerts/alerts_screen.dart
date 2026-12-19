@@ -142,7 +142,7 @@ class _AlertsState extends ConsumerState<AlertsScreen> {
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (e, _) => ErrorView(e, onRetry: () => ref.invalidate(notificationsProvider)),
           data: (list) => list.isEmpty
-              ? ListView(children: [SizedBox(height: 80), EmptyState(icon: Icons.notifications_none, title: tr('Nothing yet'), message: tr('You will see time requests, confirmed restrictions and device problems here.'))])
+              ? ListView(children: [SizedBox(height: 80), EmptyState(icon: Icons.notifications_none_rounded, title: tr('Nothing yet'), message: tr('You will see time requests, confirmed restrictions and device problems here.'))])
               : ListView.separated(
                   padding: const EdgeInsets.all(16), itemCount: list.length, separatorBuilder: (_, __) => const SizedBox(height: 10),
                   itemBuilder: (context, i) {
@@ -170,6 +170,8 @@ class _AlertsState extends ConsumerState<AlertsScreen> {
                         }
                       },
                       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        _AlertAvatar(icon: icon, kind: kind),
+                        const SizedBox(width: 12),
                         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Row(children: [
                             StatusChip(_label(a.type, a.kind), kind, icon: icon),
@@ -187,6 +189,29 @@ class _AlertsState extends ConsumerState<AlertsScreen> {
                 ),
         ),
       ),
+    );
+  }
+}
+
+/// Round coloured icon at the start of an alert, in the same colour family as its status chip.
+class _AlertAvatar extends StatelessWidget {
+  const _AlertAvatar({required this.icon, required this.kind});
+  final IconData icon;
+  final ChipKind kind;
+  @override
+  Widget build(BuildContext context) {
+    final fg = context.fg;
+    final (bg, color) = switch (kind) {
+      ChipKind.ok => (fg.okBg, fg.ok),
+      ChipKind.warn => (fg.warnBg, fg.warn),
+      ChipKind.bad => (fg.dangerBg, fg.danger),
+      ChipKind.neutral => (fg.border, fg.muted),
+      ChipKind.info => (fg.accentBg, Theme.of(context).colorScheme.primary),
+    };
+    return Container(
+      width: 42, height: 42,
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(14)),
+      child: Icon(icon, size: 22, color: color),
     );
   }
 }

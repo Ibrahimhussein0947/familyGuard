@@ -5,6 +5,7 @@ import '../../core/format.dart';
 import '../../core/theme.dart';
 import '../../state/models.dart';
 import '../../state/providers.dart';
+import '../../widgets/app_icon.dart';
 import '../../widgets/child_page.dart';
 import '../../widgets/common.dart';
 import 'insights_card.dart';
@@ -110,6 +111,7 @@ class _ReportsState extends ConsumerState<ReportsScreen> {
           final vals = [for (final d in dates) byDate[isoDay(d)] ?? 0.0];
           final total = vals.fold<double>(0, (a, b) => a + b);
           return SectionCard(
+            icon: Icons.insights_rounded,
             title: tr('Last 7 days'),
             trailing: Text(tr('avg {total}/day', {'total': fmtMs(total / 7)}), style: TextStyle(color: context.fg.muted, fontSize: 12)),
             child: MiniBars(values: vals, labels: [for (final d in dates) weekdayInitial(d.weekday)], highlight: 6, valueLabel: (v) => v == 0 ? '' : fmtMs(v)),
@@ -153,6 +155,7 @@ class _Daily extends StatelessWidget {
       ),
       const SizedBox(height: 12),
       SectionCard(
+        icon: Icons.gpp_maybe_rounded,
         title: tr('Limit violations'),
         child: violations.isEmpty
             ? StatusChip(tr('None today'), ChipKind.ok, icon: Icons.check_circle)
@@ -169,21 +172,21 @@ class _Daily extends StatelessWidget {
       ),
       if (apps.isNotEmpty) ...[
         const SizedBox(height: 12),
-        SectionCard(title: tr('Apps'), child: Column(children: [
-          for (final a in apps) Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Row(children: [Expanded(child: Text(a['label'] as String)), Text(fmtMs(a['ms'] as num), style: TextStyle(color: context.fg.muted))])),
+        SectionCard(icon: Icons.apps_rounded, title: tr('Apps'), child: Column(children: [
+          for (final a in apps) Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Row(children: [AppIcon.forLabel(a['label'] as String, size: 36), const SizedBox(width: 12), Expanded(child: Text(a['label'] as String, style: const TextStyle(fontWeight: FontWeight.w600))), Text(fmtMs(a['ms'] as num), style: TextStyle(color: context.fg.muted, fontWeight: FontWeight.w600))])),
         ])),
       ],
       if (cats.isNotEmpty) ...[
         const SizedBox(height: 12),
-        SectionCard(title: tr('By category'), child: Column(children: [
+        SectionCard(icon: Icons.pie_chart_rounded, title: tr('By category'), child: Column(children: [
           for (final c in cats)
             Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Row(children: [Expanded(child: Text(c['category'] as String)), Text(fmtMs(c['ms'] as num), style: TextStyle(color: context.fg.muted))])),
         ])),
       ],
       const SizedBox(height: 12),
-      SectionCard(title: tr('Blocked apps'), child: blocked.isEmpty ? Text(tr('None'), style: TextStyle(color: context.fg.muted)) : Wrap(spacing: 6, runSpacing: 6, children: [for (final b in blocked) StatusChip(b, ChipKind.neutral, icon: Icons.block)])),
+      SectionCard(icon: Icons.block_rounded, title: tr('Blocked apps'), child: blocked.isEmpty ? Text(tr('None'), style: TextStyle(color: context.fg.muted)) : Wrap(spacing: 6, runSpacing: 6, children: [for (final b in blocked) StatusChip(b, ChipKind.neutral, icon: Icons.block)])),
       const SizedBox(height: 12),
-      SectionCard(title: tr('Device connection'), child: Column(children: [
+      SectionCard(icon: Icons.sync_rounded, title: tr('Device connection'), child: Column(children: [
         for (final d in devices)
           Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Row(children: [Expanded(child: Text(d['name'] as String)), Text(tr('synced {when}', {'when': ago(DateTime.tryParse('${d['lastSyncAt']}'))}), style: TextStyle(color: context.fg.muted, fontSize: 12))])),
         if (devices.isEmpty) Text(tr('No active devices'), style: TextStyle(color: context.fg.muted)),

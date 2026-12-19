@@ -6,6 +6,7 @@ import '../../core/format.dart';
 import '../../core/theme.dart';
 import '../../state/models.dart';
 import '../../state/providers.dart';
+import '../../widgets/app_icon.dart';
 import '../../widgets/child_page.dart';
 import '../../widgets/common.dart';
 import '../ai/ai_summary_card.dart';
@@ -46,6 +47,7 @@ class _Dashboard extends ConsumerWidget {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       if (child.activeDevices.isEmpty)
         SectionCard(
+          icon: Icons.phone_android_rounded,
           title: tr('No device paired yet'),
           trailing: StatusChip(tr('Setup'), ChipKind.warn, icon: Icons.phone_android),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -59,6 +61,7 @@ class _Dashboard extends ConsumerWidget {
         const SizedBox(height: 12),
         SectionCard(
           onTap: () => context.push('/requests'),
+          icon: Icons.hourglass_top_rounded,
           title: tr('Time request waiting'),
           trailing: StatusChip(tr('Needs you'), ChipKind.warn, icon: Icons.notifications_active),
           child: Text(pending.first.reason == null ? tr('{child} asked for {n} more minutes', {'child': child.name, 'n': pending.first.minutes}) : tr('{child} asked for {n} more minutes: "{reason}"', {'child': child.name, 'n': pending.first.minutes, 'reason': pending.first.reason})),
@@ -75,6 +78,7 @@ class _Dashboard extends ConsumerWidget {
         final n = ref.watch(safetyAttentionProvider(child.id));
         return SectionCard(
           onTap: () => context.push('/safety'),
+          icon: Icons.health_and_safety_rounded,
           title: tr('Safety'),
           trailing: n > 0 ? StatusChip(tr('{n} to review', {'n': n}), ChipKind.warn, icon: Icons.shield_outlined) : const Icon(Icons.chevron_right),
           child: Text(tr('SOS alerts, safe zones, new apps, battery, browsing summary and trusted contacts.'), style: TextStyle(color: context.fg.muted)),
@@ -83,6 +87,7 @@ class _Dashboard extends ConsumerWidget {
       const SizedBox(height: 12),
       SectionCard(
         onTap: () => context.push('/websites'),
+        icon: Icons.language_rounded,
         title: tr('Websites'),
         trailing: const Icon(Icons.chevron_right),
         child: Text(tr('Block websites, or allow only the ones you choose.'), style: TextStyle(color: context.fg.muted)),
@@ -90,12 +95,14 @@ class _Dashboard extends ConsumerWidget {
       const SizedBox(height: 12),
       SectionCard(
         onTap: () => context.push('/location'),
+        icon: Icons.location_on_rounded,
         title: tr('Location'),
         trailing: const Icon(Icons.chevron_right),
         child: Text(tr('See where {child}\'s phone was last. Off by default.', {'child': child.name}), style: TextStyle(color: context.fg.muted)),
       ),
       const SizedBox(height: 12),
       SectionCard(
+        icon: Icons.devices_rounded,
         title: tr('Devices'),
         trailing: TextButton(onPressed: () => context.push('/devices'), child: Text(tr('Manage'))),
         child: Column(children: [
@@ -104,8 +111,8 @@ class _Dashboard extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 6),
               child: Row(children: [
-                const Icon(Icons.phone_android),
-                const SizedBox(width: 10),
+                CircleAvatar(radius: 18, backgroundColor: context.fg.accentBg, child: Icon(Icons.phone_android_rounded, size: 20, color: Theme.of(context).colorScheme.primary)),
+                const SizedBox(width: 12),
                 Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(d.name, style: const TextStyle(fontWeight: FontWeight.w600)),
                   Text(tr('Seen {lastSeenAt}', {'lastSeenAt': ago(d.lastSeenAt)}), style: TextStyle(fontSize: 12, color: context.fg.muted)),
@@ -162,17 +169,23 @@ class _UsageSection extends StatelessWidget {
         ]),
       ),
       const SizedBox(height: 12),
-      SectionCard(title: tr('This week'), child: MiniBars(values: series, labels: labels, highlight: 6, valueLabel: (v) => v == 0 ? '' : fmtMs(v))),
+      SectionCard(icon: Icons.insights_rounded, title: tr('This week'), child: MiniBars(values: series, labels: labels, highlight: 6, valueLabel: (v) => v == 0 ? '' : fmtMs(v))),
       const SizedBox(height: 12),
       SectionCard(
+        icon: Icons.apps_rounded,
         title: tr('Most used this week'),
         child: apps.isEmpty
             ? Text(tr('No usage reported yet. It appears after the child\'s phone syncs.'), style: TextStyle(color: context.fg.muted))
             : Column(children: [
                 for (final a in apps)
                   Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Row(children: [Expanded(child: Text(a['label'] as String)), Text(fmtMs(a['totalMs'] as num), style: TextStyle(color: context.fg.muted))]),
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Row(children: [
+                      AppIcon.forLabel(a['label'] as String),
+                      const SizedBox(width: 12),
+                      Expanded(child: Text(a['label'] as String, style: const TextStyle(fontWeight: FontWeight.w600))),
+                      Text(fmtMs(a['totalMs'] as num), style: TextStyle(color: context.fg.muted, fontWeight: FontWeight.w600)),
+                    ]),
                   ),
               ]),
       ),

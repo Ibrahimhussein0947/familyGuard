@@ -8,6 +8,7 @@ import '../../core/format.dart';
 import '../../core/theme.dart';
 import '../../state/models.dart';
 import '../../state/providers.dart';
+import '../../widgets/app_icon.dart';
 import '../../widgets/child_page.dart';
 import '../../widgets/common.dart';
 import '../../l10n/l10n.dart';
@@ -165,13 +166,14 @@ class _AppsState extends ConsumerState<AppsScreen> {
           padding: const EdgeInsets.only(bottom: 12),
           child: SectionCard(
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Icon(Icons.info_outline, color: context.fg.warn),
+              Container(padding: const EdgeInsets.all(7), decoration: BoxDecoration(color: context.fg.warnBg, borderRadius: BorderRadius.circular(10)), child: Icon(Icons.info_outline_rounded, size: 20, color: context.fg.warn)),
               const SizedBox(width: 10),
               Expanded(child: Text(tr('Some devices use Basic enforcement: a block covers the app with a screen but a determined child can bypass it. Strong enforcement needs the device set up in managed mode.'), style: TextStyle(color: context.fg.muted, fontSize: 13))),
             ]),
           ),
         ),
       SectionCard(
+        icon: Icons.block_rounded,
         title: tr('Block an app by package name'),
         child: Row(children: [
           Expanded(child: TextField(controller: _pkg, decoration: const InputDecoration(hintText: 'com.example.app', isDense: true), autocorrect: false)),
@@ -192,7 +194,7 @@ class _AppsState extends ConsumerState<AppsScreen> {
       if (apps.isLoading) const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())),
       if (apps.hasError) ErrorView(apps.error!, onRetry: () => ref.invalidate(appsProvider(child.id))),
       if (!apps.isLoading && rows.isEmpty)
-        EmptyState(icon: Icons.apps, title: tr('No apps yet'), message: tr('The app list appears after the child\'s phone syncs. You can still block an app above by its package name.')),
+        EmptyState(icon: Icons.apps_rounded, title: tr('No apps yet'), message: tr('The app list appears after the child\'s phone syncs. You can still block an app above by its package name.')),
       for (final a in rows)
         Padding(
           padding: const EdgeInsets.only(bottom: 10),
@@ -229,7 +231,7 @@ class _AppRow extends StatelessWidget {
   Widget build(BuildContext context) => SectionCard(
         onTap: command == null ? null : onDetails,
         child: Row(children: [
-          CircleAvatar(backgroundColor: context.fg.accentBg, child: Text(app.label.isEmpty ? '?' : app.label[0].toUpperCase())),
+          AppIcon.forLabel(app.label, size: 46),
           const SizedBox(width: 12),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(app.label, style: const TextStyle(fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis),

@@ -1126,4 +1126,22 @@ const Map<String, String> amharic = {
       '• የሳምንቱ ጠቅላላና አማካይ የማያ ገጽ ጊዜ\n• ከቀደመው ሳምንት ጋር ያለው ንጽጽር\n• በመተግበሪያ ዓይነት የተከፋፈለ ጊዜ (ለምሳሌ ጨዋታዎች ወይም ቪዲዮ)\n• የዕለት ገደብና የመኝታ ሰዓት መዘጋጀቱ',
   '• your child\'s name\n• app or website names\n• messages, searches or pages\n• location':
       '• የልጃችሁ ስም\n• የመተግበሪያ ወይም የድረ ገጽ ስሞች\n• መልዕክቶች፣ ፍለጋዎች ወይም ገጾች\n• አካባቢ',
+  'Apps your family uses':
+      'ቤተሰባችሁ የሚጠቀምባቸው መተግበሪያዎች',
+  'Back':
+      'ተመለስ',
+  'Log in to see how your family is doing.':
+      'ቤተሰባችሁ እንዴት እንዳለ ለማየት ግቡ።',
+  'Set up FamilyGuard in a minute.':
+      'FamilyGuardን በደቂቃ ውስጥ አዘጋጁ።',
+  'Clear usage reports':
+      'ግልጽ የአጠቃቀም ሪፖርቶች',
+  'Daily and weekly screen time for every app.':
+      'ለእያንዳንዱ መተግበሪያ የዕለትና የሳምንት የማያ ገጽ ጊዜ።',
+  'Fair limits':
+      'ፍትሐዊ ገደቦች',
+  'Set time limits and bedtimes your child can see.':
+      'ልጃችሁ ሊያያቸው የሚችሉ የጊዜ ገደቦችንና የመኝታ ሰዓቶችን አዘጋጁ።',
+  'Nothing hidden':
+      'ምንም አልተደበቀም',
 };

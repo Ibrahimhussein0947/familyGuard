@@ -171,8 +171,9 @@ class MiniBars extends StatelessWidget {
 }
 
 class SectionCard extends StatelessWidget {
-  const SectionCard({this.title, required this.child, this.trailing, this.onTap, super.key});
+  const SectionCard({this.title, required this.child, this.trailing, this.onTap, this.icon, super.key});
   final String? title;
+  final IconData? icon;
   final Widget child;
   final Widget? trailing;
   final VoidCallback? onTap;
@@ -186,7 +187,18 @@ class SectionCard extends StatelessWidget {
               if (title != null)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 10),
-                  child: Row(children: [Expanded(child: Text(title!, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700))), ?trailing]),
+                  child: Row(children: [
+                    if (icon != null) ...[
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(color: context.fg.accentBg, borderRadius: BorderRadius.circular(12)),
+                        child: Icon(icon, size: 20, color: Theme.of(context).colorScheme.primary),
+                      ),
+                      const SizedBox(width: 12),
+                    ],
+                    Expanded(child: Text(title!, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700))),
+                    ?trailing,
+                  ]),
                 ),
               child,
             ]),

@@ -40,28 +40,58 @@ ThemeData buildTheme(Brightness b) {
     onSurface: dark ? const Color(0xFFE8EEF8) : const Color(0xFF0B1F3A),
     error: fg.danger,
   );
+  final base = ThemeData(brightness: b);
+  final text = base.textTheme.apply(bodyColor: scheme.onSurface, displayColor: scheme.onSurface);
+  OutlineInputBorder outline(Color c, [double w = 1]) =>
+      OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: c, width: w));
   return ThemeData(
     useMaterial3: true,
     fontFamilyFallback: const ['NotoSansEthiopic'], // Amharic text; the bundled font also works where the system has none (web)
     colorScheme: scheme,
+    textTheme: text,
     scaffoldBackgroundColor: dark ? const Color(0xFF0A1424) : const Color(0xFFF4F6FA),
     extensions: [fg],
-    appBarTheme: AppBarTheme(backgroundColor: fg.navy900, foregroundColor: Colors.white, elevation: 0, centerTitle: false),
+    splashFactory: InkSparkle.splashFactory,
+    appBarTheme: AppBarTheme(
+      backgroundColor: fg.navy900, foregroundColor: Colors.white, elevation: 0, scrolledUnderElevation: 0, centerTitle: false,
+      surfaceTintColor: Colors.transparent,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(bottom: Radius.circular(24))),
+    ),
     cardTheme: CardThemeData(
-      color: scheme.surface, elevation: 0, margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: fg.border)),
+      color: scheme.surface, elevation: 3, margin: EdgeInsets.zero, surfaceTintColor: Colors.transparent,
+      shadowColor: (dark ? Colors.black : const Color(0xFF16345F)).withValues(alpha: dark ? 0.5 : 0.10),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: fg.border.withValues(alpha: 0.7))),
     ),
     filledButtonTheme: FilledButtonThemeData(
-      style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+      style: FilledButton.styleFrom(
+        minimumSize: const Size.fromHeight(54), elevation: 0,
+        textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, letterSpacing: 0.2),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
-      style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size.fromHeight(54), side: BorderSide(color: fg.border, width: 1.2),
+        textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      ),
     ),
+    textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(textStyle: const TextStyle(fontWeight: FontWeight.w600))),
     inputDecorationTheme: InputDecorationTheme(
-      filled: true, fillColor: scheme.surface,
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: fg.border)),
-      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: fg.border)),
+      filled: true, fillColor: dark ? const Color(0xFF16263F) : const Color(0xFFF7F9FC),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      border: outline(fg.border), enabledBorder: outline(fg.border),
+      focusedBorder: outline(accent, 1.8), errorBorder: outline(fg.danger), focusedErrorBorder: outline(fg.danger, 1.8),
     ),
-    navigationBarTheme: NavigationBarThemeData(backgroundColor: scheme.surface, indicatorColor: fg.accentBg),
+    navigationBarTheme: NavigationBarThemeData(
+      backgroundColor: scheme.surface, indicatorColor: fg.accentBg, height: 68, elevation: 10,
+      surfaceTintColor: Colors.transparent, shadowColor: Colors.black,
+      labelTextStyle: WidgetStateProperty.resolveWith((st) => TextStyle(
+          fontSize: 12, fontWeight: st.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500,
+          color: st.contains(WidgetState.selected) ? accent : fg.muted)),
+    ),
+    dialogTheme: DialogThemeData(backgroundColor: scheme.surface, surfaceTintColor: Colors.transparent, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24))),
+    snackBarTheme: SnackBarThemeData(behavior: SnackBarBehavior.floating, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+    dividerTheme: DividerThemeData(color: fg.border, space: 1),
   );
 }

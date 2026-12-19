@@ -160,6 +160,7 @@ void main() {
     await t.enterText(find.widgetWithText(TextFormField, 'Your name'), 'Sara');
     await t.enterText(find.widgetWithText(TextFormField, 'Email'), 'sara@example.com');
     await t.enterText(find.widgetWithText(TextFormField, 'Password'), 'a-long-password');
+    await t.ensureVisible(find.widgetWithText(FilledButton, 'Create account'));
     await t.tap(find.widgetWithText(FilledButton, 'Create account'));
     await t.pump(const Duration(milliseconds: 100));
     expect(find.textContaining('confirm you are the parent'), findsOneWidget);

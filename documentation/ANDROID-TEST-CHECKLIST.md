@@ -4,7 +4,7 @@ The child app features below were written without an Android SDK or emulator. Th
 
 ## 0. Before you start
 - Android Studio (current stable), JDK 17, an Android phone with USB debugging (or an emulator with Google APIs, API 29 or higher; Android 13+ to test notification permission).
-- Backend and parent app running (`./run-local.sh` or `run-local.ps1`). From a real phone the backend address must be your computer's LAN address, not `localhost`; check how `child-android` sets its API base URL.
+- Backend and parent app running (`./run-local.sh` or `run-local.ps1`). From a real phone the backend address must be your computer's LAN address, not `localhost`: set `apiBase=http://<address>:3000/v1` in `child-android/gradle.properties` (the emulator default `10.0.2.2` is built in). See `ANDROID-STUDIO-GUIDE.md` for every step.
 - A second device or browser for the parent app.
 
 ## 1. Build

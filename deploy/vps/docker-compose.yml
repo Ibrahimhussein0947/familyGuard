@@ -1,0 +1,71 @@
+# FamilyGuard API on a single Linux VPS: PostgreSQL + migrations + API + Caddy (automatic HTTPS).
+# Guide: documentation/deploy/YEGARA-VPS.md
+# Run from this folder:  docker compose up -d --build
+#
+# Exactly ONE api container must run: the scheduled jobs (command expiry, retention, weekly summaries) run inside it.
+# Never use `docker compose up --scale api=2`.
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: familyguard
+      POSTGRES_DB: familyguard
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U familyguard -d familyguard"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    # No published ports: only the other containers on this compose network can reach the database.
+
+  # One-off job: applies database migrations, then exits. The API starts only after it succeeds.
+  migrate:
+    build:
+      context: ../../backend
+      target: migrate
+    restart: "no"
+    environment:
+      DATABASE_URL: postgresql://familyguard:${DB_PASSWORD}@db:5432/familyguard?schema=public
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    build:
+      context: ../../backend
+      target: runtime
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      TRUST_PROXY: "1"   # Caddy is one hop in front, so rate limits see the real client address
+      DATABASE_URL: postgresql://familyguard:${DB_PASSWORD}@db:5432/familyguard?schema=public
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    # No published ports: Caddy reaches it as api:3000.
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      API_DOMAIN: ${API_DOMAIN:?set API_DOMAIN in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data      # keeps the HTTPS certificates across restarts
+      - caddy_config:/config
+    depends_on:
+      - api
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:

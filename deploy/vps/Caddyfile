@@ -1,0 +1,7 @@
+# Caddy gets and renews the HTTPS certificate for API_DOMAIN by itself (Let's Encrypt).
+# Ports 80 and 443 must be open to the internet, and the domain's DNS A record must point at this server.
+{$API_DOMAIN} {
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000; includeSubDomains"
+	reverse_proxy api:3000
+}

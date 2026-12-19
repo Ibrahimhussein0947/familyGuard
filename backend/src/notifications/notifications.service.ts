@@ -3,8 +3,12 @@ import { NotificationType, Prisma } from '@prisma/client';
 import { AccessService } from '../common/access.service';
 import { PrismaService } from '../common/prisma.service';
 import { PushService } from '../common/push.service';
+import { inQuietHours, localMinuteOfDay } from '../common/time';
 
 const MAX_TOKENS_PER_USER = 10;
+
+/** Alerts that still ring during a guardian's quiet hours: a child asking for help or protection being switched off. */
+export const URGENT_KINDS = new Set(['SOS', 'PROTECTION_LOST', 'PROTECTION_STILL_OFF']);
 
 @Injectable()
 export class NotificationsService {
@@ -30,7 +34,16 @@ export class NotificationsService {
    */
   private pushTo(userIds: string[], type: NotificationType, title: string, body: string, data?: Prisma.InputJsonValue) {
     void (async () => {
-      const tokens = await this.prisma.parentPushToken.findMany({ where: { userId: { in: userIds } } });
+      // Quiet hours hold back the phone alert only: the notification is still stored and listed in the app.
+      const kind = data && typeof data === 'object' && !Array.isArray(data) ? (data as Record<string, unknown>).kind : undefined;
+      let recipients = userIds;
+      if (!(typeof kind === 'string' && URGENT_KINDS.has(kind))) {
+        const people = await this.prisma.user.findMany({ where: { id: { in: userIds } }, select: { id: true, timezone: true, quietFromMinute: true, quietToMinute: true } });
+        const now = new Date();
+        recipients = people.filter((u) => !inQuietHours(u.quietFromMinute, u.quietToMinute, localMinuteOfDay(u.timezone, now))).map((u) => u.id);
+        if (!recipients.length) return;
+      }
+      const tokens = await this.prisma.parentPushToken.findMany({ where: { userId: { in: recipients } } });
       if (!tokens.length) return;
       const strData: Record<string, string> = { type };
       if (data && typeof data === 'object' && !Array.isArray(data)) {

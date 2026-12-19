@@ -116,4 +116,33 @@ void main() {
     final windows = fb.saved.where((s) => s['type'] == 'ENTERTAINMENT').map((s) => [s['startMinute'], s['endMinute']]).toList();
     expect(windows, [[20 * 60, 21 * 60]]);
   });
+
+  testWidgets('Starter limits: the age suggestion only fills in the screen, and nothing is sent until Save', (t) async {
+    final fb = FakeSchedules([]);
+    await boot(t, fb);
+    await t.tap(find.text('Suggest limits for their age'));
+    await t.pump(const Duration(milliseconds: 300));
+    expect(find.textContaining('A starting point for Ali'), findsOneWidget);
+    expect(find.text('Ages 13 to 15'), findsOneWidget);
+    expect(find.textContaining('not rules'), findsOneWidget);
+    await t.tap(find.text('Use these'));
+    await t.pump(const Duration(milliseconds: 300));
+    expect(fb.savedSchedules, isNull); // not sent yet
+    await save(t);
+    final bed = fb.saved.firstWhere((x) => x['type'] == 'BEDTIME');
+    expect(bed['startMinute'], 22 * 60);
+    expect(bed['endMinute'], 6 * 60 + 30);
+  });
+
+  testWidgets('Starter limits: Not now changes nothing', (t) async {
+    final fb = FakeSchedules([]);
+    await boot(t, fb);
+    await t.tap(find.text('Suggest limits for their age'));
+    await t.pump(const Duration(milliseconds: 300));
+    await t.tap(find.text('Not now'));
+    await t.pump(const Duration(milliseconds: 300));
+    await save(t);
+    final bed = fb.saved.firstWhere((x) => x['type'] == 'BEDTIME');
+    expect(bed['startMinute'], 21 * 60 + 30); // the screen's own default, untouched
+  });
 }

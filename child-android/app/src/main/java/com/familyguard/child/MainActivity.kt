@@ -116,6 +116,9 @@ class MainActivity : Activity() {
         if (trusted) notes.add("Trusted contacts is on: calls to and from numbers that are not on your parent's list (${contacts.size} approved) are rejected, except emergency numbers. FamilyGuard cannot control text messages." + (if (CallScreening.held(this)) "" else " It is not active yet: grant call screening above."))
         if (!DnsFilterService.rulesFromPolicy(Store.policy(this)).isEmpty) notes.add("While website rules are on, FamilyGuard counts which websites (domain names only, never pages, searches or messages) were looked up, and your parent sees the totals by category.")
         notes.add("The SOS button sends your parent an alert, with your location if you allow it.")
+        if (Store.policy(this)?.optBoolean("locationSharingEnabled", false) == true) {
+            notes.add("While location sharing is on, your family can be told where this phone last was, as often as your parent chooses. The message names a place such as School and does not show coordinates.")
+        }
         val lines = Store.policy(this)?.let { PolicyEngine(it, java.time.ZoneId.systemDefault()).describe() }.orEmpty()
         val blocked = Store.blocked(this)
         rules.text = (lines + blocked.map { "Blocked app: $it" } + notes).joinToString("\n").ifEmpty { "No rules right now." }

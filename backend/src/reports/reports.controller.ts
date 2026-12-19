@@ -9,6 +9,15 @@ import { PeriodReport, ReportsService } from './reports.service';
 export class ReportsController {
   constructor(private readonly svc: ReportsService) {}
 
+  /** `date` is the wanted day (YYYY-MM-DD). */
+  @Get('children/:childId/reports/day')
+  daily(@CurrentUser() u: AuthUser, @Param('childId', ParseUUIDPipe) c: string, @Query('date') date: string) { return this.svc.daily(u.id, c, date); }
+
+  @Get('children/:childId/reports/day.pdf')
+  async dailyPdf(@CurrentUser() u: AuthUser, @Param('childId', ParseUUIDPipe) c: string, @Query('date') date: string, @Res() res: Response) {
+    return this.send(res, await this.svc.daily(u.id, c, date));
+  }
+
   /** `date` is any day inside the wanted week; the week runs Monday to Sunday. */
   @Get('children/:childId/reports/weekly')
   weekly(@CurrentUser() u: AuthUser, @Param('childId', ParseUUIDPipe) c: string, @Query('date') date: string) { return this.svc.weekly(u.id, c, date); }

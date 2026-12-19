@@ -8,6 +8,7 @@ import '../../state/models.dart';
 import '../../state/providers.dart';
 import '../../widgets/child_page.dart';
 import '../../widgets/common.dart';
+import 'checkins_card.dart';
 
 /// Last-known location per device, not a live tracker: the phone reports roughly once per sync pass (about every
 /// 15 seconds while active, up to 15 minutes otherwise), and only while a guardian has turned sharing on AND the
@@ -20,6 +21,7 @@ class LocationScreen extends ConsumerWidget {
       await ref.read(apiProvider).put('/children/${child.id}/location-sharing', body: {'enabled': enabled});
       ref.invalidate(policyProvider(child.id));
       ref.invalidate(latestLocationProvider(child.id));
+      ref.invalidate(locationCheckinsProvider(child.id));
       if (context.mounted) {
         showInfo(context, enabled ? '${child.name} will be asked to allow location on their phone. It starts once they agree.' : 'Location sharing turned off. Past locations are not deleted by this.');
       }
@@ -59,6 +61,8 @@ class LocationScreen extends ConsumerWidget {
                 onRetry: () => ref.invalidate(latestLocationProvider(child.id)),
                 builder: (r) => _Devices(devices: (r['devices'] as List).cast<Map<String, dynamic>>()),
               ),
+              const SizedBox(height: 12),
+              LocationCheckinsCard(child: child),
               const SizedBox(height: 12),
               _History(childId: child.id),
             ] else

@@ -56,6 +56,10 @@ class FakeReports {
     if (p == '/insights/i1/dismiss' && r.method == 'POST') { dismissed = true; return j({'dismissed': true}); }
     if (p == '/children/c1/reports/weekly') return j(_period('2026-03-02', '2026-03-08', 7));
     if (p == '/children/c1/reports/monthly') return j(_period('2026-03-01', '2026-03-31', 31, change: null));
+    if (p == '/children/c1/reports/day.pdf') {
+      if (pdfStatus != 200) return j({'message': 'Report unavailable'}, pdfStatus);
+      return http.Response.bytes(utf8.encode('%PDF-1.3 fake day'), 200, headers: {'content-type': 'application/pdf'});
+    }
     if (p == '/children/c1/reports/weekly.pdf') {
       if (pdfStatus != 200) return j({'message': 'Report unavailable'}, pdfStatus);
       return http.Response.bytes(utf8.encode('%PDF-1.3 fake'), 200, headers: {'content-type': 'application/pdf'});
@@ -136,6 +140,22 @@ void main() {
     expect(savedName, 'familyguard-weekly-2026-03-02.pdf');
     expect(utf8.decode(savedBytes!.sublist(0, 5)), '%PDF-');
     expect(fb.requests.any((r) => r.startsWith('/children/c1/reports/weekly.pdf?date=')), isTrue);
+  });
+
+  testWidgets('Reports: the Day tab can export that day as a PDF', (t) async {
+    final fb = FakeReports();
+    String? savedName;
+    Uint8List? savedBytes;
+    await boot(t, fb, saver: (n, b) async { savedName = n; savedBytes = b; });
+    await pumpUntil(t, find.text('Export day as PDF'));
+    await t.ensureVisible(find.text('Export day as PDF'));
+    await t.tap(find.text('Export day as PDF'));
+    for (var i = 0; i < 30 && savedName == null; i++) {
+      await t.pump(const Duration(milliseconds: 50));
+    }
+    expect(savedName, startsWith('familyguard-daily-'));
+    expect(utf8.decode(savedBytes!.sublist(0, 5)), '%PDF-');
+    expect(fb.requests.any((r) => r.startsWith('/children/c1/reports/day.pdf?date=')), isTrue);
   });
 
   testWidgets('Reports: a failed export shows the server message and nothing is saved', (t) async {

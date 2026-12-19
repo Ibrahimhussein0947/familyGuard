@@ -117,7 +117,9 @@ class _ReportsState extends ConsumerState<ReportsScreen> {
         },
       ),
       const SizedBox(height: 12),
-      Text('Reports show measured usage only. Use Week or Month for comparisons and PDF export.', style: TextStyle(fontSize: 12, color: context.fg.muted)),
+      DayPdfButton(childId: child.id, date: isoDay(day)),
+      const SizedBox(height: 12),
+      Text('Reports show measured usage only. Use Week or Month for comparisons over time.', style: TextStyle(fontSize: 12, color: context.fg.muted)),
     ]);
   }
 }

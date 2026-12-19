@@ -1,6 +1,15 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
+}
+
+// Release signing: read from child-android/key.properties (git-ignored; see key.properties.example).
+// Without that file the release build is still produced, but unsigned, so it cannot be installed.
+val keyProps = Properties().apply {
+    val f = rootProject.file("key.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
 }
 
 // Push is optional: the Firebase plugin only runs when the project's google-services.json is present.
@@ -20,7 +29,20 @@ android {
         // Release builds MUST pass -PapiBase=https://... ; the default below is deliberately unusable.
         buildConfigField("String", "API_BASE", "\"" + (findProperty("apiBase") ?: "https://api.invalid/v1") + "\"")
     }
+    signingConfigs {
+        if (keyProps.containsKey("storeFile")) {
+            create("release") {
+                storeFile = rootProject.file(keyProps.getProperty("storeFile"))
+                storePassword = keyProps.getProperty("storePassword")
+                keyAlias = keyProps.getProperty("keyAlias")
+                keyPassword = keyProps.getProperty("keyPassword")
+            }
+        }
+    }
     buildTypes {
+        release {
+            signingConfigs.findByName("release")?.let { signingConfig = it }
+        }
         debug {
             buildConfigField("String", "API_BASE", "\"" + (findProperty("apiBase") ?: "http://10.0.2.2:3000/v1") + "\"")
         }

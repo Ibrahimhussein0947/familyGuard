@@ -1,0 +1,6 @@
+# Copy to key.properties (git-ignored) and fill in. Keep the .jks file and these passwords backed up.
+# storeFile is relative to the child-android folder, or use an absolute path.
+storeFile=../familyguard-release.jks
+storePassword=CHANGE_ME
+keyAlias=familyguard
+keyPassword=CHANGE_ME

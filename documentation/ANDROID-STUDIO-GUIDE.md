@@ -151,3 +151,8 @@ It is hard to undo (a factory reset removes it), so **use a spare test phone, ne
 ## 10. Next
 
 Work through `documentation/ANDROID-TEST-CHECKLIST.md` on a real phone. It lists what each feature should do and what to send back if a step fails.
+
+### Signing the child app from the command line
+1. Create a key once: `keytool -genkeypair -v -keystore ../familyguard-release.jks -alias familyguard -keyalg RSA -keysize 2048 -validity 10000` (run in `child-android`; keep the file outside git and back it up).
+2. Copy `child-android/key.properties.example` to `key.properties` and fill in the paths and passwords (this file is git-ignored).
+3. `gradlew.bat assembleRelease -PapiBase=https://api.yourdomain.com/v1` now produces a signed `app/build/outputs/apk/release/app-release.apk`.

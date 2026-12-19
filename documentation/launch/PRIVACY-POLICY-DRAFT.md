@@ -11,7 +11,7 @@
 ## What we collect, and why
 | Data | Why | Kept for |
 |---|---|---|
-| Parent account: email, name, password (stored only as a hash), time zone, language | Sign in, send alerts | Until you delete the account |
+| Parent account: email, name, password (stored only as a hash) or, if you sign in with Google, your Google account id, email and name (never your Google password), time zone, language | Sign in, send alerts | Until you delete the account |
 | Child profile: first name, year of birth (not a full birth date) | Show the right child, age-appropriate defaults | Until deleted |
 | Device: name, model, Android version, app version, protection status, battery level and charging state, last seen | Show protection status, find a lost phone, alerts | Until the device is removed |
 | App list and time used per app per day | Reports, daily limits | 90 days |

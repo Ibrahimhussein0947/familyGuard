@@ -2,10 +2,12 @@ import 'features/find/find_screen.dart';
 import 'features/safety/safety_screen.dart';
 import 'features/websites/websites_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'core/theme.dart';
+import 'l10n/l10n.dart';
 import 'features/alerts/alerts_screen.dart';
 import 'features/apps/apps_screen.dart';
 import 'features/auth/auth_screens.dart';
@@ -69,13 +71,22 @@ final routerProvider = Provider<GoRouter>((ref) {
 class FamilyGuardApp extends ConsumerWidget {
   const FamilyGuardApp({super.key});
   @override
-  Widget build(BuildContext context, WidgetRef ref) => MaterialApp.router(
-        title: 'FamilyGuard',
-        debugShowCheckedModeBanner: false,
-        theme: buildTheme(Brightness.light),
-        darkTheme: buildTheme(Brightness.dark),
-        routerConfig: ref.watch(routerProvider),
-      );
+  Widget build(BuildContext context, WidgetRef ref) {
+    final lang = ref.watch(langProvider);
+    return MaterialApp.router(
+      title: 'FamilyGuard',
+      debugShowCheckedModeBanner: false,
+      theme: buildTheme(Brightness.light),
+      darkTheme: buildTheme(Brightness.dark),
+      routerConfig: ref.watch(routerProvider),
+      // Flutter's own widgets (date and time pickers, "OK") speak Amharic but not Afaan Oromoo, which uses English for them.
+      locale: Locale(lang == AppLang.am ? 'am' : 'en'),
+      supportedLocales: const [Locale('en'), Locale('am')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      // Everything below is rebuilt when the language changes, so every tr() is looked up again.
+      builder: (context, child) => KeyedSubtree(key: ValueKey(lang), child: child ?? const SizedBox.shrink()),
+    );
+  }
 }
 
 class _BootScreen extends ConsumerWidget {
@@ -85,7 +96,7 @@ class _BootScreen extends ConsumerWidget {
     final s = ref.watch(authProvider);
     return Scaffold(
       body: s.status == AuthStatus.error
-          ? EmptyState(icon: Icons.cloud_off, title: 'Cannot reach FamilyGuard', message: s.error ?? 'Check your connection.', action: FilledButton(onPressed: () => ref.read(authProvider.notifier).restore(), child: const Text('Try again')))
+          ? EmptyState(icon: Icons.cloud_off, title: tr('Cannot reach FamilyGuard'), message: s.error ?? tr('Check your connection.'), action: FilledButton(onPressed: () => ref.read(authProvider.notifier).restore(), child: Text(tr('Try again'))))
           : const Center(child: CircularProgressIndicator()),
     );
   }
@@ -108,14 +119,14 @@ class _Shell extends ConsumerWidget {
         selectedIndex: idx,
         onDestinationSelected: (i) => context.go(_tabs[i]),
         destinations: [
-          const NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
-          const NavigationDestination(icon: Icon(Icons.apps_outlined), selectedIcon: Icon(Icons.apps), label: 'Apps'),
-          const NavigationDestination(icon: Icon(Icons.schedule_outlined), selectedIcon: Icon(Icons.schedule), label: 'Limits'),
-          const NavigationDestination(icon: Icon(Icons.bar_chart_outlined), selectedIcon: Icon(Icons.bar_chart), label: 'Reports'),
+          NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: tr('Home')),
+          NavigationDestination(icon: Icon(Icons.apps_outlined), selectedIcon: Icon(Icons.apps), label: tr('Apps')),
+          NavigationDestination(icon: Icon(Icons.schedule_outlined), selectedIcon: Icon(Icons.schedule), label: tr('Limits')),
+          NavigationDestination(icon: Icon(Icons.bar_chart_outlined), selectedIcon: Icon(Icons.bar_chart), label: tr('Reports')),
           NavigationDestination(
             icon: Badge(isLabelVisible: unread > 0, label: Text('$unread'), child: const Icon(Icons.notifications_outlined)),
             selectedIcon: Badge(isLabelVisible: unread > 0, label: Text('$unread'), child: const Icon(Icons.notifications)),
-            label: 'Alerts',
+            label: tr('Alerts'),
           ),
         ],
       ),

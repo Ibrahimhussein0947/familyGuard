@@ -13,6 +13,7 @@ import '../../widgets/child_page.dart';
 import '../safety/safety_screen.dart' show BatteryChip;
 import 'removal_pin_card.dart';
 import '../../widgets/common.dart';
+import '../../l10n/l10n.dart';
 
 class DevicesScreen extends ConsumerWidget {
   const DevicesScreen({super.key});
@@ -23,19 +24,19 @@ class DevicesScreen extends ConsumerWidget {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, set) => AlertDialog(
-          title: Text('Pair ${child.name}\'s phone'),
+          title: Text(tr('Pair {child}\'s phone', {'child': child.name})),
           content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('FamilyGuard will be visible on the phone. Your child will see exactly what is monitored and must accept it before the phone connects.'),
+            Text(tr('FamilyGuard will be visible on the phone. Your child will see exactly what is monitored and must accept it before the phone connects.')),
             const SizedBox(height: 12),
             CheckboxListTile(
               contentPadding: EdgeInsets.zero, controlAffinity: ListTileControlAffinity.leading, value: consent,
               onChanged: (v) => set(() => consent = v ?? false),
-              title: Text('I am authorised to supervise this device and I have told ${child.name}.'),
+              title: Text(tr('I am authorised to supervise this device and I have told {child}.', {'child': child.name})),
             ),
           ]),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-            FilledButton(style: FilledButton.styleFrom(minimumSize: const Size(120, 44)), onPressed: consent ? () => Navigator.pop(ctx, true) : null, child: const Text('Create code')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Cancel'))),
+            FilledButton(style: FilledButton.styleFrom(minimumSize: const Size(120, 44)), onPressed: consent ? () => Navigator.pop(ctx, true) : null, child: Text(tr('Create code'))),
           ],
         ),
       ),
@@ -56,9 +57,9 @@ class DevicesScreen extends ConsumerWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Allow removing FamilyGuard from ${d.name}?'),
-        content: const Text('The phone stops being monitored, every restriction and the removal protection are lifted, and your child can then uninstall the app. This cannot be undone; you can pair again with a new code.'),
-        actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Keep protection on')), FilledButton(style: FilledButton.styleFrom(minimumSize: const Size(100, 44)), onPressed: () => Navigator.pop(ctx, true), child: const Text('Allow removal'))],
+        title: Text(tr('Allow removing FamilyGuard from {d}?', {'d': d.name})),
+        content: Text(tr('The phone stops being monitored, every restriction and the removal protection are lifted, and your child can then uninstall the app. This cannot be undone; you can pair again with a new code.')),
+        actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Keep protection on'))), FilledButton(style: FilledButton.styleFrom(minimumSize: const Size(100, 44)), onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Allow removal')))],
       ),
     );
     if (ok != true || !context.mounted) return;
@@ -75,9 +76,9 @@ class DevicesScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final child = ref.watch(currentChildProvider);
     return Scaffold(
-      appBar: AppBar(title: Text(child == null ? 'Devices' : '${child.name}\'s devices')),
+      appBar: AppBar(title: Text(child == null ? tr('Devices') : tr('{child}\'s devices', {'child': child.name}))),
       body: child == null
-          ? EmptyState(icon: Icons.child_care, title: 'Add a child first', message: 'Devices are paired to a child profile.', action: FilledButton(onPressed: () => showAddChildDialog(context, ref), child: const Text('Add a child')))
+          ? EmptyState(icon: Icons.child_care, title: tr('Add a child first'), message: tr('Devices are paired to a child profile.'), action: FilledButton(onPressed: () => showAddChildDialog(context, ref), child: Text(tr('Add a child'))))
           : AsyncBody<List<DeviceInfo>>(
               value: ref.watch(devicesProvider(child.id)), onRetry: () => ref.invalidate(devicesProvider(child.id)),
               builder: (devices) => ListView(padding: const EdgeInsets.all(16), children: [
@@ -88,31 +89,31 @@ class DevicesScreen extends ConsumerWidget {
                     padding: const EdgeInsets.only(bottom: 12),
                     child: SectionCard(
                       title: d.name,
-                      trailing: StatusChip(d.status == 'ACTIVE' ? 'Active' : d.status.toLowerCase(), d.status == 'ACTIVE' ? ChipKind.ok : ChipKind.neutral),
+                      trailing: StatusChip(d.status == 'ACTIVE' ? tr('Active') : d.status.toLowerCase(), d.status == 'ACTIVE' ? ChipKind.ok : ChipKind.neutral),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text('Last seen ${ago(d.lastSeenAt)} · last sync ${ago(d.lastSyncAt)}', style: TextStyle(color: context.fg.muted)),
+                        Text(tr('Last seen {lastSeenAt} · last sync {lastSyncAt}', {'lastSeenAt': ago(d.lastSeenAt), 'lastSyncAt': ago(d.lastSyncAt)}), style: TextStyle(color: context.fg.muted)),
                         const SizedBox(height: 8),
                         Wrap(spacing: 8, runSpacing: 6, children: [TierBadge(strong: d.isStrong), if (d.isActive) RemovalBadge(level: d.removalProtection), if (d.isActive) BatteryChip(percent: d.batteryPercent, charging: d.batteryCharging)]),
                         if (d.isActive && d.removalProtection != 'LOCKED') ...[
                           const SizedBox(height: 8),
                           Text(
                             d.removalProtection == 'ADMIN'
-                                ? 'Your child can still remove the app by switching admin off in Settings. You are alerted the moment that happens. For a real lock, set the phone up in managed mode.'
-                                : 'Ask ${child.name} to turn on Removal protection in the FamilyGuard app. For a real lock, set the phone up in managed mode.',
+                                ? tr('Your child can still remove the app by switching admin off in Settings. You are alerted the moment that happens. For a real lock, set the phone up in managed mode.')
+                                : tr('Ask {child} to turn on Removal protection in the FamilyGuard app. For a real lock, set the phone up in managed mode.', {'child': child.name}),
                             style: TextStyle(fontSize: 12, color: context.fg.muted),
                           ),
                         ],
                         if (d.isActive)
                           Wrap(alignment: WrapAlignment.end, spacing: 4, children: [
-                            TextButton.icon(onPressed: () => context.push('/find/${d.id}'), icon: const Icon(Icons.search), label: const Text('Find this phone')),
-                            TextButton(onPressed: () => _unpair(context, ref, child, d), child: Text('Allow removal', style: TextStyle(color: context.fg.danger))),
+                            TextButton.icon(onPressed: () => context.push('/find/${d.id}'), icon: const Icon(Icons.search), label: Text(tr('Find this phone'))),
+                            TextButton(onPressed: () => _unpair(context, ref, child, d), child: Text(tr('Allow removal'), style: TextStyle(color: context.fg.danger))),
                           ]),
                       ]),
                     ),
                   ),
-                if (devices.isEmpty) const EmptyState(icon: Icons.phone_android, title: 'No devices yet', message: 'Create a pairing code and enter it in the FamilyGuard child app on their phone.'),
+                if (devices.isEmpty) EmptyState(icon: Icons.phone_android, title: tr('No devices yet'), message: tr('Create a pairing code and enter it in the FamilyGuard child app on their phone.')),
                 const SizedBox(height: 8),
-                FilledButton.icon(onPressed: () => _pair(context, ref, child), icon: const Icon(Icons.add), label: const Text('Pair a new device')),
+                FilledButton.icon(onPressed: () => _pair(context, ref, child), icon: const Icon(Icons.add), label: Text(tr('Pair a new device'))),
               ]),
             ),
     );
@@ -152,13 +153,13 @@ class _CodeDialogState extends State<_CodeDialog> {
     final mm = left.inMinutes.remainder(60).toString().padLeft(2, '0');
     final ss = left.inSeconds.remainder(60).toString().padLeft(2, '0');
     return AlertDialog(
-      title: const Text('Enter this code on the phone'),
+      title: Text(tr('Enter this code on the phone')),
       content: Column(mainAxisSize: MainAxisSize.min, children: [
-        Semantics(label: 'Pairing code ${widget.code.split('').join(' ')}', child: Text('${widget.code.substring(0, 3)} ${widget.code.substring(3)}', style: const TextStyle(fontSize: 40, letterSpacing: 6, fontWeight: FontWeight.w800))),
+        Semantics(label: tr('Pairing code {join}', {'join': widget.code.split('').join(' ')}), child: Text('${widget.code.substring(0, 3)} ${widget.code.substring(3)}', style: const TextStyle(fontSize: 40, letterSpacing: 6, fontWeight: FontWeight.w800))),
         const SizedBox(height: 8),
-        Text(expired ? 'Expired. Close and create a new code.' : 'Expires in $mm:$ss · works once', style: TextStyle(color: expired ? context.fg.danger : context.fg.muted)),
+        Text(expired ? tr('Expired. Close and create a new code.') : tr('Expires in {mm}:{ss} · works once', {'mm': mm, 'ss': ss}), style: TextStyle(color: expired ? context.fg.danger : context.fg.muted)),
       ]),
-      actions: [FilledButton(style: FilledButton.styleFrom(minimumSize: const Size(100, 44)), onPressed: () => Navigator.pop(context), child: const Text('Done'))],
+      actions: [FilledButton(style: FilledButton.styleFrom(minimumSize: const Size(100, 44)), onPressed: () => Navigator.pop(context), child: Text(tr('Done')))],
     );
   }
 }

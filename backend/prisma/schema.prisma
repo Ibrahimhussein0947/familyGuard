@@ -163,7 +163,8 @@ enum SubscriptionStatus {
 model User {
   id           String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   email        String        @unique @db.VarChar(254)
-  passwordHash String        @map("password_hash") @db.VarChar(255)
+  passwordHash String?       @map("password_hash") @db.VarChar(255) // null for an account that only signs in with Google
+  googleSub    String?       @unique @map("google_sub") @db.VarChar(64) // Google's stable id for the person; never the email
   role         UserRole      @default(PARENT)
   status       AccountStatus @default(ACTIVE)
   locale       String        @default("en") @db.VarChar(10)

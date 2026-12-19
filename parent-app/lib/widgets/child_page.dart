@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../state/models.dart';
 import '../state/providers.dart';
 import 'common.dart';
+import '../l10n/l10n.dart';
 
 Future<void> showAddChildDialog(BuildContext context, WidgetRef ref) async {
   final name = TextEditingController();
@@ -12,31 +13,31 @@ Future<void> showAddChildDialog(BuildContext context, WidgetRef ref) async {
   final ok = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
-      title: const Text('Add a child'),
+      title: Text(tr('Add a child')),
       content: Form(
         key: formKey,
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           TextFormField(
-            controller: name, decoration: const InputDecoration(labelText: 'First name'), textCapitalization: TextCapitalization.words,
-            validator: (v) => (v == null || v.trim().isEmpty) ? 'Enter a name' : null,
+            controller: name, decoration: InputDecoration(labelText: tr('First name')), textCapitalization: TextCapitalization.words,
+            validator: (v) => (v == null || v.trim().isEmpty) ? tr('Enter a name') : null,
           ),
           const SizedBox(height: 12),
           TextFormField(
-            controller: year, decoration: const InputDecoration(labelText: 'Year of birth', helperText: 'Year only: we do not store full birth dates'),
+            controller: year, decoration: InputDecoration(labelText: tr('Year of birth'), helperText: tr('Year only: we do not store full birth dates')),
             keyboardType: TextInputType.number,
             validator: (v) {
               final y = int.tryParse(v ?? '');
-              return (y == null || y < 2000 || y > DateTime.now().year) ? 'Enter a valid year' : null;
+              return (y == null || y < 2000 || y > DateTime.now().year) ? tr('Enter a valid year') : null;
             },
           ),
         ]),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Cancel'))),
         FilledButton(
           style: FilledButton.styleFrom(minimumSize: const Size(100, 44)),
           onPressed: () { if (formKey.currentState!.validate()) Navigator.pop(ctx, true); },
-          child: const Text('Add'),
+          child: Text(tr('Add')),
         ),
       ],
     ),
@@ -81,9 +82,9 @@ class ChildPage extends ConsumerWidget {
         data: (_) {
           if (child == null) {
             return EmptyState(
-              icon: Icons.child_care, title: 'Add your first child',
-              message: 'Create a profile, then pair their phone to see screen time and set limits.',
-              action: FilledButton(onPressed: () => showAddChildDialog(context, ref), child: const Text('Add a child')),
+              icon: Icons.child_care, title: tr('Add your first child'),
+              message: tr('Create a profile, then pair their phone to see screen time and set limits.'),
+              action: FilledButton(onPressed: () => showAddChildDialog(context, ref), child: Text(tr('Add a child'))),
             );
           }
           return RefreshIndicator(

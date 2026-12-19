@@ -6,6 +6,7 @@ import '../../core/format.dart';
 import '../../core/theme.dart';
 import '../../state/providers.dart';
 import '../../widgets/common.dart';
+import '../../l10n/l10n.dart';
 
 /// Weekly or monthly report for one child, with a PDF export button.
 /// [period] is any date inside the week (YYYY-MM-DD) or a month (YYYY-MM).
@@ -54,7 +55,7 @@ class _BodyState extends ConsumerState<_Body> {
     } on ApiException catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(e.message)));
     } catch (_) {
-      messenger.showSnackBar(const SnackBar(content: Text('Could not save the PDF. Please try again.')));
+      messenger.showSnackBar(SnackBar(content: Text(tr('Could not save the PDF. Please try again.'))));
     } finally {
       if (mounted) setState(() => exporting = false);
     }
@@ -77,7 +78,7 @@ class _BodyState extends ConsumerState<_Body> {
       for (final d in days)
         widget.monthly
             ? (const {1, 8, 15, 22, 29}.contains(int.parse((d['date'] as String).substring(8))) ? '${int.parse((d['date'] as String).substring(8))}' : '')
-            : 'MTWTFSS'[DateTime.parse(d['date'] as String).weekday - 1],
+            : weekdayInitial(DateTime.parse(d['date'] as String).weekday),
     ];
 
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -86,32 +87,32 @@ class _BodyState extends ConsumerState<_Body> {
           Row(children: [
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(fmtMs(total), style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800)),
-              Text('screen time · ${r['from']} to ${r['to']}', style: TextStyle(color: context.fg.muted, fontSize: 13)),
+              Text(tr('screen time · {from} to {to}', {'from': r['from'], 'to': r['to']}), style: TextStyle(color: context.fg.muted, fontSize: 13)),
             ])),
             Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-              Text('${fmtMs(r['dailyAverageMs'] as num)}/day', style: const TextStyle(fontWeight: FontWeight.w700)),
-              Text('${r['activeDays']} of ${days.length} days active', style: TextStyle(color: context.fg.muted, fontSize: 12)),
+              Text(tr('{dailyAverageMs}/day', {'dailyAverageMs': fmtMs(r['dailyAverageMs'] as num)}), style: const TextStyle(fontWeight: FontWeight.w700)),
+              Text(tr('{activeDays} of {days} days active', {'activeDays': r['activeDays'], 'days': days.length}), style: TextStyle(color: context.fg.muted, fontSize: 12)),
             ]),
           ]),
           const SizedBox(height: 10),
           Wrap(spacing: 8, runSpacing: 6, children: [
             if (change == null)
-              const StatusChip('Nothing to compare with', ChipKind.neutral, icon: Icons.remove)
+              StatusChip(tr('Nothing to compare with'), ChipKind.neutral, icon: Icons.remove)
             else
               StatusChip(
-                '${change > 0 ? '+' : ''}$change% vs previous ${widget.monthly ? 'month' : 'week'} (${fmtMs(prev)})',
+                (widget.monthly ? tr('{change} vs previous month ({prev})', {'change': '${change > 0 ? '+' : ''}$change%', 'prev': fmtMs(prev)}) : tr('{change} vs previous week ({prev})', {'change': '${change > 0 ? '+' : ''}$change%', 'prev': fmtMs(prev)})),
                 change > 0 ? ChipKind.warn : ChipKind.ok,
                 icon: change > 0 ? Icons.trending_up : Icons.trending_down,
               ),
-            if (over > 0) StatusChip('$over ${over == 1 ? 'day' : 'days'} over the daily limit', ChipKind.bad, icon: Icons.warning_amber),
+            if (over > 0) StatusChip(over == 1 ? tr('1 day over the daily limit') : tr('{n} days over the daily limit', {'n': over}), ChipKind.bad, icon: Icons.warning_amber),
           ]),
         ]),
       ),
       const SizedBox(height: 12),
       SectionCard(
-        title: widget.monthly ? 'Each day' : 'Each day of the week',
+        title: widget.monthly ? tr('Each day') : tr('Each day of the week'),
         trailing: busiest != null && (busiest['totalMs'] as num) > 0
-            ? Text('busiest ${(busiest['date'] as String).substring(5)}', style: TextStyle(color: context.fg.muted, fontSize: 12))
+            ? Text(tr('busiest {date}', {'date': (busiest['date'] as String).substring(5)}), style: TextStyle(color: context.fg.muted, fontSize: 12))
             : null,
         child: MiniBars(
           values: [for (final d in days) (d['totalMs'] as num).toDouble()],
@@ -121,17 +122,17 @@ class _BodyState extends ConsumerState<_Body> {
       ),
       if (apps.isNotEmpty) ...[
         const SizedBox(height: 12),
-        SectionCard(title: 'Most used apps', child: Column(children: [
+        SectionCard(title: tr('Most used apps'), child: Column(children: [
           for (final a in apps)
             Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Row(children: [
               Expanded(child: Text(a['label'] as String, overflow: TextOverflow.ellipsis)),
-              Text('${fmtMs(a['ms'] as num)} · ${a['launches']} opens', style: TextStyle(color: context.fg.muted, fontSize: 13)),
+              Text(tr('{ms} · {launches} opens', {'ms': fmtMs(a['ms'] as num), 'launches': a['launches']}), style: TextStyle(color: context.fg.muted, fontSize: 13)),
             ])),
         ])),
       ],
       if (cats.isNotEmpty) ...[
         const SizedBox(height: 12),
-        SectionCard(title: 'By category', child: Column(children: [
+        SectionCard(title: tr('By category'), child: Column(children: [
           for (final c in cats)
             Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Row(children: [
               Expanded(child: Text(c['category'] as String)),
@@ -147,7 +148,7 @@ class _BodyState extends ConsumerState<_Body> {
           icon: exporting
               ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
               : const Icon(Icons.picture_as_pdf_outlined),
-          label: Text(exporting ? 'Preparing PDF…' : 'Export as PDF'),
+          label: Text(exporting ? tr('Preparing PDF…') : tr('Export as PDF')),
         ),
       ),
     ]);
@@ -175,7 +176,7 @@ class _DayPdfButtonState extends ConsumerState<DayPdfButton> {
     } on ApiException catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(e.message)));
     } catch (_) {
-      messenger.showSnackBar(const SnackBar(content: Text('Could not save the PDF. Please try again.')));
+      messenger.showSnackBar(SnackBar(content: Text(tr('Could not save the PDF. Please try again.'))));
     } finally {
       if (mounted) setState(() => exporting = false);
     }
@@ -189,7 +190,7 @@ class _DayPdfButtonState extends ConsumerState<DayPdfButton> {
           icon: exporting
               ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
               : const Icon(Icons.picture_as_pdf_outlined),
-          label: Text(exporting ? 'Preparing PDF…' : 'Export day as PDF'),
+          label: Text(exporting ? tr('Preparing PDF…') : tr('Export day as PDF')),
         ),
       );
 }

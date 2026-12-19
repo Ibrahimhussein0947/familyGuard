@@ -9,6 +9,7 @@ import '../../core/theme.dart';
 import '../../state/models.dart';
 import '../../state/providers.dart';
 import '../../widgets/common.dart';
+import '../../l10n/l10n.dart';
 
 class AlertsScreen extends ConsumerStatefulWidget {
   const AlertsScreen({super.key});
@@ -69,21 +70,21 @@ class _AlertsState extends ConsumerState<AlertsScreen> {
 
   String _safetyLabel(String? kind) => switch (kind) {
         'SOS' => 'SOS',
-        'LOST_MODE_ON' || 'LOST_MODE_CONFIRMED' => 'Lost mode',
-        'LOST_MODE_OFF' || 'LOST_MODE_OFF_CONFIRMED' || 'LOST_MODE_ENDED' => 'Lost mode off',
-        'FIND_FAILED' || 'FIND_UNANSWERED' => 'No answer',
-        'ERASE_REQUESTED' || 'ERASE_EXPIRED' => 'Erase',
-        'ERASED' => 'Erased',
-        'LOCATION_CHECKIN' => 'Location',
-        'ZONE_ENTER' => 'Arrived',
-        'ZONE_EXIT' => 'Left',
-        'LOW_BATTERY' => 'Battery',
-        'BACK_ONLINE' => 'Online',
-        'PROTECTION_STILL_OFF' => 'Still unprotected',
-        'PROTECTION_RESTORED' => 'Protected',
-        'NEW_APP' => 'New app',
-        'HEAVY_USAGE' => 'Screen time',
-        _ => 'Safety',
+        'LOST_MODE_ON' || 'LOST_MODE_CONFIRMED' => tr('Lost mode'),
+        'LOST_MODE_OFF' || 'LOST_MODE_OFF_CONFIRMED' || 'LOST_MODE_ENDED' => tr('Lost mode off'),
+        'FIND_FAILED' || 'FIND_UNANSWERED' => tr('No answer'),
+        'ERASE_REQUESTED' || 'ERASE_EXPIRED' => tr('Erase'),
+        'ERASED' => tr('Erased'),
+        'LOCATION_CHECKIN' => tr('Location'),
+        'ZONE_ENTER' => tr('Arrived'),
+        'ZONE_EXIT' => tr('Left'),
+        'LOW_BATTERY' => tr('Battery'),
+        'BACK_ONLINE' => tr('Online'),
+        'PROTECTION_STILL_OFF' => tr('Still unprotected'),
+        'PROTECTION_RESTORED' => tr('Protected'),
+        'NEW_APP' => tr('New app'),
+        'HEAVY_USAGE' => tr('Screen time'),
+        _ => tr('Safety'),
       };
 
   (IconData, ChipKind) _styleByType(String type) => switch (type) {
@@ -100,22 +101,22 @@ class _AlertsState extends ConsumerState<AlertsScreen> {
   String _label(String type, [String? kind]) => type == 'SAFETY_ALERT'
       ? _safetyLabel(kind)
       : kind == 'REMOVAL_REQUEST'
-      ? 'Removal request'
+      ? tr('Removal request')
       : kind == 'PROTECTION_LOST'
-          ? 'Protection off'
+          ? tr('Protection off')
           : type == 'REPORT_READY'
-          ? switch (kind) { 'DAILY' => 'Daily report', 'MONTHLY' => 'Monthly report', _ => 'Weekly report' }
+          ? switch (kind) { 'DAILY' => tr('Daily report'), 'MONTHLY' => tr('Monthly report'), _ => tr('Weekly report') }
           : _labelByType(type);
 
   String _labelByType(String type) => switch (type) {
-        'RESTRICTION_APPLIED' => 'Enforced',
-        'RESTRICTION_FAILED' => 'Failed',
-        'TIME_REQUEST' => 'Request',
-        'DEVICE_DISCONNECTED' => 'Offline',
-        'DEVICE_PAIRED' => 'Paired',
-        'LIMIT_REACHED' => 'Limit',
-        'REPORT_READY' => 'Weekly report',
-        _ => 'Info',
+        'RESTRICTION_APPLIED' => tr('Enforced'),
+        'RESTRICTION_FAILED' => tr('Failed'),
+        'TIME_REQUEST' => tr('Request'),
+        'DEVICE_DISCONNECTED' => tr('Offline'),
+        'DEVICE_PAIRED' => tr('Paired'),
+        'LIMIT_REACHED' => tr('Limit'),
+        'REPORT_READY' => tr('Weekly report'),
+        _ => tr('Info'),
       };
 
   @override
@@ -124,14 +125,14 @@ class _AlertsState extends ConsumerState<AlertsScreen> {
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: 72,
-        title: const Text('Alerts', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
+        title: Text(tr('Alerts'), style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
         actions: [
           TextButton(
             onPressed: () async {
               await ref.read(apiProvider).post('/notifications/read-all');
               ref.invalidate(notificationsProvider);
             },
-            child: const Text('Mark all read', style: TextStyle(color: Colors.white)),
+            child: Text(tr('Mark all read'), style: TextStyle(color: Colors.white)),
           ),
         ],
       ),
@@ -141,7 +142,7 @@ class _AlertsState extends ConsumerState<AlertsScreen> {
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (e, _) => ErrorView(e, onRetry: () => ref.invalidate(notificationsProvider)),
           data: (list) => list.isEmpty
-              ? ListView(children: const [SizedBox(height: 80), EmptyState(icon: Icons.notifications_none, title: 'Nothing yet', message: 'You will see time requests, confirmed restrictions and device problems here.')])
+              ? ListView(children: [SizedBox(height: 80), EmptyState(icon: Icons.notifications_none, title: tr('Nothing yet'), message: tr('You will see time requests, confirmed restrictions and device problems here.'))])
               : ListView.separated(
                   padding: const EdgeInsets.all(16), itemCount: list.length, separatorBuilder: (_, __) => const SizedBox(height: 10),
                   itemBuilder: (context, i) {
@@ -179,7 +180,7 @@ class _AlertsState extends ConsumerState<AlertsScreen> {
                           Text(a.title, style: TextStyle(fontWeight: a.read ? FontWeight.w500 : FontWeight.w800)),
                           Text(a.body, style: TextStyle(color: context.fg.muted)),
                         ])),
-                        if (!a.read) Padding(padding: const EdgeInsets.only(left: 8, top: 4), child: Icon(Icons.circle, size: 10, color: Theme.of(context).colorScheme.primary, semanticLabel: 'Unread')),
+                        if (!a.read) Padding(padding: const EdgeInsets.only(left: 8, top: 4), child: Icon(Icons.circle, size: 10, color: Theme.of(context).colorScheme.primary, semanticLabel: tr('Unread'))),
                       ]),
                     );
                   },
@@ -198,7 +199,7 @@ class RequestsScreen extends ConsumerWidget {
       await ref.read(apiProvider).post('/time-requests/${r.id}/decision', body: {'approve': approve, 'grantedMinutes': ?minutes});
       ref.invalidate(requestsProvider(child.id));
       ref.invalidate(commandsProvider(child.id));
-      if (context.mounted) showInfo(context, approve ? '${minutes ?? r.minutes} minutes granted' : 'Request declined');
+      if (context.mounted) showInfo(context, approve ? tr('{minutes} minutes granted', {'minutes': minutes ?? r.minutes}) : tr('Request declined'));
     } catch (e) {
       if (context.mounted) showError(context, e);
     }
@@ -208,34 +209,34 @@ class RequestsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final child = ref.watch(currentChildProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Time requests')),
+      appBar: AppBar(title: Text(tr('Time requests'))),
       body: child == null
-          ? const EmptyState(icon: Icons.child_care, title: 'No child selected', message: 'Add a child first.')
+          ? EmptyState(icon: Icons.child_care, title: tr('No child selected'), message: tr('Add a child first.'))
           : AsyncBody<List<TimeRequest>>(
               value: ref.watch(requestsProvider(child.id)), onRetry: () => ref.invalidate(requestsProvider(child.id)),
               builder: (list) => list.isEmpty
-                  ? const EmptyState(icon: Icons.access_time, title: 'No requests', message: 'When your child asks for more time it shows up here.')
+                  ? EmptyState(icon: Icons.access_time, title: tr('No requests'), message: tr('When your child asks for more time it shows up here.'))
                   : ListView(padding: const EdgeInsets.all(16), children: [
                       for (final r in list)
                         Padding(
                           padding: const EdgeInsets.only(bottom: 12),
                           child: SectionCard(
-                            title: '${child.name} asked for ${r.minutes} min',
+                            title: tr('{child} asked for {minutes} min', {'child': child.name, 'minutes': r.minutes}),
                             trailing: StatusChip(r.status.toLowerCase(), r.pending ? ChipKind.warn : (r.status == 'APPROVED' ? ChipKind.ok : ChipKind.neutral)),
                             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                               if (r.reason != null) Text('"${r.reason}"'),
                               Text(ago(r.createdAt), style: TextStyle(fontSize: 12, color: context.fg.muted)),
                               if (r.pending) ...[
                                 const SizedBox(height: 12),
-                                FilledButton(onPressed: () => _decide(context, ref, child, r, true), child: Text('Approve ${r.minutes} min')),
+                                FilledButton(onPressed: () => _decide(context, ref, child, r, true), child: Text(tr('Approve {minutes} min', {'minutes': r.minutes}))),
                                 if (r.minutes > 15) ...[
                                   const SizedBox(height: 8),
-                                  OutlinedButton(onPressed: () => _decide(context, ref, child, r, true, minutes: 15), child: const Text('Give 15 min instead')),
+                                  OutlinedButton(onPressed: () => _decide(context, ref, child, r, true, minutes: 15), child: Text(tr('Give 15 min instead'))),
                                 ],
                                 const SizedBox(height: 8),
-                                TextButton(onPressed: () => _decide(context, ref, child, r, false), child: const Text('Decline')),
+                                TextButton(onPressed: () => _decide(context, ref, child, r, false), child: Text(tr('Decline'))),
                               ] else if (r.granted != null && r.status == 'APPROVED')
-                                Text('Granted ${r.granted} min', style: TextStyle(color: context.fg.ok)),
+                                Text(tr('Granted {granted} min', {'granted': r.granted}), style: TextStyle(color: context.fg.ok)),
                             ]),
                           ),
                         ),

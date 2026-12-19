@@ -11,6 +11,10 @@ abstract class TokenStore {
   Future<Tokens?> read();
   Future<void> write(Tokens t);
   Future<void> clear();
+
+  /// The language the parent picked (not a secret, and it survives logging out). Null = never chosen.
+  Future<String?> readLang() async => null;
+  Future<void> writeLang(String code) async {}
 }
 
 class SecureTokenStore implements TokenStore {
@@ -39,6 +43,16 @@ class SecureTokenStore implements TokenStore {
     await _s.delete(key: 'access');
     await _s.delete(key: 'refresh');
   }
+
+  @override
+  Future<String?> readLang() async {
+    try { return await _s.read(key: 'lang'); } catch (_) { return null; }
+  }
+
+  @override
+  Future<void> writeLang(String code) async {
+    try { await _s.write(key: 'lang', value: code); } catch (_) {/* a language that is not remembered is only an inconvenience */}
+  }
 }
 
 class MemoryTokenStore implements TokenStore {
@@ -49,4 +63,9 @@ class MemoryTokenStore implements TokenStore {
   Future<void> write(Tokens t) async => _t = t;
   @override
   Future<void> clear() async => _t = null;
+  String? _lang;
+  @override
+  Future<String?> readLang() async => _lang;
+  @override
+  Future<void> writeLang(String code) async => _lang = code;
 }

@@ -5,6 +5,7 @@ import '../../core/theme.dart';
 import '../../state/models.dart';
 import '../../state/providers.dart';
 import '../../widgets/common.dart';
+import '../../l10n/l10n.dart';
 
 /// The AI weekly summary. Off by default, and only the family owner can turn it on after seeing exactly what is sent.
 /// Everything the AI says is labelled as written by an AI from the numbers, and nothing is shown when it is off,
@@ -20,13 +21,13 @@ class AiSummaryCard extends ConsumerWidget {
     if (familyId == null) return const SizedBox.shrink();
     final settings = ref.watch(aiSettingsProvider(familyId));
     return SectionCard(
-      title: 'Weekly AI summary',
+      title: tr('Weekly AI summary'),
       trailing: settings.valueOrNull?['enabled'] == true
-          ? TextButton(onPressed: role == 'OWNER' ? () => _turnOff(context, ref, familyId) : null, child: const Text('Turn off'))
+          ? TextButton(onPressed: role == 'OWNER' ? () => _turnOff(context, ref, familyId) : null, child: Text(tr('Turn off')))
           : null,
       child: settings.when(
         loading: () => const Padding(padding: EdgeInsets.all(8), child: Center(child: CircularProgressIndicator())),
-        error: (e, _) => Text('Could not load this. Pull down to try again.', style: TextStyle(color: context.fg.muted)),
+        error: (e, _) => Text(tr('Could not load this. Pull down to try again.'), style: TextStyle(color: context.fg.muted)),
         data: (s) {
           if (s['enabled'] != true) return _Off(isOwner: role == 'OWNER', onTurnOn: () => _turnOn(context, ref, familyId));
           return _Summary(child: child);
@@ -39,23 +40,23 @@ class AiSummaryCard extends ConsumerWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Turn on weekly AI summaries?'),
+        title: Text(tr('Turn on weekly AI summaries?')),
         content: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('Each week, FamilyGuard\'s server sends a short list of numbers to an AI service (Anthropic\'s Claude) so it can write a summary in words.'),
+            Text(tr('Each week, FamilyGuard\'s server sends a short list of numbers to an AI service (Anthropic\'s Claude) so it can write a summary in words.')),
             const SizedBox(height: 10),
-            const Text('Sent:', style: TextStyle(fontWeight: FontWeight.w700)),
-            const Text('• total and average screen time for the week\n• how it compares with the week before\n• time by kind of app (for example games or video)\n• whether a daily limit and bedtime are set'),
+            Text(tr('Sent:'), style: TextStyle(fontWeight: FontWeight.w700)),
+            Text(tr('• total and average screen time for the week\n• how it compares with the week before\n• time by kind of app (for example games or video)\n• whether a daily limit and bedtime are set')),
             const SizedBox(height: 10),
-            const Text('Never sent:', style: TextStyle(fontWeight: FontWeight.w700)),
-            const Text('• your child\'s name\n• app or website names\n• messages, searches or pages\n• location'),
+            Text(tr('Never sent:'), style: TextStyle(fontWeight: FontWeight.w700)),
+            Text(tr('• your child\'s name\n• app or website names\n• messages, searches or pages\n• location')),
             const SizedBox(height: 10),
-            Text('The summary can be wrong, so it is labelled as written by an AI. You can turn this off at any time; that also deletes the saved summaries.', style: TextStyle(color: ctx.fg.muted)),
+            Text(tr('The summary can be wrong, so it is labelled as written by an AI. You can turn this off at any time; that also deletes the saved summaries.'), style: TextStyle(color: ctx.fg.muted)),
           ]),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Not now')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Turn on')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Not now'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Turn on'))),
         ],
       ),
     );
@@ -67,11 +68,11 @@ class AiSummaryCard extends ConsumerWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Turn off AI summaries?'),
-        content: const Text('Nothing more will be sent, and the saved summaries are deleted.'),
+        title: Text(tr('Turn off AI summaries?')),
+        content: Text(tr('Nothing more will be sent, and the saved summaries are deleted.')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Turn off')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Cancel'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Turn off'))),
         ],
       ),
     );
@@ -96,10 +97,10 @@ class _Off extends StatelessWidget {
   final VoidCallback onTurnOn;
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('A short written summary of the week, with gentle questions you could ask. It is off, so nothing is sent anywhere.', style: TextStyle(color: context.fg.muted)),
+        Text(tr('A short written summary of the week, with gentle questions you could ask. It is off, so nothing is sent anywhere.'), style: TextStyle(color: context.fg.muted)),
         const SizedBox(height: 8),
-        if (isOwner) FilledButton.tonalIcon(onPressed: onTurnOn, icon: const Icon(Icons.auto_awesome), label: const Text('Turn on'))
-        else Text('Only the family owner can turn this on.', style: TextStyle(fontSize: 12, color: context.fg.muted)),
+        if (isOwner) FilledButton.tonalIcon(onPressed: onTurnOn, icon: const Icon(Icons.auto_awesome), label: Text(tr('Turn on')))
+        else Text(tr('Only the family owner can turn this on.'), style: TextStyle(fontSize: 12, color: context.fg.muted)),
       ]);
 }
 
@@ -112,23 +113,23 @@ class _Summary extends ConsumerWidget {
         onRetry: () => ref.invalidate(aiSummaryProvider(child.id)),
         builder: (r) {
           final s = r['summary'] as Map<String, dynamic>?;
-          if (s == null) return Text(r['note'] as String? ?? 'No summary yet.', style: TextStyle(color: context.fg.muted));
+          if (s == null) return Text(r['note'] as String? ?? tr('No summary yet.'), style: TextStyle(color: context.fg.muted));
           final points = (s['talkingPoints'] as List).cast<String>();
           final w = s['window'] as Map<String, dynamic>;
           return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('${w['from']} to ${w['to']}', style: TextStyle(fontSize: 12, color: context.fg.muted)),
+            Text(tr('{from} to {to}', {'from': w['from'], 'to': w['to']}), style: TextStyle(fontSize: 12, color: context.fg.muted)),
             const SizedBox(height: 6),
             Text(s['text'] as String),
             if (points.isNotEmpty) ...[
               const SizedBox(height: 12),
-              const Text('Things you could ask', style: TextStyle(fontWeight: FontWeight.w700)),
+              Text(tr('Things you could ask'), style: TextStyle(fontWeight: FontWeight.w700)),
               for (final p in points) Padding(padding: const EdgeInsets.only(top: 4), child: Text('• $p')),
             ],
             const SizedBox(height: 10),
             Row(children: [
               Icon(Icons.auto_awesome, size: 14, color: context.fg.muted),
               const SizedBox(width: 6),
-              Expanded(child: Text(s['label'] as String? ?? 'Written by an AI. It can be wrong.', style: TextStyle(fontSize: 12, color: context.fg.muted))),
+              Expanded(child: Text(s['label'] as String? ?? tr('Written by an AI. It can be wrong.'), style: TextStyle(fontSize: 12, color: context.fg.muted))),
             ]),
           ]);
         },

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/theme.dart';
 import '../../state/models.dart';
 import '../../widgets/common.dart';
+import '../../l10n/l10n.dart';
 
 enum HealthLevel { serious, warn, tip }
 
@@ -16,9 +17,9 @@ class HealthIssue {
 }
 
 String _since(Duration d) {
-  if (d.inDays >= 2) return '${d.inDays} days';
-  if (d.inHours >= 2) return '${d.inHours} hours';
-  return '${d.inMinutes} minutes';
+  if (d.inDays >= 2) return tr('{inDays} days', {'inDays': d.inDays});
+  if (d.inHours >= 2) return tr('{inHours} hours', {'inHours': d.inHours});
+  return tr('{inMinutes} minutes', {'inMinutes': d.inMinutes});
 }
 
 /// What a parent should look at, worked out only from facts the app already holds: when each phone last connected,
@@ -30,24 +31,24 @@ List<HealthIssue> protectionIssues(Child child, Map<String, dynamic>? policy, {D
   for (final d in child.activeDevices) {
     final seen = d.lastSeenAt;
     if (seen == null) {
-      out.add(HealthIssue(HealthLevel.warn, '${d.name} has not connected yet. Open FamilyGuard on that phone to finish setup.', route: '/devices', action: 'Devices'));
+      out.add(HealthIssue(HealthLevel.warn, tr('{d} has not connected yet. Open FamilyGuard on that phone to finish setup.', {'d': d.name}), route: '/devices', action: tr('Devices')));
     } else {
       final gap = t.difference(seen);
       if (gap.inHours >= 24) {
-        out.add(HealthIssue(HealthLevel.serious, '${d.name} has not connected for ${_since(gap)}. Limits may not be applying.', route: '/find/${d.id}', action: 'Find phone'));
+        out.add(HealthIssue(HealthLevel.serious, tr('{d} has not connected for {gap}. Limits may not be applying.', {'d': d.name, 'gap': _since(gap)}), route: '/find/${d.id}', action: tr('Find phone')));
       } else if (gap.inHours >= 2) {
-        out.add(HealthIssue(HealthLevel.warn, '${d.name} has not connected for ${_since(gap)}.', route: '/find/${d.id}', action: 'Find phone'));
+        out.add(HealthIssue(HealthLevel.warn, tr('{d} has not connected for {gap}.', {'d': d.name, 'gap': _since(gap)}), route: '/find/${d.id}', action: tr('Find phone')));
       }
     }
     if (d.removalProtection == 'NONE') {
-      out.add(HealthIssue(HealthLevel.warn, '${child.name} can uninstall FamilyGuard from ${d.name} without asking.', route: '/devices', action: 'Devices'));
+      out.add(HealthIssue(HealthLevel.warn, tr('{child} can uninstall FamilyGuard from {d} without asking.', {'child': child.name, 'd': d.name}), route: '/devices', action: tr('Devices')));
     }
     final b = d.batteryPercent;
     if (b != null && b <= 15 && d.batteryCharging != true) {
-      out.add(HealthIssue(HealthLevel.warn, '${d.name} battery is at $b%.', route: '/find/${d.id}', action: 'Find phone'));
+      out.add(HealthIssue(HealthLevel.warn, tr('{d} battery is at {b}%.', {'d': d.name, 'b': b}), route: '/find/${d.id}', action: tr('Find phone')));
     }
     if (!d.isStrong) {
-      out.add(HealthIssue(HealthLevel.tip, '${d.name} uses Basic enforcement: a determined child can get around a block.'));
+      out.add(HealthIssue(HealthLevel.tip, tr('{d} uses Basic enforcement: a determined child can get around a block.', {'d': d.name})));
     }
   }
   if (child.activeDevices.isEmpty) return const [];
@@ -55,7 +56,7 @@ List<HealthIssue> protectionIssues(Child child, Map<String, dynamic>? policy, {D
     final limits = (policy['limits'] as List?) ?? const [];
     final bedtime = ((policy['schedules'] as List?) ?? const []).any((s) => s is Map && s['type'] == 'BEDTIME');
     if (limits.isEmpty && !bedtime) {
-      out.add(const HealthIssue(HealthLevel.warn, 'No screen-time limit or bedtime is set yet.', route: '/schedules', action: 'Set limits'));
+      out.add(HealthIssue(HealthLevel.warn, tr('No screen-time limit or bedtime is set yet.'), route: '/schedules', action: tr('Set limits')));
     }
   }
   out.sort((a, b) => a.level.index.compareTo(b.level.index));
@@ -76,13 +77,13 @@ class ProtectionHealthCard extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: SectionCard(
-        title: 'Protection health',
+        title: tr('Protection health'),
         trailing: attention.isEmpty
-            ? const StatusChip('All good', ChipKind.ok, icon: Icons.check_circle)
-            : StatusChip('${attention.length} to review', attention.any((i) => i.level == HealthLevel.serious) ? ChipKind.bad : ChipKind.warn, icon: Icons.shield_outlined),
+            ? StatusChip(tr('All good'), ChipKind.ok, icon: Icons.check_circle)
+            : StatusChip(tr('{attention} to review', {'attention': attention.length}), attention.any((i) => i.level == HealthLevel.serious) ? ChipKind.bad : ChipKind.warn, icon: Icons.shield_outlined),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           if (attention.isEmpty)
-            Text('${child.activeDevices.length == 1 ? 'The phone is' : 'Every phone is'} connected and protected. Nothing needs your attention.', style: TextStyle(color: context.fg.muted)),
+            Text(child.activeDevices.length == 1 ? tr('The phone is connected and protected. Nothing needs your attention.') : tr('Every phone is connected and protected. Nothing needs your attention.'), style: TextStyle(color: context.fg.muted)),
           for (final i in attention)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
@@ -90,7 +91,7 @@ class ProtectionHealthCard extends StatelessWidget {
                 Icon(i.level == HealthLevel.serious ? Icons.error_outline : Icons.warning_amber_rounded, size: 20, color: i.level == HealthLevel.serious ? context.fg.danger : context.fg.warn),
                 const SizedBox(width: 8),
                 Expanded(child: Text(i.text)),
-                if (i.route != null) TextButton(onPressed: () => context.push(i.route!), child: Text(i.action ?? 'Open')),
+                if (i.route != null) TextButton(onPressed: () => context.push(i.route!), child: Text(i.action ?? tr('Open'))),
               ]),
             ),
           for (final i in tips)

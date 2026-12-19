@@ -7,6 +7,7 @@ import '../core/api_client.dart';
 import '../core/theme.dart';
 import '../state/models.dart';
 import '../state/providers.dart';
+import '../l10n/l10n.dart';
 
 enum ChipKind { info, ok, warn, bad, neutral }
 
@@ -29,7 +30,7 @@ class StatusChip extends StatelessWidget {
       ChipKind.info => (fg.accentBg, accent),
     };
     return Semantics(
-      label: 'Status: $label',
+      label: tr('Status: {label}', {'label': label}),
       excludeSemantics: true, // read once ("Status: …"), not again from the inner text
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -47,7 +48,7 @@ class TierBadge extends StatelessWidget {
   const TierBadge({required this.strong, super.key});
   final bool strong;
   @override
-  Widget build(BuildContext context) => StatusChip(strong ? 'Strong enforcement' : 'Basic (can be bypassed)',
+  Widget build(BuildContext context) => StatusChip(strong ? tr('Strong enforcement') : tr('Basic (can be bypassed)'),
       strong ? ChipKind.ok : ChipKind.warn, icon: strong ? Icons.verified_user : Icons.shield_outlined);
 }
 
@@ -57,9 +58,9 @@ class RemovalBadge extends StatelessWidget {
   final String level;
   @override
   Widget build(BuildContext context) => switch (level) {
-        'LOCKED' => const StatusChip('Removal blocked by the phone', ChipKind.ok, icon: Icons.lock),
-        'ADMIN' => const StatusChip('Removal needs admin switched off first', ChipKind.warn, icon: Icons.lock_open),
-        _ => const StatusChip('Can be uninstalled freely', ChipKind.bad, icon: Icons.no_encryption_gmailerrorred),
+        'LOCKED' => StatusChip(tr('Removal blocked by the phone'), ChipKind.ok, icon: Icons.lock),
+        'ADMIN' => StatusChip(tr('Removal needs admin switched off first'), ChipKind.warn, icon: Icons.lock_open),
+        _ => StatusChip(tr('Can be uninstalled freely'), ChipKind.bad, icon: Icons.no_encryption_gmailerrorred),
       };
 }
 
@@ -67,27 +68,27 @@ class RemovalBadge extends StatelessWidget {
 StatusChip commandChip(CommandView? c, {required bool desiredBlocked}) {
   if (c == null) {
     return desiredBlocked
-        ? const StatusChip('Waiting for a device', ChipKind.neutral, icon: Icons.hourglass_empty)
-        : const StatusChip('Allowed', ChipKind.neutral, icon: Icons.check);
+        ? StatusChip(tr('Waiting for a device'), ChipKind.neutral, icon: Icons.hourglass_empty)
+        : StatusChip(tr('Allowed'), ChipKind.neutral, icon: Icons.check);
   }
   final undo = c.type == 'UNBLOCK_APPLICATION';
   switch (c.status) {
     case 'PENDING':
-      return const StatusChip('Queued', ChipKind.info, icon: Icons.schedule);
+      return StatusChip(tr('Queued'), ChipKind.info, icon: Icons.schedule);
     case 'SENT':
-      return const StatusChip('Sent', ChipKind.info, icon: Icons.send);
+      return StatusChip(tr('Sent'), ChipKind.info, icon: Icons.send);
     case 'RECEIVED':
-      return const StatusChip('Received', ChipKind.info, icon: Icons.inbox);
+      return StatusChip(tr('Received'), ChipKind.info, icon: Icons.inbox);
     case 'EXECUTED':
-      if (undo) return const StatusChip('Allowed (confirmed)', ChipKind.ok, icon: Icons.check_circle);
-      final t = c.tier == 'STRONG' ? 'Strong' : 'Basic';
-      return StatusChip('Enforced · $t', c.tier == 'STRONG' ? ChipKind.ok : ChipKind.warn, icon: Icons.verified_user);
+      if (undo) return StatusChip(tr('Allowed (confirmed)'), ChipKind.ok, icon: Icons.check_circle);
+      final t = c.tier == 'STRONG' ? tr('Strong') : tr('Basic');
+      return StatusChip(tr('Enforced · {t}', {'t': t}), c.tier == 'STRONG' ? ChipKind.ok : ChipKind.warn, icon: Icons.verified_user);
     case 'FAILED':
-      return StatusChip('Failed: ${c.failureCode ?? 'unknown'}', ChipKind.bad, icon: Icons.error_outline);
+      return StatusChip(tr('Failed: {code}', {'code': c.failureCode ?? tr('unknown')}), ChipKind.bad, icon: Icons.error_outline);
     case 'EXPIRED':
       return c.failureCode == 'SUPERSEDED'
-          ? const StatusChip('Replaced', ChipKind.neutral, icon: Icons.swap_horiz)
-          : const StatusChip('Not confirmed in time', ChipKind.bad, icon: Icons.timer_off);
+          ? StatusChip(tr('Replaced'), ChipKind.neutral, icon: Icons.swap_horiz)
+          : StatusChip(tr('Not confirmed in time'), ChipKind.bad, icon: Icons.timer_off);
   }
   return StatusChip(c.status, ChipKind.neutral);
 }
@@ -146,7 +147,7 @@ class MiniBars extends StatelessWidget {
     final maxV = values.fold<double>(0, math.max);
     final summary = [for (var i = 0; i < values.length; i++) '${labels[i]} ${valueLabel?.call(values[i]) ?? values[i]}'].join(', ');
     return Semantics(
-      label: 'Chart. $summary',
+      label: tr('Chart. {summary}', {'summary': summary}),
       child: SizedBox(
         height: 120,
         child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
@@ -224,9 +225,9 @@ class ErrorView extends StatelessWidget {
     final offline = error is ApiException && (error as ApiException).isNetwork;
     return EmptyState(
       icon: offline ? Icons.cloud_off : Icons.error_outline,
-      title: offline ? 'You appear to be offline' : 'Something went wrong',
-      message: error is ApiException ? (error as ApiException).message : 'Please try again.',
-      action: FilledButton(onPressed: onRetry, child: const Text('Try again')),
+      title: offline ? tr('You appear to be offline') : tr('Something went wrong'),
+      message: error is ApiException ? (error as ApiException).message : tr('Please try again.'),
+      action: FilledButton(onPressed: onRetry, child: Text(tr('Try again'))),
     );
   }
 }
@@ -246,7 +247,7 @@ class AsyncBody<T> extends StatelessWidget {
 }
 
 void showError(BuildContext context, Object e) {
-  final msg = e is ApiException ? e.message : 'Something went wrong. Please try again.';
+  final msg = e is ApiException ? e.message : tr('Something went wrong. Please try again.');
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(msg), behavior: SnackBarBehavior.floating));

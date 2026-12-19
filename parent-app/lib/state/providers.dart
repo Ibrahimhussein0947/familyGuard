@@ -7,10 +7,14 @@ import 'package:share_plus/share_plus.dart';
 import '../core/api_client.dart';
 import '../core/config.dart';
 import '../core/format.dart';
+import '../core/google_auth.dart';
+import '../l10n/l10n.dart';
 import '../core/token_store.dart';
 import 'models.dart';
 
 final tokenStoreProvider = Provider<TokenStore>((_) => SecureTokenStore());
+
+final googleAuthProvider = Provider<GoogleAuth>((_) => PluginGoogleAuth());
 
 final apiProvider = Provider<ApiClient>((ref) {
   final api = ApiClient(base: apiBase, store: ref.watch(tokenStoreProvider));
@@ -50,6 +54,7 @@ class AuthController extends Notifier<AuthState> {
     try {
       final me = await _api.get('/me') as Map<String, dynamic>;
       state = AuthState(AuthStatus.loggedIn, me: me);
+      unawaited(ref.read(langProvider.notifier).adoptAccountLanguage(me['locale'] as String?));
     } on ApiException catch (e) {
       state = e.isNetwork ? AuthState(AuthStatus.error, error: e.message) : const AuthState(AuthStatus.loggedOut);
     }
@@ -57,6 +62,11 @@ class AuthController extends Notifier<AuthState> {
 
   Future<void> login(String email, String password) async {
     await _api.login(email.trim(), password);
+    await _loadMe();
+  }
+
+  Future<void> loginWithGoogle(String idToken, {bool guardianConfirmed = false}) async {
+    await _api.loginWithGoogle(idToken, guardianConfirmed: guardianConfirmed);
     await _loadMe();
   }
 
@@ -77,6 +87,45 @@ class AuthController extends Notifier<AuthState> {
 }
 
 final authProvider = NotifierProvider<AuthController, AuthState>(AuthController.new);
+
+/// The language of the app. Remembered on the phone, and sent to the server so it knows which language this parent reads.
+class LangController extends Notifier<AppLang> {
+  @override
+  AppLang build() {
+    Future.microtask(_restore);
+    return L10n.current;
+  }
+
+  bool _chosen = false;
+
+  Future<void> _restore() async {
+    final saved = await ref.read(tokenStoreProvider).readLang();
+    if (saved != null && !_chosen) _apply(AppLang.fromCode(saved));
+  }
+
+  void _apply(AppLang l) {
+    L10n.current = l;
+    state = l;
+  }
+
+  /// Called after sign-in: if this phone never chose a language, use the one saved on the account.
+  Future<void> adoptAccountLanguage(String? code) async {
+    if (_chosen || code == null) return;
+    if (await ref.read(tokenStoreProvider).readLang() != null) return;
+    _apply(AppLang.fromCode(code));
+  }
+
+  Future<void> set(AppLang l) async {
+    _chosen = true;
+    _apply(l);
+    await ref.read(tokenStoreProvider).writeLang(l.code);
+    if (ref.read(authProvider).status == AuthStatus.loggedIn) {
+      try { await ref.read(apiProvider).patch('/me', body: {'locale': l.code}); } catch (_) {/* the phone keeps the choice either way */}
+    }
+  }
+}
+
+final langProvider = NotifierProvider<LangController, AppLang>(LangController.new);
 
 // ───────── family and selected child ─────────
 final familiesProvider = FutureProvider<List<FamilyAccount>>((ref) async {

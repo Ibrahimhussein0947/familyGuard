@@ -1,0 +1,1129 @@
+// Afaan Oromo translations. Key = the English text in the code, exactly. `{name}` placeholders must stay.
+// Written without a native review: a native speaker should read these before a public launch.
+
+const Map<String, String> oromo = {
+  '1 app restricted':
+      'Appii 1 daangeeffameera',
+  '1 day over the daily limit':
+      'Guyyaan 1 daangaa guyyaa darbeera',
+  '1 device':
+      'Meeshaan 1',
+  '50 to 5000. Very small zones can misfire because GPS is not that exact.':
+      'Jalqaba 50 hanga 5000. Naannoon baay\'ee xiqqaan GPS sirrii waan hin taaneef dogoggora ta\'uu danda\'a.',
+  '<1m':
+      '<1daq',
+  'A short written summary of the week, with gentle questions you could ask. It is off, so nothing is sent anywhere.':
+      'Cuunfaa barreeffamaa gabaabaa torbanii fi gaaffilee laafaa gaafachuu dandeessan. Cufameera; kanaaf homtuu bakka tokkollee hin ergamu.',
+  'A starting point for {child}':
+      'Bu\'uura {child}f',
+  'AM':
+      'WD',
+  'Account':
+      'Herrega',
+  'Active':
+      'Hojii irra jira',
+  'Add':
+      'Dabali',
+  'Add Home or School to hear when {child} arrives or leaves. You get an alert only when they cross the edge, not a live feed.':
+      '{child} yeroo gahu ykn ba\'u akka dhageessuuf Mana ykn Mana barumsaa dabalaa. Beeksisni kan isin gahu daangaa yeroo darbu qofa; hordoffii kallattii miti.',
+  'Add a child':
+      'Mucaa dabali',
+  'Add a child first':
+      'Dura mucaa dabalaa',
+  'Add a child first.':
+      'Dura mucaa dabalaa.',
+  'Add a safe zone':
+      'Naannoo nageenyaa dabali',
+  'Add a trusted contact':
+      'Namicha amanamaa dabali',
+  'Add at least one trusted contact first, or {child} could not reach anyone.':
+      'Dura yoo xiqqaate namicha amanamaa tokko dabalaa; yoo kanaan hin taane {child} nama tokkollee waamuu hin danda\'u.',
+  'Add your first child':
+      'Mucaa keessan jalqabaa dabalaa',
+  'After this the phone is no longer protected or monitored until you pair it again.':
+      'Kanaan booda bilbilli kun hanga deebitanii wal hin qabsiisiniitti hin eegamu, hin hordoffamus.',
+  'Ages 13 to 15':
+      'Umurii 13 hanga 15',
+  'Ages 16 and over':
+      'Umurii 16 fi isaa ol',
+  'Ages 9 to 12':
+      'Umurii 9 hanga 12',
+  'Ages up to 8':
+      'Umurii 8 gadi',
+  'Alerts':
+      'Beeksisa',
+  'All good':
+      'Hundi gaarii dha',
+  'Allow':
+      'Hayyami',
+  'Allow a site':
+      'Marsariitii hayyami',
+  'Allow a website':
+      'Marsariitii hayyami',
+  'Allow removal':
+      'Balleessuu hayyami',
+  'Allow removing FamilyGuard from {d}?':
+      'FamilyGuard {d} irraa akka baafamu ni hayyamtanii?',
+  'Allowance removed.':
+      'Hayyamni haqameera.',
+  'Allowed':
+      'Hayyamameera',
+  'Allowed (confirmed)':
+      'Hayyamameera (mirkanaa\'eera)',
+  'Already on the list':
+      'Duraan tarreeffamarra jira',
+  'App names and how long each is used, daily totals, and whether the phone is online. It never collects messages, calls, photos, passwords, what is typed, or banking details. Your child sees the same information and is told about every restriction.':
+      'Maqaa appii fi yeroo tokkoon tokkoon isaa itti fayyadame, walitti qabama guyyaa, fi bilbilli toora irra jiraachuu isaa. Ergaa, bilbila, suuraa, jecha iccitii, waan katabame, ykn bal\'ina baankii gonkumaa hin walitti qabu. Ijoolleen keessan odeeffannoo wal fakkaataa arga; daangaa hundaa irrattis ni himama.',
+  'Applications':
+      'Appiiwwan',
+  'Approve {minutes} min':
+      'Daqiiqaa {minutes} hayyami',
+  'Apps':
+      'Appiiwwan',
+  'Arrived':
+      'Gahe',
+  'Ask for a password before FamilyGuard can be removed from {child}\'s phone.':
+      'FamilyGuard bilbila {child} irraa osoo hin baafamin dura jecha iccitii gaafadhaa.',
+  'Ask {child} to turn on Removal protection in the FamilyGuard app. For a real lock, set the phone up in managed mode.':
+      '{child} appii FamilyGuard keessatti eegumsa balleessuu akka banu itti himaa. Cufaa dhugaa argachuuf bilbila haala bulchamuun qopheessaa.',
+  'Asked the phone for its location. It answers when it is online.':
+      'Bilbila iddoo isaa gaafanneerra. Toora irra yeroo ta\'u deebisa.',
+  'At all other times, including days you did not pick, these apps are blocked. Other apps are not affected. Apps that do not declare a category are not covered.':
+      'Yeroo hafe hundatti, guyyoota hin filanne dabalatee, appiiwwan kun ni dhorkamu. Appiiwwan biroo hin tuqamu. Appiiwwan ramaddii hin beeksifne hin hammatamani.',
+  'At least 10 characters':
+      'Yoo xiqqaate arfii 10',
+  'At {zone}':
+      '{zone} irra',
+  'Based on measured usage only. These are observations, not judgements.':
+      'Fayyadama tilmaamameen qofa kan hundaa\'e. Kunniin ilaalcha malee murtii miti.',
+  'Basic':
+      'Bu\'uuraa',
+  'Basic (can be bypassed)':
+      'Bu\'uuraa (dabarsuun ni danda\'ama)',
+  'Battery':
+      'Baatarii',
+  'Battery unknown':
+      'Baatarii hin beekamu',
+  'Bedtime (every day)':
+      'Sa\'aatii rafuu (guyyaa hunda)',
+  'Bedtime: {bedStart} to {bedEnd}':
+      'Sa\'aatii rafuu: {bedStart} hanga {bedEnd}',
+  'Between -180 and 180':
+      '-180 fi 180 gidduu',
+  'Between -90 and 90':
+      '-90 fi 90 gidduu',
+  'Between 50 and 5000':
+      '50 fi 5000 gidduu',
+  'Block':
+      'Dhorki',
+  'Block a site':
+      'Marsariitii dhorki',
+  'Block a website':
+      'Marsariitii dhorki',
+  'Block an app by package name':
+      'Appii maqaa paakeejiitiin dhorki',
+  'Block websites, or allow only the ones you choose.':
+      'Marsariiwwan dhorkaa, ykn kan filattan qofa hayyamaa.',
+  'Blocked':
+      'Dhorkameera',
+  'Blocked apps':
+      'Appiiwwan dhorkaman',
+  'Browsing, last 7 days':
+      'Daawwannaa, guyyoota 7 darban',
+  'By category':
+      'Ramaddiidhaan',
+  'Call: {contactPhone}':
+      'Bilbili: {contactPhone}',
+  'Calls on {child}\'s phone are limited to the numbers below. Emergency numbers always work. Text messages are not controlled.':
+      'Bilbilli bilbila {child} lakkoofsota gadii qofatti daangeeffameera. Lakkoofsonni yeroo balaa yeroo hundaa hojjetu. Ergaan barreeffamaa hin to\'atamu.',
+  'Can be uninstalled freely':
+      'Bilisaan baafamuu danda\'a',
+  'Cancel':
+      'Haqi',
+  'Cancel the erase':
+      'Balleessuu haqi',
+  'Cannot reach FamilyGuard':
+      'FamilyGuard qunnamuu hin dandeenye',
+  'Cannot reach the server. Check your connection.':
+      'Sarvarii qunnamuu hin dandeenye. Walqunnamtii keessan ilaalaa.',
+  'Category limits (per day)':
+      'Daangaa ramaddii (guyyaatti)',
+  'Change password':
+      'Jecha iccitii jijjiiri',
+  'Change removal password':
+      'Jecha iccitii balleessuu jijjiiri',
+  'Chart. {summary}':
+      'Chaartii. {summary}',
+  'Check your connection.':
+      'Walqunnamtii keessan ilaalaa.',
+  'Check-ins use your own time zone and only report location {v} already shares. Turning location sharing off stops them.':
+      'Beeksisni sa\'aatii naannoo keessan fayyadamu; iddoo {v} duraanuu qooduu qofa gabaasu. Iddoo qooduu cufuun isaan dhaabsisa.',
+  'Choose how often the family gets a notification saying where {v}\'s phone last was. It names a saved place such as School, and never shows coordinates on the lock screen.':
+      'Maatiin bilbilli {v} dhumarratti eessa akka ture yeroo meeqa akka beeksifamu filadhaa. Maqaa iddoo kuufame, fkn Mana barumsaa, ni waama; kallattii kaartaa gonkumaa fuula cufaa irratti hin agarsiisu.',
+  'Confirm with your password':
+      'Jecha iccitii keessaniin mirkaneessaa',
+  'Connect Google':
+      'Google walqabsiisi',
+  'Connect Google to sign in without typing your password.':
+      'Jecha iccitii osoo hin barreessin seenuuf Google walqabsiisaa.',
+  'Connected':
+      'Wal qabateera',
+  'Continue with Google':
+      'Google\'n itti fufi',
+  'Could not load details.':
+      'Bal\'ina fe\'uu hin dandeenye.',
+  'Could not load this setting. Pull to refresh and try again.':
+      'Qindaa\'ina kana fe\'uu hin dandeenye. Haaromsuuf gad harkisaatii irra deebi\'aa yaalaa.',
+  'Could not load this. Pull down to try again.':
+      'Kana fe\'uu hin dandeenye. Irra deebi\'uuf gad harkisaa.',
+  'Could not save the PDF. Please try again.':
+      'PDF kana olkaa\'uu hin dandeenye. Maaloo irra deebi\'aa yaalaa.',
+  'Create a pairing code and enter it in the FamilyGuard child app on their phone.':
+      'Koodii wal qabsiisuu uumaatii appii ijoollee FamilyGuard bilbila isaanii irratti galchaa.',
+  'Create a profile, then pair their phone to see screen time and set limits.':
+      'Piroofaayilii uumaatii, achiin booda yeroo ilaalamu ilaaluu fi daangaa kaa\'uuf bilbila isaanii wal qabsiisaa.',
+  'Create account':
+      'Herrega uumi',
+  'Create an account':
+      'Herrega uumaa',
+  'Create code':
+      'Koodii uumi',
+  'Create your account':
+      'Herrega keessan uumaa',
+  'Daily limit reached':
+      'Daangaan guyyaa gahameera',
+  'Daily report':
+      'Gabaasa guyyaa',
+  'Daily screen time':
+      'Yeroo fuula guyyaa',
+  'Daily summary':
+      'Cuunfaa guyyaa',
+  'Daily time for {label}':
+      'Yeroo guyyaa {label} f',
+  'Day':
+      'Guyyaa',
+  'Decline':
+      'Didi',
+  'Defines "today" for reports and bedtime':
+      'Gabaasaa fi sa\'aatii rafuuf «har\'a» ni murteessa',
+  'Delete':
+      'Haqi',
+  'Delete my account':
+      'Herrega koo haqi',
+  'Delete your account?':
+      'Herrega keessan ni haqxanii?',
+  'Delivery status':
+      'Haala geessuu',
+  'Device':
+      'Meeshaa',
+  'Device connection':
+      'Walqunnamtii meeshaa',
+  'Devices':
+      'Meeshaalee',
+  'Devices are paired to a child profile.':
+      'Meeshaaleen piroofaayilii ijoollee waliin wal qabsiifamu.',
+  'Disconnect Google':
+      'Google addaan kuti',
+  'Dismiss':
+      'Dhiisi',
+  'Done':
+      'Xumurameera',
+  'Each day':
+      'Guyyaa hunda',
+  'Each day of the week':
+      'Guyyaa torbanii hunda',
+  'Each week, FamilyGuard\'s server sends a short list of numbers to an AI service (Anthropic\'s Claude) so it can write a summary in words.':
+      'Torban torbaniin sarvariin FamilyGuard tarreeffama lakkoofsaa gabaabaa tajaajila AI (Claude kan Anthropic) cuunfaa jechaan barreessuuf ni erga.',
+  'Edit or renew':
+      'Gulaali ykn haaromsi',
+  'Email':
+      'Imeelii',
+  'Enable':
+      'Hojiirra oolchi',
+  'Ends':
+      'Xumurama',
+  'Ends automatically in about {hours} h. While it is on, the phone reports its location even if sharing is off.':
+      'Ofumaan sa\'aatii {hours} keessatti xumurama. Yeroo hojjetu iddoo qooduun cufamus bilbilli iddoo isaa gabaasa.',
+  'Enforced':
+      'Hojiirra oolera',
+  'Enforced · {t}':
+      'Hojiirra oolera · {t}',
+  'Enter a name':
+      'Maqaa galchaa',
+  'Enter a package name like com.example.app':
+      'Maqaa paakeejii akka com.example.app galchaa',
+  'Enter a valid email':
+      'Imeelii sirrii galchaa',
+  'Enter a valid year':
+      'Waggaa sirrii galchaa',
+  'Enter a website like example.com':
+      'Marsariitii akka example.com galchaa',
+  'Enter this code on the phone':
+      'Koodii kana bilbila irratti galchaa',
+  'Enter your email':
+      'Imeelii keessan galchaa',
+  'Enter your name':
+      'Maqaa keessan galchaa',
+  'Enter your password':
+      'Jecha iccitii keessan galchaa',
+  'Entertainment hours':
+      'Sa\'aatii bashannanaa',
+  'Erase':
+      'Balleessi',
+  'Erase FamilyGuard data':
+      'Daataa FamilyGuard balleessi',
+  'Erase FamilyGuard data…':
+      'Daataa FamilyGuard balleessi…',
+  'Erase FamilyGuard from this phone?':
+      'FamilyGuard bilbila kana irraa ni balleessitanii?',
+  'Erase cancelled.':
+      'Balleessuun haqameera.',
+  'Erase requested. It happens the next time the phone connects.':
+      'Balleessuun gaafatameera. Yeroo itti aanu bilbilli yeroo wal qabatu raawwatama.',
+  'Erased':
+      'Balleeffameera',
+  'Every 2 hours':
+      'Sa\'aatii 2 hunda',
+  'Every 3 hours':
+      'Sa\'aatii 3 hunda',
+  'Every 4 hours':
+      'Sa\'aatii 4 hunda',
+  'Every 6 hours':
+      'Sa\'aatii 6 hunda',
+  'Every Monday morning: screen time for each child over the past week':
+      'Wiixata ganama hunda: yeroo fuula ijoollee hundaa torban darbe',
+  'Every day':
+      'Guyyaa hunda',
+  'Every evening at 8 pm: screen time for each child today (off unless you turn it on)':
+      'Galgala hunda 20:00: yeroo fuula ijoollee hundaa har\'aa (yoo hin banne cufaadha)',
+  'Every hour':
+      'Sa\'aatii hunda',
+  'Every phone is connected and protected. Nothing needs your attention.':
+      'Bilbiloonni hundi wal qabataniiru, eegamaniiru. Wanti xiyyeeffannoo barbaadu hin jiru.',
+  'Expired. Close and create a new code.':
+      'Yeroon darbeera. Cufaatii koodii haaraa uumaa.',
+  'Expires in {mm}:{ss} · works once':
+      '{mm}:{ss} keessatti xumurama · altokko qofa hojjeta',
+  'Export as PDF':
+      'PDF godhii baasi',
+  'Export day as PDF':
+      'Guyyaa PDF godhii baasi',
+  'Failed':
+      'Hin milkoofne',
+  'Failed: {code}':
+      'Hin milkoofne: {code}',
+  'Family dashboard':
+      'Gabatee maatii',
+  'FamilyGuard AI':
+      'FamilyGuard AI',
+  'FamilyGuard will be visible on the phone. Your child will see exactly what is monitored and must accept it before the phone connects.':
+      'FamilyGuard bilbila irratti ni mul\'ata. Ijoolleen keessan waan hordofamu sirriitti ni argu; bilbilli osoo hin wal qabatin dura fudhachuu qaba.',
+  'FamilyGuard will erase its own data on the phone (limits, saved usage and sign-in) and unpair it the next time it connects. Your child\'s photos, messages and accounts are not touched, and this does not wipe the phone.':
+      'FamilyGuard daataa isaa bilbila irra jiru (daangaa, fayyadama olkaa\'ame fi seensa) ni balleessa; yeroo itti aanu yeroo wal qabatu ni addaan baasa. Suuraa, ergaa fi herrega ijoollee keessanii hin tuqamu; kun bilbila hin haqu.',
+  'Fill in common limits and a bedtime for {child}\'s age, then change whatever you like.':
+      'Daangaa baratamaa fi sa\'aatii rafuu umurii {child}f guutaatii, achiin booda waan barbaaddan jijjiiraa.',
+  'Filled in. Look it over, then press Save and send to device.':
+      'Guutameera. Ilaalaatii, achiin booda Olkaa\'i fi gara meeshaatti ergi cuqaasaa.',
+  'Find it':
+      'Barbaadi',
+  'Find phone':
+      'Bilbila barbaadi',
+  'Find this phone':
+      'Bilbila kana barbaadi',
+  'Find {name}':
+      '{name} barbaadi',
+  'First name':
+      'Maqaa jalqabaa',
+  'For younger children: limit calls to numbers you approve. Add at least one contact first.':
+      'Ijoollee xixiqqaaf: bilbilli lakkoofsota isin hayyamtanitti qofa daangeessaa. Dura yoo xiqqaate namicha tokko dabalaa.',
+  'From':
+      'Irraa',
+  'Games':
+      'Taphawwan',
+  'Games: no separate limit':
+      'Taphawwan: daangaa addaa hin jiru',
+  'Games: {games} a day':
+      'Taphawwan: guyyaatti {games}',
+  'Give 15 min instead':
+      'Baay\'ee daqiiqaa 15 kenni',
+  'Google account':
+      'Herrega Google',
+  'Google did not return a sign-in token. Please try again.':
+      'Google qabxii seensaa hin deebisne. Maaloo irra deebi\'aa yaalaa.',
+  'Google is connected. You can now sign in with it.':
+      'Google wal qabateera. Amma isaan seenuu dandeessu.',
+  'Google is the only way into this account, so it cannot be disconnected.':
+      'Google karaa herrega kanatti seenan isa tokkicha; kanaaf addaan citu hin danda\'u.',
+  'Google sign-in did not work ({code}). Check your connection and try again.':
+      'Seensi Google hin hojjenne ({code}). Walqunnamtii keessan ilaalaatii irra deebi\'aa yaalaa.',
+  'Granted {granted} min':
+      'Daqiiqaa {granted} kennameera',
+  'Healthy screen habits, together.':
+      'Amala fuula fayyaa, waliin.',
+  'Home':
+      'Mana',
+  'Home, School…':
+      'Mana, Mana barumsaa…',
+  'How it works now':
+      'Amma akkamitti akka hojjetu',
+  'How long this app can be used in one day. You do not pick the hours: it can be used any time until the allowance is used up. It resets at midnight on the phone.':
+      'Appiin kun guyyaa tokkotti yeroo hammam fayyadamamuu danda\'u. Sa\'aatii hin filattan: hanga qooddanni dhumutti yeroo kamiyyuu fayyadamamuu danda\'a. Halkan walakkaa irratti bilbila irratti haaraa jalqaba.',
+  'I already have an account':
+      'Duraan herrega qaba',
+  'I am authorised to supervise this device and I have told {child}.':
+      'Meeshaa kana to\'achuuf eenyummaa qaba; {child}f himeera.',
+  'I am the parent or legal guardian of the children I will add, and I will tell them how their device is supervised.':
+      'Ani ijoollee ani dabaluu abbaa ykn haadha ykn kunuunsaa seera qabeessa; meeshaan isaanii akkamitti akka to\'atamu isaanitti nan himaa.',
+  'I confirm':
+      'Nan mirkaneessa',
+  'I understand':
+      'Naaf galeera',
+  'I\'ve seen this':
+      'Argeera',
+  'If the phone is stolen, ask FamilyGuard to erase its own data from it and unpair it. This does not touch your child\'s photos, messages or accounts.':
+      'Bilbilli yoo hatame, FamilyGuard daataa isaa bilbila irraa akka balleessuu fi addaan baasu gaafadhaa. Kun suuraa, ergaa ykn herrega ijoollee keessanii hin tuqu.',
+  'Info':
+      'Odeeffannoo',
+  'Insights':
+      'Hubannoo',
+  'International format, starting with +':
+      'Bifa addunyaa, + jalqaba',
+  'It works on website names only, using the phone\'s DNS lookups. {v} sees the Android "VPN" icon and is told about these rules. It cannot block a single page, and a browser that uses its own secure DNS can get around it. It needs the FamilyGuard app on the phone and the VPN permission granted. While rules are on, FamilyGuard also counts which websites were looked up (names only) for the Safety screen.':
+      'Maqaa marsariitii qofa irratti hojjeta, DNS bilbilaa fayyadamuudhaan. {v} mallattoo «VPN» Android ni argaa; seera kanaanis ni himama. Fuula tokko qofa dhorkuu hin danda\'u, kan DNS isaa nageenya qabu fayyadamu browserii immoo darbuu danda\'a. Appii FamilyGuard bilbila irratti fi hayyama VPN gaafata. Seerri yeroo banamu FamilyGuard marsariiwwan barbaadaman (maqaa qofa) fuula Nageenyaaf ni lakkaa\'a.',
+  'Keep it':
+      'Eegi',
+  'Keep protection on':
+      'Eegumsa eegi',
+  'Language':
+      'Afaan',
+  'Last 24 hours':
+      'Sa\'aatii 24 darban',
+  'Last 7 days':
+      'Guyyoota 7 darban',
+  'Last known location':
+      'Iddoo dhumaa beekame',
+  'Last known {capturedAt}':
+      'Dhumaa beekame {capturedAt}',
+  'Last seen {lastSeenAt}':
+      'Dhumaa argame {lastSeenAt}',
+  'Last seen {lastSeenAt} · last sync {lastSyncAt}':
+      'Dhumaa argame {lastSeenAt} · walsimsiisuu dhumaa {lastSyncAt}',
+  'Latitude':
+      'Latitude',
+  'Left':
+      'Ba\'e',
+  'Limit':
+      'Daangaa',
+  'Limit violations':
+      'Daangaa cabsuu',
+  'Limits':
+      'Daangaa',
+  'Limits and schedules':
+      'Daangaawwan fi sagantaawwan',
+  'Locate now':
+      'Amma barbaadi',
+  'Location':
+      'Iddoo',
+  'Location check-ins':
+      'Mirkaneessa iddoo',
+  'Location sharing is off, so you will not get arrival or leaving alerts yet. Turn it on in Location.':
+      'Iddoo qooduun cufamera; kanaaf beeksisni gahuu ykn ba\'uu amma hin argattan. Kutaa Iddoo keessatti banaa.',
+  'Location sharing turned off. Past locations are not deleted by this.':
+      'Iddoo qooduun cufameera. Iddoowwan darban kanaan hin haqaman.',
+  'Log in':
+      'Seeni',
+  'Log out':
+      'Ba\'i',
+  'Longitude':
+      'Longitude',
+  'Lost mode':
+      'Haala dhabame',
+  'Lost mode is off.':
+      'Haalli dhabame cufameera.',
+  'Lost mode is on. Every guardian was told.':
+      'Haalli dhabame banameera. Kunuunsitoonni hundi himamaniiru.',
+  'Lost mode off':
+      'Haalli dhabame cufame',
+  'Manage':
+      'Bulchi',
+  'Mark all read':
+      'Hunda akka dubbifameetti mallatteessi',
+  'Max {allowance} a day':
+      'Guyyaatti ol-ka\'aan {allowance}',
+  'Message on the screen':
+      'Ergaa fuula irra',
+  'Mon-Fri':
+      'Wiixata-Jimaata',
+  'Month':
+      'Ji\'a',
+  'Monthly report':
+      'Gabaasa ji\'aa',
+  'Most used apps':
+      'Appiiwwan baay\'ee fayyadaman',
+  'Most used this week':
+      'Torban kana baay\'ee fayyadaman',
+  'Most visited':
+      'Baay\'ee daawwataman',
+  'Mum, Nana…':
+      'Haadha, Door-haadha…',
+  'Name':
+      'Maqaa',
+  'Needs attention':
+      'Xiyyeeffannoo barbaada',
+  'Needs the latest FamilyGuard app on the child\'s phone. The list is sent signed and applied by the phone.':
+      'Appii FamilyGuard haaraa bilbila ijoollee irratti barbaada. Tarreeffamni mallattoo qabatee ergama, bilbilli immoo hojiirra oolcha.',
+  'Needs you':
+      'Isin barbaada',
+  'Never sent:':
+      'Gonkumaa hin ergamu:',
+  'New app':
+      'Appii haaraa',
+  'New apps and unusually high screen time show up here. FamilyGuard never reads messages.':
+      'Appiiwwan haaraa fi yeroo fuula yeroo hin baratamne olka\'aan asitti mul\'atu. FamilyGuard ergaa gonkumaa hin dubbisu.',
+  'Next day':
+      'Guyyaa itti aanu',
+  'Next month':
+      'Ji\'a itti aanu',
+  'Next week':
+      'Torban itti aanu',
+  'No active devices':
+      'Meeshaaleen hojii irra jiran hin jiran',
+  'No allowed websites. Allowing a site turns on "only these websites".':
+      'Marsariiwwan hayyamaman hin jiran. Marsariitii tokko hayyamuun «marsariiwwan kana qofa» ni banaa.',
+  'No answer':
+      'Deebii hin jiru',
+  'No answer from the phone':
+      'Bilbila irraa deebii hin jiru',
+  'No apps yet':
+      'Amma appiin hin jiru',
+  'No blocked websites.':
+      'Marsariiwwan dhorkaman hin jiran.',
+  'No child selected':
+      'Mucaan tokko illee hin filatamne',
+  'No device paired':
+      'Meeshaan wal qabsiifame hin jiru',
+  'No device paired yet':
+      'Amma meeshaan wal qabsiifame hin jiru',
+  'No devices':
+      'Meeshaaleen hin jiran',
+  'No devices yet':
+      'Amma meeshaaleen hin jiran',
+  'No location has been reported by this phone yet.':
+      'Bilbilli kun amma iddoo tokko illee hin gabaasne.',
+  'No location was available.':
+      'Iddoon tokko illee hin argamne.',
+  'No location yet. Turn on location sharing first, or type the coordinates.':
+      'Amma iddoon hin jiru. Dura iddoo qooduu banaa, ykn kallattii kaartaa barreessaa.',
+  'No locations recorded yet.':
+      'Amma iddoon galmeeffame hin jiru.',
+  'No paired device yet.':
+      'Amma meeshaan wal qabsiifame hin jiru.',
+  'No paired phone yet.':
+      'Amma bilbilli wal qabsiifame hin jiru.',
+  'No phone alerts during these hours. They still appear in the app. An SOS or protection being switched off always rings.':
+      'Sa\'aatii kana keessa beeksisni bilbilaa hin jiru. Ammas appii keessatti ni mul\'ata. SOS ykn eegumsi cufamuu yeroo hundaa qophaa\'a.',
+  'No requests':
+      'Gaaffiin hin jiru',
+  'No screen-time limit or bedtime is set yet.':
+      'Amma daangaan yeroo fuula ykn sa\'aatiin rafuu hin kaa\'amne.',
+  'No summary yet.':
+      'Amma cuunfaan hin jiru.',
+  'No time':
+      'Yeroon hin jiru',
+  'No usage reported yet. It appears after the child\'s phone syncs.':
+      'Amma fayyadamni hin gabaasamne. Bilbilli ijoollee erga walsimsiisee booda ni mul\'ata.',
+  'None':
+      'Homtuu',
+  'None open':
+      'Kan banamee hin jiru',
+  'None today':
+      'Har\'a hin jiru',
+  'Not confirmed in time':
+      'Yeroon hin mirkanoofne',
+  'Not connected':
+      'Hin wal qabanne',
+  'Not enough usage data yet. Insights appear after a few days of measured use.':
+      'Amma daataan fayyadama gahaa hin jiru. Hubannoon guyyoota muraasa fayyadama tilmaamameen booda ni mul\'ata.',
+  'Not now':
+      'Amma miti',
+  'Not sure where to start?':
+      'Eessaa jalqabuu hin beektanii?',
+  'Nothing blocked':
+      'Homtuu hin dhorkamne',
+  'Nothing more will be sent, and the saved summaries are deleted.':
+      'Kana booda homtuu hin ergamu; cuunfaan olkaa\'ame ni haqama.',
+  'Nothing reported yet. It appears after {child}\'s phone sends its first browsing summary.':
+      'Amma homtuu hin gabaasamne. Bilbilli {child} cuunfaa daawwannaa isaa jalqabaa erga erge booda ni mul\'ata.',
+  'Nothing to compare with':
+      'Wal bira qabuuf homtuu hin jiru',
+  'Nothing to review':
+      'Gulaaluuf homtuu hin jiru',
+  'Nothing unusual this week':
+      'Torban kana wanti hin baratamne hin jiru',
+  'Nothing yet':
+      'Amma homtuu hin jiru',
+  'Notifications':
+      'Beeksisa',
+  'Off':
+      'Cufame',
+  'Off by default. Turning this on asks {child} to allow it on their phone; nothing is shared until they agree.':
+      'Duraan dursa cufameera. Kana banuun {child} bilbila isaa irratti akka hayyamu gaafata; hanga isaan walii galanitti homtuu hin qoodamu.',
+  'Offline':
+      'Toora ala',
+  'On a phone set up in managed mode this is a real lock. On other phones Android lets your child switch protection off in Settings without this password; you are still alerted the moment that happens.':
+      'Bilbila haala bulchamuun qophaa\'e irratti kun cufaa dhugaa dha. Bilbila biroo irratti Android ijoolleen keessan jecha iccitii kana malee Qindaa\'ina keessatti eegumsa akka cufan ni hayyama; garuu yeroo kun ta\'u battaluma beeksisa argattu.',
+  'On the 1st of the month: screen time for each child over the past month':
+      'Ji\'a keessaa guyyaa 1ffaa: yeroo fuula ijoollee hundaa ji\'a darbe',
+  'Online':
+      'Toora irra',
+  'Only "Enforced" means the device applied the rule and checked it. "Sent" only means we handed it over.':
+      '«Hojiirra oolera» jechuun meeshaan seera kana hojiirra oolchee mirkaneesse jechuu qofa. «Ergameera» jechuun kenneera jechuu qofa.',
+  'Only after':
+      'Kanaan booda qofa',
+  'Only allow games, social and video during these hours':
+      'Taphaa, hawaasummaa fi viidiyoo sa\'aatii kana keessa qofa hayyami',
+  'Only allowed sites':
+      'Marsariiwwan hayyamaman qofa',
+  'Only the family owner can turn this on.':
+      'Kana banuu kan danda\'u abbaa maatii qofa.',
+  'Only these numbers':
+      'Lakkoofsota kana qofa',
+  'Open':
+      'Bani',
+  'Open in Maps':
+      'Kaartaa irratti bani',
+  'Or choose: {custom}':
+      'Ykn filadhaa: {custom}',
+  'Other':
+      'Kan biroo',
+  'Overnight is fine: 9:30 PM to 6:00 AM runs through the night.':
+      'Halkan darbuun rakkoo hin qabu: galgala 9:30 hanga ganama 6:00 halkan guutuu hojjeta.',
+  'PM':
+      'WB',
+  'Pair a device':
+      'Meeshaa wal qabsiisi',
+  'Pair a new device':
+      'Meeshaa haaraa wal qabsiisi',
+  'Pair {child}\'s phone':
+      'Bilbila {child} wal qabsiisi',
+  'Pair {child}\'s phone to start seeing screen time and apply limits.':
+      'Yeroo fuula ilaaluu fi daangaa hojiirra oolchuu jalqabuuf bilbila {child} wal qabsiisaa.',
+  'Paired':
+      'Wal qabsiifameera',
+  'Pairing code {join}':
+      'Koodii wal qabsiisuu {join}',
+  'Password':
+      'Jecha iccitii',
+  'Password (6 to 8 digits)':
+      'Jecha iccitii (lakkoofsa 6 hanga 8)',
+  'Phone answered':
+      'Bilbilli deebiseera',
+  'Phone is working on it':
+      'Bilbilli irratti hojjetaa jira',
+  'Phone number':
+      'Lakkoofsa bilbilaa',
+  'Phone number to call (optional)':
+      'Lakkoofsa bilbilamu (filannoo)',
+  'Phone rang':
+      'Bilbilli iyyeera',
+  'Phone status':
+      'Haala bilbilaa',
+  'Pick something that is not a simple pattern like 123456 or 000000.':
+      'Wanta akka 123456 ykn 000000 fakkaatu salphaa hin taane filadhaa.',
+  'Please confirm you are the parent or legal guardian.':
+      'Maaloo abbaa ykn haadha ykn kunuunsaa seera qabeessa taatanii mirkaneessaa.',
+  'Please try again.':
+      'Maaloo irra deebi\'aa yaalaa.',
+  'Preparing PDF…':
+      'PDF qopheessaa jira…',
+  'Previous day':
+      'Guyyaa darbe',
+  'Previous month':
+      'Ji\'a darbe',
+  'Previous week':
+      'Torban darbe',
+  'Protected':
+      'Eegameera',
+  'Protection health':
+      'Fayyaa eegumsaa',
+  'Protection off':
+      'Eegumsi cufameera',
+  'Queued':
+      'Tartiibaan jira',
+  'Quiet hours':
+      'Sa\'aatii callisaa',
+  'Radius (metres)':
+      'Radiyasii (mitira)',
+  'Received':
+      'Fudhatameera',
+  'Removal blocked by the phone':
+      'Balleessuun bilbila irraa dhorkameera',
+  'Removal needs admin switched off first':
+      'Balleessuuf dura admiinii cufuun barbaachisa',
+  'Removal password':
+      'Jecha iccitii balleessuu',
+  'Removal password saved. {child}\'s phone will ask for it.':
+      'Jechi iccitii balleessuu olkaa\'ameera. Bilbilli {child} ni gaafata.',
+  'Removal request':
+      'Gaaffii balleessuu',
+  'Remove':
+      'Baasi',
+  'Remove limit':
+      'Daangaa baasi',
+  'Remove {domain}':
+      '{domain} baasi',
+  'Remove {name}':
+      '{name} baasi',
+  'Replaced':
+      'Bakka bu\'eera',
+  'Replaced by a newer request':
+      'Gaaffii haaraan bakka bu\'eera',
+  'Reported by the device':
+      'Meeshaadhaan gabaafame',
+  'Reported {when}':
+      'Gabaafame {when}',
+  'Reports':
+      'Gabaasawwan',
+  'Reports show measured usage only. Today and recent days can still grow while the phone uploads.':
+      'Gabaasawwan fayyadama tilmaamame qofa agarsiisu. Bilbilli yeroo olkaa\'u har\'aa fi guyyoota dhiyoo ammas dabaluu danda\'u.',
+  'Reports show measured usage only. Use Week or Month for comparisons over time.':
+      'Gabaasawwan fayyadama tilmaamame qofa agarsiisu. Yeroo keessatti wal bira qabuuf Torban ykn Ji\'a fayyadamaa.',
+  'Request':
+      'Gaaffii',
+  'Request declined':
+      'Gaaffiin didameera',
+  'Requested {requestedAt}. It happens the next time the phone connects. You can cancel until the phone starts.':
+      'Gaafatame {requestedAt}. Yeroo itti aanu bilbilli yeroo wal qabatu raawwatama. Hanga bilbilli jalqabutti haquu ni dandeessu.',
+  'Ring for 30 s':
+      'Sekoondii 30f iyyisi',
+  'Routine update':
+      'Haaromsa idileetti',
+  'SOS alerts':
+      'Beeksisa SOS',
+  'SOS alerts, safe zones, new apps, battery, browsing summary and trusted contacts.':
+      'Beeksisa SOS, naannoo nageenyaa, appiiwwan haaraa, baatarii, cuunfaa daawwannaa fi namoota amanamoo.',
+  'Safe zones':
+      'Naannoo nageenyaa',
+  'Safety':
+      'Nageenya',
+  'Safety signals':
+      'Mallattoo nageenyaa',
+  'Sat-Sun':
+      'Sanbata-Dilbata',
+  'Save':
+      'Olkaa\'i',
+  'Save and send to device':
+      'Olkaa\'iitii gara meeshaatti ergi',
+  'Saved and sent to {activeDevices} device(s). Track it under Alerts.':
+      'Olkaa\'ameera, meeshaa {activeDevices} (-lee) tti ergameera. Beeksisa keessatti hordofaa.',
+  'Saved.':
+      'Olkaa\'ameera.',
+  'Saved. It will apply when a device is paired.':
+      'Olkaa\'ameera. Meeshaan yeroo wal qabsiifamu hojiirra oola.',
+  'Saved. {child}\'s phone will apply this once it receives it.':
+      'Olkaa\'ameera. Bilbilli {child} yeroo fudhatu hojiirra oolcha.',
+  'Schedules':
+      'Sagantaawwan',
+  'School':
+      'Mana barumsaa',
+  'Screen time':
+      'Yeroo fuula',
+  'See how your child uses their phone and set limits that are clear, fair and visible to them.':
+      'Ijoolleen keessan bilbila isaanii akkamitti akka fayyadaman ilaalaa, daangaa ifa, haqa qabeessa fi isaaniif mul\'atu kaa\'aa.',
+  'See where {child}\'s phone was last. Off by default.':
+      'Bilbilli {child} dhumarratti eessa akka ture ilaalaa. Duraan dursa cufameera.',
+  'Seen {lastSeenAt}':
+      'Argame {lastSeenAt}',
+  'Sent':
+      'Ergameera',
+  'Sent as the phone was switched off':
+      'Yeroo bilbilli dhaamu ergame',
+  'Sent just before the battery ran low':
+      'Baatariin osoo hin gadi bu\'in dura ergame',
+  'Sent to the phone':
+      'Gara bilbilaatti ergameera',
+  'Sent when you asked for it':
+      'Yeroo gaafattan ergame',
+  'Sent while in lost mode':
+      'Yeroo haala dhabamee irra ture ergame',
+  'Sent:':
+      'Ergame:',
+  'Server':
+      'Sarvarii',
+  'Set a daily limit in Schedules.':
+      'Sagantaawwan keessatti daangaa guyyaa kaa\'aa.',
+  'Set a password':
+      'Jecha iccitii kaa\'i',
+  'Set a removal password':
+      'Jecha iccitii balleessuu kaa\'i',
+  'Set daily time':
+      'Yeroo guyyaa kaa\'i',
+  'Set limits':
+      'Daangaa kaa\'i',
+  'Set {when}. {child}\'s phone asks for it before FamilyGuard can be removed. Five wrong tries lock removal for 15 minutes and you are told.':
+      '{when} kaa\'ameera. Bilbilli {child} FamilyGuard osoo hin baafamin dura ni gaafata. Yaalii dogoggoraa shan balleessuu daqiiqaa 15f ni cufa; isinis ni himama.',
+  'Settings':
+      'Qindaa\'inoota',
+  'Setup':
+      'Qophii',
+  'Share location':
+      'Iddoo qoodi',
+  'Signing up as {email}':
+      '{email} ta\'uun galmaa\'aa jira',
+  'Social media':
+      'Miidiyaa hawaasaa',
+  'Social media: no separate limit':
+      'Miidiyaa hawaasaa: daangaa addaa hin jiru',
+  'Social media: {social} a day':
+      'Miidiyaa hawaasaa: guyyaatti {social}',
+  'Some blocked':
+      'Kaan dhorkameera',
+  'Some devices use Basic enforcement: a block covers the app with a screen but a determined child can bypass it. Strong enforcement needs the device set up in managed mode.':
+      'Meeshaaleen tokko tokko hojiirra oolmaa bu\'uuraa fayyadamu: dhorkaan appii fuulaan haguuga, garuu ijoolleen cichoon darbuu danda\'u. Hojiirra oolmaan cimaan meeshaan haala bulchamuun akka qophaa\'u barbaada.',
+  'Something went wrong':
+      'Wanti tokko dogoggore',
+  'Something went wrong ({statusCode}).':
+      'Wanti tokko dogoggore ({statusCode}).',
+  'Something went wrong. Please try again.':
+      'Wanti tokko dogoggore. Maaloo irra deebi\'aa yaalaa.',
+  'Start and end times must differ.':
+      'Yeroon jalqabaa fi xumuraa wal irraa adda ta\'uu qabu.',
+  'Starts':
+      'Jalqaba',
+  'Status updates when the device confirms. See Alerts for results.':
+      'Meeshaan yeroo mirkaneessu haalli ni haaromfama. Bu\'aa Beeksisa keessatti ilaalaa.',
+  'Status: {label}':
+      'Haala: {label}',
+  'Still unprotected':
+      'Ammallee hin eegamne',
+  'Strong':
+      'Cimaa',
+  'Strong enforcement':
+      'Hojiirra oolmaa cimaa',
+  'Strong enforcement (a phone set up in managed mode) pauses the app at system level. Basic enforcement covers the app with a screen; a determined child can bypass it. Website filtering works at domain level and does not cover every browser. The app always shows which level each phone is on.':
+      'Hojiirra oolmaan cimaan (bilbila haala bulchamuun qophaa\'e) appii sadarkaa sisteemaatiin dhaabsisa. Hojiirra oolmaan bu\'uuraa appii fuulaan haguuga; ijoolleen cichoon darbuu danda\'u. Calaqqisiisni marsariitii sadarkaa doomeeniitiin hojjeta; browserii hunda hin haguugu. Appiin bilbila tokkoon tokkoon isaa sadarkaa kamiin akka jiru yeroo hundaa agarsiisa.',
+  'Study time (school days)':
+      'Yeroo qo\'annoo (guyyoota barumsaa)',
+  'Suggest limits for their age':
+      'Daangaa umurii isaaniif yaada dhiyeessi',
+  'That was the last allowed website. Without it, {child} can open any website again, except the ones you block.':
+      'Kun marsariitii hayyamame isa dhumaa ture. Isa malee {child} marsariiwwan isin dhorkitan malee marsariiwwan kamiyyuu ammas banuu danda\'a.',
+  'The app list appears after the child\'s phone syncs. You can still block an app above by its package name.':
+      'Tarreeffamni appii bilbilli ijoollee erga walsimsiisee booda ni mul\'ata. Ammas appii gubbaatti maqaa paakeejii isaatiin dhorkuu dandeessu.',
+  'The phone is connected and protected. Nothing needs your attention.':
+      'Bilbilli wal qabateera, eegameeras. Wanti xiyyeeffannoo barbaadu hin jiru.',
+  'The phone shows that it is being rung. Both only work while the phone is switched on and online.':
+      'Bilbilli iyyisamaa akka jiru agarsiisa. Lamaan isaanii yeroo bilbilli bante fi toora irra jiru qofa hojjetu.',
+  'The phone stops being monitored, every restriction and the removal protection are lifted, and your child can then uninstall the app. This cannot be undone; you can pair again with a new code.':
+      'Bilbilli hordofamuu dhaabbata, daangaan hundi fi eegumsi balleessuu ni kaafama, ijoolleen keessanis appii baasuu ni danda\'u. Kun deebi\'uu hin danda\'u; koodii haaraadhaan deebitanii wal qabsiisuu dandeessu.',
+  'The phone will ring for 30 seconds, even on silent, once it is online.':
+      'Bilbilli yeroo toora irra ta\'u callisaa irra yoo jiraatellee sekoondii 30f ni iyya.',
+  'The phone will show this message on its screen and report its location while lost mode is on. Your child can see that lost mode is on. It ends by itself after 24 hours.':
+      'Yeroo haalli dhabame banamu bilbilli ergaa kana fuula isaa irratti agarsiisa, iddoo isaas gabaasa. Ijoolleen keessan haalli dhabame akka banamee ni argu. Sa\'aatii 24 booda ofumaan xumurama.',
+  'The server took too long to respond. Check your connection.':
+      'Sarvariin deebisuuf yeroo dheeraa fudhate. Walqunnamtii keessan ilaalaa.',
+  'The start time must be before the end time.':
+      'Yeroon jalqabaa yeroo xumuraa dura ta\'uu qaba.',
+  'The summary can be wrong, so it is labelled as written by an AI. You can turn this off at any time; that also deletes the saved summaries.':
+      'Cuunfaan dogoggora qabaachuu danda\'a; kanaaf AI\'n kan barreeffame jedhamee moggaafameera. Yeroo kamiyyuu cufuu dandeessu; kunis cuunfaa olkaa\'aman ni haqa.',
+  'The two passwords do not match.':
+      'Jechoonni iccitii lamaan wal hin madaalan.',
+  'These are common starting values, not rules. Every child is different, so adjust them. Nothing is sent until you press Save.':
+      'Kunniin gatii jalqabaa baratamaa malee seera miti. Ijoollee hundi adda; kanaaf sirreessaa. Hanga Olkaa\'i cuqaasuuttu homtuu hin ergamu.',
+  'Things you could ask':
+      'Wantoota gaafachuu dandeessan',
+  'This also allows its subdomains.':
+      'Kun doomeeniiwwan xixiqqaa isaas ni hayyama.',
+  'This also allows its subdomains. Once you allow a first website, every website that is not allowed is blocked.':
+      'Kun doomeeniiwwan xixiqqaa isaas ni hayyama. Marsariitii jalqabaa erga hayyamtanii, marsariin hin hayyamamne hundi ni dhorkama.',
+  'This also blocks its subpages and subdomains (for example m.example.com). It cannot block one page or one search on a site.':
+      'Kun fuulota xixiqqaa fi doomeeniiwwan xixiqqaa isaas ni dhorka (fkn m.example.com). Marsariitii tokko irratti fuula tokko ykn barbaacha tokko qofa dhorkuu hin danda\'u.',
+  'This is where the phone last reported, not necessarily where it is now.':
+      'Kun iddoo bilbilli dhumarratti gabaase; amma achi hin jiraatu taʼuu danda\'a.',
+  'This phone is lost. Please call my parent.':
+      'Bilbilli kun dhabameera. Maaloo maatii koo bilbilaa.',
+  'This shows the last known location, updated roughly every 15 minutes while the phone is online — it is not a live, real-time tracker. Locations are kept for 14 days.':
+      'Kun iddoo dhumaa beekame, yeroo bilbilli toora irra jiru daqiiqaa 15 hunda haaromfamu agarsiisa — hordoffii kallattii yeroo dhugaa miti. Iddoowwan guyyoota 14 tursu.',
+  'This week':
+      'Torban kana',
+  'Time request waiting':
+      'Gaaffiin yeroo eegaa jira',
+  'Time requests':
+      'Gaaffii yeroo',
+  'Timezone':
+      'Sa\'aatii naannoo',
+  'Tip':
+      'Gorsa',
+  'Today':
+      'Har\'a',
+  'Too many attempts. Please wait a minute and try again.':
+      'Yaaliin baay\'ee dha. Maaloo daqiiqaa tokko eeggatanii irra deebi\'aa yaalaa.',
+  'Trusted contacts':
+      'Namoota amanamoo',
+  'Try again':
+      'Irra deebi\'i yaali',
+  'Turn off':
+      'Cufi',
+  'Turn off "only these websites"?':
+      '«Marsariiwwan kana qofa» ni cufitanii?',
+  'Turn off AI summaries?':
+      'Cuunfaa AI ni cufitanii?',
+  'Turn off the removal password?':
+      'Jecha iccitii balleessuu ni cufitanii?',
+  'Turn on':
+      'Bani',
+  'Turn on lost mode':
+      'Haala dhabame bani',
+  'Turn on lost mode below to ask the phone for its location.':
+      'Bilbila iddoo isaa gaafachuuf gadii haala dhabame banaa.',
+  'Turn on weekly AI summaries?':
+      'Cuunfaa AI torbanii ni banitanii?',
+  'Turn sharing on above to see where {child}\'s phone was last.':
+      'Bilbilli {child} dhumarratti eessa akka ture ilaaluuf gubbaatti qooduu banaa.',
+  'Turn the mode off before removing the last contact.':
+      'Namicha dhumaa osoo hin baasin dura haala kana cufaa.',
+  'Twice a day':
+      'Guyyaatti al lama',
+  'Type':
+      'Gosa',
+  'Type it again':
+      'Irra deebi\'aa barreessaa',
+  'Unblock':
+      'Dhorkaa baasi',
+  'Unread':
+      'Hin dubbifamne',
+  'Until':
+      'Hanga',
+  'Update lost mode':
+      'Haala dhabame haaromsi',
+  'Use 6 to 8 digits.':
+      'Lakkoofsa 6 hanga 8 fayyadamaa.',
+  'Use at least 10 characters':
+      'Yoo xiqqaate arfii 10 fayyadamaa',
+  'Use the form +201001234567':
+      'Bifa +201001234567 fayyadamaa',
+  'Use these':
+      'Kanneen fayyadami',
+  'Use this if the phone is lost or stolen. The phone shows your message and reports where it is, even if location sharing is off. Your child can see it is on, and every guardian is notified.':
+      'Bilbilli yoo dhabame ykn yoo hatame kana fayyadamaa. Bilbilli ergaa keessan agarsiisa; iddoo qooduun cufamus eessa akka jiru gabaasa. Ijoolleen keessan akka banamee ni argu; kunuunsitoonni hundi ni himamu.',
+  'Use {child}\'s last known location':
+      'Iddoo dhumaa beekame {child} fayyadami',
+  'Waiting for a device':
+      'Meeshaa eegaa jira',
+  'Waiting for first update':
+      'Haaromsa jalqabaa eegaa jira',
+  'Waiting for permission':
+      'Hayyama eegaa jira',
+  'Waiting for the first update from this phone.':
+      'Haaromsa jalqabaa bilbila kanarraa eegaa jira.',
+  'Waiting for the location permission to be granted on this phone.':
+      'Hayyamni iddoo bilbila kana irratti hanga kennamutti eegaa jira.',
+  'Website':
+      'Marsariitii',
+  'Website names and categories only. FamilyGuard never records full addresses, page titles, searches or content.':
+      'Maqaa fi ramaddii marsariitii qofa. FamilyGuard teessoo guutuu, mataduree fuulaa, barbaacha ykn qabiyyee gonkumaa hin galmeessu.',
+  'Websites':
+      'Marsariiwwan',
+  'Week':
+      'Torban',
+  'Weekdays':
+      'Guyyoota torbanii',
+  'Weekends':
+      'Sanbata fi Dilbata',
+  'Weekly AI summary':
+      'Cuunfaa AI torbanii',
+  'Weekly report':
+      'Gabaasa torbanii',
+  'Weekly summary':
+      'Cuunfaa torbanii',
+  'Welcome back':
+      'Baga nagaan deebitan',
+  'What FamilyGuard collects':
+      'Waan FamilyGuard walitti qabu',
+  'What blocking can and cannot do':
+      'Waan dhorkaan hojjetuu fi hin hojjenne',
+  'What this can and cannot do':
+      'Waan kun hojjetuu fi hin hojjenne',
+  'When your child asks for more time it shows up here.':
+      'Ijoolleen keessan yeroo dabalataa yeroo gaafatan asitti ni mul\'ata.',
+  'Whole phone: {weekday} on school days, {weekend} at weekends':
+      'Bilbila guutuu: guyyoota barumsaa {weekday}, Sanbata fi Dilbata {weekend}',
+  'Worth a look':
+      'Ilaaluun gaarii dha',
+  'Written by an AI. It can be wrong.':
+      'AI\'n barreeffame. Dogoggora qabaachuu danda\'a.',
+  'Year of birth':
+      'Waggaa dhaloota',
+  'Year only: we do not store full birth dates':
+      'Waggaa qofa: guyyaa dhaloota guutuu hin kuufnu',
+  'You appear to be offline':
+      'Toora ala jirtan fakkaata',
+  'You are told when the battery is low, when the phone goes offline and when it comes back.':
+      'Baatariin yeroo xiqqaatu, bilbilli toora yeroo ba\'u fi yeroo deebi\'u isiniif himama.',
+  'You can have up to 500 website rules.':
+      'Hanga seera marsariitii 500 qabaachuu dandeessu.',
+  'You can sign in with Google or with your password.':
+      'Google ykn jecha iccitii keessaniin seenuu dandeessu.',
+  'You will be asked to sign in with Google again to confirm.':
+      'Mirkaneessuuf deebitanii Google\'n akka seentan ni gaafatamtu.',
+  'You will see time requests, confirmed restrictions and device problems here.':
+      'Gaaffii yeroo, daangaa mirkanaa\'e fi rakkoo meeshaa asitti ni argitu.',
+  'Your account, children and all usage data are permanently deleted after a 14-day grace period. You can cancel by logging in again before then.':
+      'Herregni keessan, ijoolleen fi daataan fayyadama hundi erga yeroon araara guyyaa 14 darbee booda yeroo hundaaf ni haqamu. Yeroo kanaan dura deebitanii seenuudhaan dhaabsisuu dandeessu.',
+  'Your child always knows what is monitored. Nothing is hidden.':
+      'Ijoolleen keessan waan hordofamu yeroo hundaa ni beeku. Homtuu hin dhokatu.',
+  'Your child can still remove the app by switching admin off in Settings. You are alerted the moment that happens. For a real lock, set the phone up in managed mode.':
+      'Ijoolleen keessan ammas Qindaa\'ina keessatti admiinii cufuudhaan appii baasuu ni danda\'u. Yeroo kun ta\'u battaluma beeksisa argattu. Cufaa dhugaa argachuuf bilbila haala bulchamuun qopheessaa.',
+  'Your name':
+      'Maqaa keessan',
+  'Your session has expired. Please log in again.':
+      'Yeroon keessan xumurameera. Maaloo deebitanii seenaa.',
+  'and before':
+      'fi isa dura',
+  'avg {total}/day':
+      'giddugaleessa {total}/guyyaa',
+  'battery {pct}%':
+      'baatarii {pct}%',
+  'busiest {date}':
+      'guyyaa hedduu itti fayyadame {date}',
+  'charging':
+      'guutamaa jira',
+  'just now':
+      'amma',
+  'most used · {ms}':
+      'baay\'ee fayyadame · {ms}',
+  'never':
+      'gonkumaa',
+  'no limit set':
+      'daangaan hin kaa\'amne',
+  'or':
+      'ykn',
+  'screen time':
+      'yeroo fuula',
+  'screen time · {from} to {to}':
+      'yeroo fuula · {from} hanga {to}',
+  'synced {when}':
+      'walsimsiise {when}',
+  'unknown':
+      'hin beekamu',
+  'waiting for the first location':
+      'iddoo jalqabaa eegaa jira',
+  '{activeDays} of {days} days active':
+      'Guyyoota {days} keessaa guyyoota {activeDays} hojii irra',
+  '{attention} to review':
+      '{attention} gulaaluuf',
+  '{change} vs previous month ({prev})':
+      '{change} ji\'a darbe ({prev}) wajjin',
+  '{change} vs previous week ({prev})':
+      '{change} torban darbe ({prev}) wajjin',
+  '{childName} must type this before FamilyGuard can be removed from their phone. Keep it to yourself and do not reuse a code you use elsewhere.':
+      '{childName} FamilyGuard bilbila isaa irraa osoo hin baafamin kana barreessuu qaba. Of biratti eegaa; koodii bakka biraatti fayyadamtan irra deebi\'ee hin fayyadaminaa.',
+  '{child} asked for {minutes} min':
+      '{child} daqiiqaa {minutes} gaafateera',
+  '{child} asked for {n} more minutes':
+      '{child} daqiiqaa dabalataa {n} gaafateera',
+  '{child} asked for {n} more minutes: "{reason}"':
+      '{child} daqiiqaa dabalataa {n} gaafateera: «{reason}»',
+  '{child} can press SOS in the FamilyGuard app to send you an alert with their location. None so far.':
+      '{child} appii FamilyGuard keessatti SOS cuqaasuudhaan iddoo isaa waliin beeksisa isiniif erguu danda\'a. Amma homtuu hin jiru.',
+  '{child} can uninstall FamilyGuard from {d} without asking.':
+      '{child} FamilyGuard {d} irraa osoo hin gaafatin baasuu danda\'a.',
+  '{child} is asked to allow it on their phone before anything is shared.':
+      'Osoo homtuu hin qoodamin dura {child} bilbila isaa irratti akka hayyamu ni gaafatama.',
+  '{child} is inside':
+      '{child} keessa jira',
+  '{child} is outside':
+      '{child} alatti jira',
+  '{child} will be asked to allow location on their phone. It starts once they agree.':
+      '{child} bilbila isaa irratti iddoo akka hayyamu ni gaafatama. Erga walii galee booda jalqaba.',
+  '{child} · today':
+      '{child} · har\'a',
+  '{child}\'s devices':
+      'Meeshaalee {child}',
+  '{child}\'s phone will no longer ask for a password. Removal protection and your alerts stay as they are.':
+      'Bilbilli {child} kana booda jecha iccitii hin gaafatu. Eegumsi balleessuu fi beeksisni keessan akkuma jirutti turu.',
+  '{dailyAverageMs}/day':
+      '{dailyAverageMs}/guyyaa',
+  '{domain} removed.':
+      '{domain} baafameera.',
+  '{done} It will apply when a device is paired.':
+      '{done} Meeshaan yeroo wal qabsiifamu hojiirra oola.',
+  '{done} Sent to {n} device(s). Track it under Alerts.':
+      '{done} Meeshaa {n} (-lee) tti ergameera. Beeksisa keessatti hordofaa.',
+  '{d} battery is at {b}%.':
+      'Baatariin {d} {b}% dha.',
+  '{d} has not connected for {gap}.':
+      '{d} {gap} wal hin qabanne.',
+  '{d} has not connected for {gap}. Limits may not be applying.':
+      '{d} {gap} wal hin qabanne. Daangaan hojiirra hin ooluu danda\'a.',
+  '{d} has not connected yet. Open FamilyGuard on that phone to finish setup.':
+      '{d} amma wal hin qabanne. Qophii xumuruuf bilbila sana irratti FamilyGuard banaa.',
+  '{d} is allowed.':
+      '{d} hayyamameera.',
+  '{d} is blocked.':
+      '{d} dhorkameera.',
+  '{d} uses Basic enforcement: a determined child can get around a block.':
+      '{d} hojiirra oolmaa bu\'uuraa fayyadama: ijoolleen cichoon dhorkaa darbuu danda\'u.',
+  '{from} to {to}':
+      '{from} hanga {to}',
+  '{h} h':
+      'sa\'aatii {h}',
+  '{h}h {m}m':
+      '{h}sa {m}daq',
+  '{inDays} d ago':
+      'guyyaa {inDays} dura',
+  '{inDays} days':
+      'guyyoota {inDays}',
+  '{inHours} h ago':
+      'sa\'aatii {inHours} dura',
+  '{inHours} hours':
+      'sa\'aatii {inHours}',
+  '{inMinutes} min ago':
+      'daqiiqaa {inMinutes} dura',
+  '{inMinutes} minutes':
+      'daqiiqaa {inMinutes}',
+  '{label} is limited to {minutes} a day.':
+      '{label} guyyaatti {minutes} tti daangeeffameera.',
+  '{list} to review':
+      '{list} gulaaluuf',
+  '{minutes} minutes granted':
+      'Daqiiqaa {minutes} kennameera',
+  '{ms} · {launches} opens':
+      '{ms} · altokko {launches} banameera',
+  '{m} h {m2} min':
+      'sa\'aatii {m} daqiiqaa {m2}',
+  '{m} m radius':
+      'radiyasii mitira {m}',
+  '{m} min':
+      'daqiiqaa {m}',
+  '{m}m':
+      '{m}daq',
+  '{n} apps restricted':
+      'Appiin {n} daangeeffameera',
+  '{n} days over the daily limit':
+      'Guyyaan {n} daangaa guyyaa darbeera',
+  '{n} devices':
+      'Meeshaan {n}',
+  '{n} to review':
+      '{n} gulaaluuf',
+  '{open} open':
+      '{open} banaa',
+  '{todayMs} left':
+      '{todayMs} hafeera',
+  '{usedMinutes} / {limitMinutes} min':
+      '{usedMinutes} / {limitMinutes} daqiiqaa',
+  '{used} today':
+      'Har\'a {used}',
+  '{visits} visits':
+      'daawwannaa {visits}',
+  '{v} can only open the websites in "Allowed" below (and their subdomains). Everything else is blocked.':
+      '{v} marsariiwwan «Hayyamameera» gadii jiran qofa (fi doomeeniiwwan xixiqqaa isaanii) banuu danda\'a. Kan hafe hundi ni dhorkama.',
+  '{v} can open any website except the ones in "Blocked" below.':
+      '{v} marsariiwwan «Dhorkameera» gadii jiran malee marsariiwwan kamiyyuu banuu danda\'a.',
+  '{v} can open any website. Block a site below, or allow a few sites to limit {v} to only those.':
+      '{v} marsariiwwan kamiyyuu banuu danda\'a. Gadii marsariitii dhorkaa, ykn {v} isaan qofatti daangeessuuf marsariiwwan muraasa hayyamaa.',
+  '• total and average screen time for the week\n• how it compares with the week before\n• time by kind of app (for example games or video)\n• whether a daily limit and bedtime are set':
+      '• yeroo fuula torbanii waliigala fi giddugaleessa\n• torban darbe wajjin wal bira qabuu\n• yeroo gosa appiitiin (fkn taphaa ykn viidiyoo)\n• daangaan guyyaa fi sa\'aatiin rafuu kaa\'amuu',
+  '• your child\'s name\n• app or website names\n• messages, searches or pages\n• location':
+      '• maqaa ijoollee keessanii\n• maqaa appii ykn marsariitii\n• ergaa, barbaacha ykn fuula\n• iddoo',
+};

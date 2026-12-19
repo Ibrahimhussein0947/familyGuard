@@ -1144,4 +1144,60 @@ const Map<String, String> amharic = {
       'ልጃችሁ ሊያያቸው የሚችሉ የጊዜ ገደቦችንና የመኝታ ሰዓቶችን አዘጋጁ።',
   'Nothing hidden':
       'ምንም አልተደበቀም',
+  'Cameras':
+      'ካሜራዎች',
+  'No cameras yet':
+      'እስካሁን ካሜራ የለም',
+  'Add a camera to see a bridge setup key you put into a small program on your own network.':
+      'ካሜራ ጨምሩ የማገናኛ ማዋቀሪያ ቁልፍ ለማየት፣ በራሳችሁ አውታረ መረብ ላይ ባለ ትንሽ ፕሮግራም ውስጥ የምታስገቡት።',
+  'Add a camera':
+      'ካሜራ ጨምር',
+  'This setup key is shown once. Put it into the bridge program on the computer or device next to the camera; it connects the camera to FamilyGuard. FamilyGuard never sees the camera\'s stream address or password.':
+      'ይህ የማዋቀሪያ ቁልፍ አንድ ጊዜ ብቻ ይታያል። ከካሜራው አጠገብ ባለው ኮምፒውተር ወይም መሣሪያ ላይ ባለው ማገናኛ ፕሮግራም ውስጥ አስገቡት፤ ካሜራውን ከFamilyGuard ጋር ያገናኛል። FamilyGuard የካሜራውን የቀጥታ ስርጭት አድራሻ ወይም የይለፍ ቃል በፍጹም አያይም።',
+  'e.g. Front porch':
+      'ለምሳሌ፦ የፊት በረንዳ',
+  'Location (optional)':
+      'አካባቢ (አማራጭ)',
+  'e.g. Front door':
+      'ለምሳሌ፦ የፊት በር',
+  '{name} added':
+      '{name} ታክሏል',
+  'Issue a new setup key?':
+      'አዲስ የማዋቀሪያ ቁልፍ ይውጣ?',
+  'The current bridge will stop working until you put the new key into it.':
+      'አሁን ያለው ማገናኛ አዲሱን ቁልፍ እስክታስገቡ ድረስ መሥራት ያቆማል።',
+  'Issue new key':
+      'አዲስ ቁልፍ አውጣ',
+  'New setup key':
+      'አዲስ የማዋቀሪያ ቁልፍ',
+  'Remove {name}?':
+      '{name}ን አስወግድ?',
+  'Its snapshots and history are deleted. This cannot be undone.':
+      'ፎቶዎቹና ታሪኩ ይሰረዛሉ። ይህ ሊመለስ አይችልም።',
+  'Waiting for setup':
+      'ማዋቀር በመጠባበቅ ላይ',
+  'Never connected':
+      'ፈጽሞ አልተገናኘም',
+  'Last seen {time}':
+      'መጨረሻ የታየው {time}',
+  'AI alerts':
+      'የ AI ማንቂያዎች',
+  'Tell me when a person is seen':
+      'ሰው ሲታይ ንገሩኝ',
+  'History':
+      'ታሪክ',
+  'Person':
+      'ሰው',
+  'Motion':
+      'እንቅስቃሴ',
+  'Unclear':
+      'ግልጽ ያልሆነ',
+  'The snapshot was deleted after a few days, as FamilyGuard always does.':
+      'FamilyGuard ሁልጊዜ እንደሚያደርገው ፎቶው ከጥቂት ቀናት በኋላ ተሰርዟል።',
+  'Your own home security cameras - a porch camera, a baby monitor, anything on your network. Not your child\'s phone.':
+      'የራሳችሁ የቤት ደህንነት ካሜራዎች - የበረንዳ ካሜራ፣ የሕፃን መቆጣጠሪያ፣ በአውታረ መረባችሁ ላይ ያለ ማንኛውም ነገር። የልጃችሁ ስልክ አይደለም።',
+  'Events appear here once the camera\'s bridge sends in a snapshot.':
+      'የካሜራው ማገናኛ ፎቶ ሲልክ ክስተቶች እዚህ ይታያሉ።',
+  'Your own home security cameras, with AI alerts when a person is seen. Not your child\'s phone.':
+      'የራሳችሁ የቤት ደህንነት ካሜራዎች፣ ሰው ሲታይ በ AI ማንቂያ። የልጃችሁ ስልክ አይደለም።',
 };

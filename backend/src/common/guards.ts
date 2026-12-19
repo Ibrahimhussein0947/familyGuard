@@ -8,6 +8,7 @@ import { PrismaService } from './prisma.service';
 
 export interface AuthUser { id: string; role: UserRole }
 export interface AuthDevice { id: string; childId: string; familyId: string }
+export interface AuthCamera { id: string; familyId: string }
 
 function bearer(req: { headers: Record<string, string | undefined> }): string {
   const h = req.headers.authorization;
@@ -47,6 +48,22 @@ export class DeviceAuthGuard implements CanActivate {
   }
 }
 
+/** Camera-bridge realm: JWT with typ=camera. The camera row itself has no "active" flag (deleting it drops the row via cascade). */
+@Injectable()
+export class CameraAuthGuard implements CanActivate {
+  constructor(private readonly jwt: JwtService, private readonly prisma: PrismaService) {}
+  async canActivate(ctx: ExecutionContext) {
+    const req = ctx.switchToHttp().getRequest();
+    let payload: { sub: string; typ: string };
+    try { payload = await this.jwt.verifyAsync(bearer(req)); } catch { throw new UnauthorizedException(); }
+    if (payload.typ !== 'camera') throw new UnauthorizedException();
+    const cam = await this.prisma.camera.findUnique({ where: { id: payload.sub }, select: { id: true, familyId: true } });
+    if (!cam) throw new UnauthorizedException();
+    req.camera = { id: cam.id, familyId: cam.familyId } satisfies AuthCamera;
+    return true;
+  }
+}
+
 export const Roles = (...roles: UserRole[]) => SetMetadata('roles', roles);
 
 @Injectable()
@@ -65,5 +82,7 @@ export const CurrentUser = createParamDecorator((_: unknown, ctx: ExecutionConte
   ctx.switchToHttp().getRequest().user);
 export const CurrentDevice = createParamDecorator((_: unknown, ctx: ExecutionContext): AuthDevice =>
   ctx.switchToHttp().getRequest().device);
+export const CurrentCamera = createParamDecorator((_: unknown, ctx: ExecutionContext): AuthCamera =>
+  ctx.switchToHttp().getRequest().camera);
 export const ClientIp = createParamDecorator((_: unknown, ctx: ExecutionContext): string | null =>
   ctx.switchToHttp().getRequest().ip ?? null);

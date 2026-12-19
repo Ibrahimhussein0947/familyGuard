@@ -102,6 +102,14 @@ class _Dashboard extends ConsumerWidget {
       ),
       const SizedBox(height: 12),
       SectionCard(
+        onTap: () => context.push('/cameras'),
+        icon: Icons.videocam_rounded,
+        title: tr('Cameras'),
+        trailing: const Icon(Icons.chevron_right),
+        child: Text(tr('Your own home security cameras, with AI alerts when a person is seen. Not your child\'s phone.'), style: TextStyle(color: context.fg.muted)),
+      ),
+      const SizedBox(height: 12),
+      SectionCard(
         icon: Icons.devices_rounded,
         title: tr('Devices'),
         trailing: TextButton(onPressed: () => context.push('/devices'), child: Text(tr('Manage'))),

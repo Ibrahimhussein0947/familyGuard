@@ -1144,4 +1144,60 @@ const Map<String, String> oromo = {
       'Daangaa yeroo fi sa\'aatii rafuu ijoolleen keessan arguu danda\'an kaa\'aa.',
   'Nothing hidden':
       'Homtuu hin dhokatu',
+  'Cameras':
+      'Kaameeraawwan',
+  'No cameras yet':
+      'Kaameeraan hanga ammaatti hin jiru',
+  'Add a camera to see a bridge setup key you put into a small program on your own network.':
+      'Furtuu qindaayinaa sirna xiqqaa network keessaniirratti galchitan argachuuf kaameeraa dabalaa.',
+  'Add a camera':
+      'Kaameeraa dabali',
+  'This setup key is shown once. Put it into the bridge program on the computer or device next to the camera; it connects the camera to FamilyGuard. FamilyGuard never sees the camera\'s stream address or password.':
+      'Furtuun qindaayinaa kun yeroo tokko qofa ni mul\'ata. Komputara yookiin meeshaa kaameeraa bira jiru irratti sirna riqichaa keessatti galchi; kaameeraa FamilyGuard waliin walqunnamsiisa. FamilyGuard teessoo ykn jecha icciitii kaameeraa gonkumaa hin argu.',
+  'e.g. Front porch':
+      'fakkeenyaaf: Daree dura',
+  'Location (optional)':
+      'Bakka (filannoo)',
+  'e.g. Front door':
+      'fakkeenyaaf: Balbala dura',
+  '{name} added':
+      '{name} dabalameera',
+  'Issue a new setup key?':
+      'Furtuu qindaayinaa haaraa kennuu?',
+  'The current bridge will stop working until you put the new key into it.':
+      'Riqicha ammaa hojjechuu dhaaba hamma furtuu haaraa keessatti galchitan.',
+  'Issue new key':
+      'Furtuu haaraa kenni',
+  'New setup key':
+      'Furtuu qindaayinaa haaraa',
+  'Remove {name}?':
+      '{name} haqi?',
+  'Its snapshots and history are deleted. This cannot be undone.':
+      'Suuraaleenii fi seenaan isaa ni haqamu. Kun deebi\'uu hin danda\'u.',
+  'Waiting for setup':
+      'Qindaayina eegaa jira',
+  'Never connected':
+      'Takkaa hin wal qunnamne',
+  'Last seen {time}':
+      'Yeroo dhumaa argame {time}',
+  'AI alerts':
+      'Akeekkachiisa AI',
+  'Tell me when a person is seen':
+      'Yeroo namni argamu naa himi',
+  'History':
+      'Seenaa',
+  'Person':
+      'Nama',
+  'Motion':
+      'Sochii',
+  'Unclear':
+      'Ifa hin taane',
+  'The snapshot was deleted after a few days, as FamilyGuard always does.':
+      'Akkuma FamilyGuard yeroo hunda godhu, suuraan guyyoota muraasa booda haqameera.',
+  'Your own home security cameras - a porch camera, a baby monitor, anything on your network. Not your child\'s phone.':
+      'Kaameeraa nageenya manaa keessanii - kaameeraa daree, to\'ataa daa\'imaa, waan network keessan irra jiru kamiyyuu. Bilbila ijoollee keessanii miti.',
+  'Events appear here once the camera\'s bridge sends in a snapshot.':
+      'Riqichi kaameeraa suuraa yeroo ergu taateewwan as mul\'atu.',
+  'Your own home security cameras, with AI alerts when a person is seen. Not your child\'s phone.':
+      'Kaameeraa nageenya manaa keessanii, akeekkachiisa AI yeroo namni argamu. Bilbila ijoollee keessanii miti.',
 };

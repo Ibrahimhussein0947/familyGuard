@@ -277,6 +277,15 @@ final notificationsProvider = FutureProvider<List<AppNotification>>((ref) async 
 
 final unreadCountProvider = Provider<int>((ref) => ref.watch(notificationsProvider).valueOrNull?.where((n) => !n.read).length ?? 0);
 
+// ───────── home security cameras (the family's own, unrelated to a child's phone) ─────────
+/// GET /families/:id/cameras: [{id, name, location, aiMonitoringEnabled, status, lastSeenAt}].
+final camerasProvider = FutureProvider.autoDispose.family<List<Map<String, dynamic>>, String>((ref, familyId) async =>
+    ((await _get(ref, '/families/$familyId/cameras')) as List).cast<Map<String, dynamic>>());
+
+/// GET /cameras/:id/events: [{id, kind, confidence, note, reviewedAt, hasImage, createdAt}], newest first.
+final cameraEventsProvider = FutureProvider.autoDispose.family<List<Map<String, dynamic>>, String>((ref, cameraId) async =>
+    ((await _get(ref, '/cameras/$cameraId/events')) as List).cast<Map<String, dynamic>>());
+
 /// Re-fetches `ref`-held providers while something is in flight. Used to watch commands move
 /// PENDING -> SENT -> RECEIVED -> EXECUTED without the parent having to refresh.
 class Poller {

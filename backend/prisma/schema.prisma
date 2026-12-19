@@ -122,6 +122,19 @@ enum NotificationType {
   REPORT_READY
   SYSTEM
   SAFETY_ALERT
+  CAMERA_ALERT
+}
+
+enum CameraStatus {
+  PENDING // registered in the app, no bridge has connected yet
+  ONLINE
+  OFFLINE
+}
+
+enum CameraEventKind {
+  PERSON
+  MOTION
+  UNKNOWN // the AI is not configured, or could not make a confident call
 }
 
 enum ZoneKind {
@@ -187,6 +200,7 @@ model User {
   notifications Notification[]
   consents      ConsentRecord[]
   pairingsMade  DevicePairing[]
+  camerasAdded  Camera[]
   restrictionsMade ApplicationRestriction[]
   websiteRulesMade WebsiteRestriction[]
   commandsIssued RemoteCommand[]
@@ -259,6 +273,7 @@ model FamilyAccount {
   owner         User           @relation("FamilyOwner", fields: [ownerId], references: [id], onDelete: Restrict)
   members       FamilyMember[]
   children      ChildProfile[]
+  cameras       Camera[]
   subscriptions Subscription[]
   auditLogs     AuditLog[]
 
@@ -871,6 +886,66 @@ model TrustedContact {
 
   @@unique([childId, phone])
   @@map("trusted_contacts")
+}
+
+/// A home security camera the family owns. FamilyGuard never holds the camera's stream address or login: a small
+/// bridge program the parent runs on their own network talks to the camera directly and only ever sends this
+/// server a JPEG snapshot, authenticated with the camera's own credential (see CameraCredential).
+model Camera {
+  id                  String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  familyId            String       @map("family_id") @db.Uuid
+  name                String       @db.VarChar(80)
+  location            String?      @db.VarChar(80) // "Front porch", "Living room" - free text, shown to the family only
+  aiMonitoringEnabled Boolean      @default(true) @map("ai_monitoring_enabled")
+  status              CameraStatus @default(PENDING)
+  lastSeenAt          DateTime?    @map("last_seen_at") @db.Timestamptz(6)
+  createdBy           String       @map("created_by") @db.Uuid
+  createdAt           DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  family      FamilyAccount      @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  creator     User               @relation(fields: [createdBy], references: [id], onDelete: Cascade)
+  credentials CameraCredential[]
+  events      CameraEvent[]
+
+  @@index([familyId])
+  @@map("cameras")
+}
+
+/// Mirrors DeviceCredential: a hashed, rotating refresh token for the camera bridge. Revoked and reissued the same way.
+model CameraCredential {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  cameraId  String    @map("camera_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash") @db.VarChar(128)
+  familyId  String    @map("family_id") @db.Uuid
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(6)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  camera Camera @relation(fields: [cameraId], references: [id], onDelete: Cascade)
+
+  @@index([cameraId])
+  @@index([familyId])
+  @@map("camera_credentials")
+}
+
+/// One snapshot the bridge sent in, classified by AI if the server has a vision key configured. The image itself is
+/// deleted well before the event row (see RETENTION.cameraImageDays): it is a photo of whoever was in frame.
+model CameraEvent {
+  id         String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  cameraId   String          @map("camera_id") @db.Uuid
+  kind       CameraEventKind
+  confidence Int?            @db.SmallInt // 0-100, the AI's own confidence; shown to the parent so they can judge it themselves
+  note       String?         @db.VarChar(240) // one sentence describing only what is visible; never a guess at identity
+  reviewedAt DateTime?       @map("reviewed_at") @db.Timestamptz(6)
+  imageData  Bytes?          @map("image_data")
+  imageType  String?         @map("image_type") @db.VarChar(40) // e.g. image/jpeg
+  createdAt  DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  camera Camera @relation(fields: [cameraId], references: [id], onDelete: Cascade)
+
+  @@index([cameraId, createdAt(sort: Desc)])
+  @@map("camera_events")
 }
 
 /// A written-up weekly summary (one per child and window). Deleted when a family turns AI summaries off.

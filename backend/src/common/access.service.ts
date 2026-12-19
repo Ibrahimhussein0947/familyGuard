@@ -37,6 +37,14 @@ export class AccessService {
     return device;
   }
 
+  async camera(userId: string, cameraId: string) {
+    const camera = await this.prisma.camera.findFirst({
+      where: { id: cameraId, family: { members: { some: { userId } } } },
+    });
+    if (!camera) throw new NotFoundException('Not found');
+    return camera;
+  }
+
   async requireOwner(userId: string, familyId: string) {
     const m = await this.membership(userId, familyId);
     if (m.role !== 'OWNER') throw new ForbiddenException('Only the family owner can do this');

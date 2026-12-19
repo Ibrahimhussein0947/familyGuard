@@ -168,6 +168,8 @@ model User {
   locale       String        @default("en") @db.VarChar(10)
   timezone     String        @default("UTC") @db.VarChar(64)
   weeklySummary Boolean      @default(true) @map("weekly_summary") // weekly report push/notification; the guardian can turn it off
+  quietFromMinute Int?       @map("quiet_from_minute") // quiet hours for phone alerts (family-local minute of day); null = none
+  quietToMinute   Int?       @map("quiet_to_minute")
   dailySummary  Boolean      @default(false) @map("daily_summary") // evening summary of today; off unless the guardian asks for it
   monthlySummary Boolean     @default(true) @map("monthly_summary") // monthly report on the 1st; the guardian can turn it off
   emailVerifiedAt DateTime?  @map("email_verified_at") @db.Timestamptz(6)

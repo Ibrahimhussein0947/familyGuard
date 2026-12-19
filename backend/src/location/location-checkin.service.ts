@@ -1,18 +1,11 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { PrismaService } from '../common/prisma.service';
+import { localMinuteOfDay } from '../common/time';
 import { NotificationsService } from '../notifications/notifications.service';
 import { distanceM } from '../safety/safety.service';
 
 const SLACK_MS = 10 * 60_000; // the job runs hourly, so a check-in may come up to 10 minutes early rather than a whole hour late
-
-/** Minute of the day (0-1439) in an IANA timezone. */
-export function localMinuteOfDay(tz: string, now: Date): number {
-  try {
-    const p = new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(now);
-    return Number(p.find((x) => x.type === 'hour')!.value) * 60 + Number(p.find((x) => x.type === 'minute')!.value);
-  } catch { return now.getUTCHours() * 60 + now.getUTCMinutes(); }
-}
 
 const ago = (ms: number) => {
   const m = Math.max(0, Math.round(ms / 60_000));
@@ -87,3 +80,5 @@ export class LocationCheckinService {
     return { sent };
   }
 }
+
+export { localMinuteOfDay };

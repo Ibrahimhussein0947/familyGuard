@@ -7,6 +7,7 @@ import '../../state/models.dart';
 import '../../state/providers.dart';
 import '../../widgets/child_page.dart';
 import '../../widgets/common.dart';
+import 'starter_profiles.dart';
 
 class SchedulesScreen extends ConsumerWidget {
   const SchedulesScreen({super.key});
@@ -140,6 +141,41 @@ class _EditorState extends ConsumerState<_Editor> {
     }
   }
 
+  /// Fills the sliders with a starting point for the child's age. Nothing is saved or sent until the parent presses Save.
+  Future<void> _suggest() async {
+    final p = starterProfileFor(widget.child.birthYear);
+    if (p == null) return;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('A starting point for ${widget.child.name}'),
+        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(p.label, style: const TextStyle(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 8),
+          for (final line in p.summary) Padding(padding: const EdgeInsets.only(bottom: 4), child: Text(line)),
+          const SizedBox(height: 8),
+          const Text('These are common starting values, not rules. Every child is different, so adjust them. Nothing is sent until you press Save.', style: TextStyle(fontSize: 12)),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Not now')),
+          FilledButton(style: FilledButton.styleFrom(minimumSize: const Size(110, 44)), onPressed: () => Navigator.pop(ctx, true), child: const Text('Use these')),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    setState(() {
+      weekday = p.weekday.toDouble();
+      weekend = p.weekend.toDouble();
+      socialOn = p.social > 0;
+      if (p.social > 0) social = p.social.toDouble();
+      gamesOn = p.games > 0;
+      if (p.games > 0) games = p.games.toDouble();
+      bedStart = p.bedStart;
+      bedEnd = p.bedEnd;
+    });
+    if (mounted) showInfo(context, 'Filled in. Look it over, then press Save and send to device.');
+  }
+
   Widget _slider(String label, double v, double max, ValueChanged<double> on) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text(label), Text(v == 0 ? 'No time' : fmtMinutes(v.round()), style: const TextStyle(fontWeight: FontWeight.w700))]),
         Slider(value: v, min: 0, max: max, divisions: (max / 15).round(), label: fmtMinutes(v.round()), onChanged: on),
@@ -152,6 +188,17 @@ class _EditorState extends ConsumerState<_Editor> {
 
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        if (starterProfileFor(widget.child.birthYear) != null) ...[
+          SectionCard(
+            title: 'Not sure where to start?',
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('Fill in common limits and a bedtime for ${widget.child.name}\'s age, then change whatever you like.', style: TextStyle(color: context.fg.muted)),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(onPressed: _suggest, icon: const Icon(Icons.auto_awesome_outlined), label: const Text('Suggest limits for their age')),
+            ]),
+          ),
+          const SizedBox(height: 12),
+        ],
         SectionCard(title: 'Daily screen time', child: Column(children: [
           _slider('Weekdays', weekday, 480, (v) => setState(() => weekday = v)),
           _slider('Weekends', weekend, 480, (v) => setState(() => weekend = v)),

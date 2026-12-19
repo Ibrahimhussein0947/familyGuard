@@ -84,17 +84,20 @@ export class AuthService {
       where: { id: userId }, include: { parentProfile: true, memberships: { include: { family: true } } },
     });
     return {
-      id: u.id, email: u.email, role: u.role, status: u.status, locale: u.locale, timezone: u.timezone, weeklySummary: u.weeklySummary, dailySummary: u.dailySummary, monthlySummary: u.monthlySummary,
+      id: u.id, email: u.email, role: u.role, status: u.status, locale: u.locale, timezone: u.timezone, weeklySummary: u.weeklySummary, dailySummary: u.dailySummary, monthlySummary: u.monthlySummary, quietFromMinute: u.quietFromMinute, quietToMinute: u.quietToMinute,
       displayName: u.parentProfile?.displayName, deletionRequestedAt: u.deletionRequestedAt,
       families: u.memberships.map((m) => ({ id: m.familyId, name: m.family.name, role: m.role })),
     };
   }
 
-  async updateProfile(userId: string, dto: { timezone?: string; locale?: string; weeklySummary?: boolean; dailySummary?: boolean; monthlySummary?: boolean }) {
+  async updateProfile(userId: string, dto: { timezone?: string; locale?: string; weeklySummary?: boolean; dailySummary?: boolean; monthlySummary?: boolean; quietFromMinute?: number | null; quietToMinute?: number | null }) {
     if (dto.timezone) {
       try { new Intl.DateTimeFormat('en', { timeZone: dto.timezone }); } catch { throw new BadRequestException('Unknown timezone'); }
     }
-    await this.prisma.user.update({ where: { id: userId }, data: { timezone: dto.timezone, locale: dto.locale, weeklySummary: dto.weeklySummary, dailySummary: dto.dailySummary, monthlySummary: dto.monthlySummary } });
+    if ((dto.quietFromMinute === undefined) !== (dto.quietToMinute === undefined) || ((dto.quietFromMinute === null) !== (dto.quietToMinute === null))) {
+      throw new BadRequestException('Send both quiet-hours times, or both as null to turn them off.');
+    }
+    await this.prisma.user.update({ where: { id: userId }, data: { timezone: dto.timezone, locale: dto.locale, weeklySummary: dto.weeklySummary, dailySummary: dto.dailySummary, monthlySummary: dto.monthlySummary, quietFromMinute: dto.quietFromMinute, quietToMinute: dto.quietToMinute } });
     return this.me(userId);
   }
 

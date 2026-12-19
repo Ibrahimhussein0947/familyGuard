@@ -30,6 +30,27 @@ export interface IssueArgs {
   ttlMinutes?: number;
 }
 
+/** Plain words for a command, used in notifications so a parent never reads an internal code. */
+export function commandLabel(type: string, pkg?: string | null): string {
+  switch (type) {
+    case 'BLOCK_APPLICATION': return `blocking ${pkg ?? 'the app'}`;
+    case 'UNBLOCK_APPLICATION': return `allowing ${pkg ?? 'the app'} again`;
+    case 'UPDATE_SCREEN_TIME_LIMIT': return 'the new time limits';
+    case 'UPDATE_BEDTIME': return 'the new bedtime and schedules';
+    case 'UPDATE_WEBSITE_RULE': return 'the website rules';
+    case 'UPDATE_LOCATION_SHARING': return 'the location setting';
+    case 'UPDATE_TRUSTED_CONTACTS': return 'the trusted contacts list';
+    case 'UNPAIR_DEVICE': return 'unpairing';
+    case 'LOCATE_NOW': return 'the request to share its location';
+    case 'RING_DEVICE': return 'the request to ring';
+    case 'ENABLE_LOST_MODE': return 'lost mode';
+    case 'DISABLE_LOST_MODE': return 'turning lost mode off';
+    case 'WIPE_DATA': return 'the erase request';
+    default: return type.toLowerCase().replace(/_/g, ' ');
+  }
+}
+const capitalise = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
 @Injectable()
 export class CommandsService {
   private readonly log = new Logger('Commands');
@@ -179,15 +200,15 @@ export class CommandsService {
         cmd.type === 'ENABLE_LOST_MODE' ? `${cmd.device.name} confirmed lost mode is on.` : `${cmd.device.name} confirmed lost mode is off.`,
         { kind: cmd.type === 'ENABLE_LOST_MODE' ? 'LOST_MODE_CONFIRMED' : 'LOST_MODE_OFF_CONFIRMED', commandId, deviceId, childId: cmd.childId });
     } else if (terminal && cmd.type !== 'REQUEST_USAGE_SYNC') {
-      const where = cmd.targetPackage ? ` (${cmd.targetPackage})` : '';
       const tier = typeof result?.tier === 'string' ? result.tier : undefined;
+      const what = commandLabel(cmd.type, cmd.targetPackage);
       await this.notifications.notifyGuardians(
         cmd.device.child.familyId,
         status === 'EXECUTED' ? 'RESTRICTION_APPLIED' : 'RESTRICTION_FAILED',
-        status === 'EXECUTED' ? 'Restriction applied' : 'Restriction failed',
+        status === 'EXECUTED' ? 'Change applied' : 'Change failed',
         status === 'EXECUTED'
-          ? `${cmd.type} confirmed on ${cmd.device.name}${where}${tier ? `, ${tier.toLowerCase()} enforcement` : ''}.`
-          : `${cmd.type} failed on ${cmd.device.name}${where}: ${String(result?.code)}.`,
+          ? `${capitalise(what)} confirmed on ${cmd.device.name}${tier ? ` (${tier.toLowerCase()} enforcement)` : ''}.`
+          : `${cmd.device.name} could not apply ${what}. Reason: ${String(result?.code)}.`,
         { commandId, deviceId, childId: cmd.childId },
       );
     }
@@ -267,8 +288,8 @@ export class CommandsService {
           `${c.device.name} did not connect for 7 days, so the request to erase FamilyGuard from it expired. Ask again if the phone is still missing.`,
           { kind: 'ERASE_EXPIRED', commandId: c.id, deviceId: c.deviceId, childId: c.childId });
       } else if (c.type !== 'REQUEST_USAGE_SYNC') {
-        await this.notifications.notifyGuardians(c.device.child.familyId, 'RESTRICTION_FAILED', 'Restriction not confirmed',
-          `${c.type}${c.targetPackage ? ` (${c.targetPackage})` : ''} was never confirmed by ${c.device.name} and has expired.`, { commandId: c.id, deviceId: c.deviceId });
+        await this.notifications.notifyGuardians(c.device.child.familyId, 'RESTRICTION_FAILED', 'Change not confirmed',
+          `${c.device.name} did not confirm ${commandLabel(c.type, c.targetPackage)}, so the request expired. The phone may be off or offline; try again once it is back.`, { commandId: c.id, deviceId: c.deviceId });
       }
     }
 

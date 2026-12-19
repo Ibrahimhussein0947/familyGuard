@@ -9,6 +9,7 @@ import '../../state/providers.dart';
 import '../../widgets/child_page.dart';
 import '../../widgets/common.dart';
 import '../ai/ai_summary_card.dart';
+import 'protection_health.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -52,6 +53,7 @@ class _Dashboard extends ConsumerWidget {
             FilledButton(onPressed: () => context.push('/devices'), child: const Text('Pair a device')),
           ]),
         ),
+      if (child.activeDevices.isNotEmpty) ...[const SizedBox(height: 12), ProtectionHealthCard(child: child, policy: policy)],
       if (pending.isNotEmpty) ...[
         const SizedBox(height: 12),
         SectionCard(

@@ -15,6 +15,7 @@ class FakeAccount {
   bool? weeklySummary; // null = field absent (older server)
   bool? dailySummary;
   bool? monthlySummary;
+  int? quietFrom, quietTo;
   final patches = <Map<String, dynamic>>[];
   bool failPatch = false;
 
@@ -23,7 +24,7 @@ class FakeAccount {
   Future<http.Response> handle(http.Request r) async {
     final p = r.url.path.replaceFirst('/v1', '');
     if (p == '/me' && r.method == 'GET') {
-      return j({'id': 'u', 'email': 'a@b.co', 'displayName': 'Sara', 'timezone': 'UTC', 'families': [], if (weeklySummary != null) 'weeklySummary': weeklySummary, if (dailySummary != null) 'dailySummary': dailySummary, if (monthlySummary != null) 'monthlySummary': monthlySummary});
+      return j({'id': 'u', 'email': 'a@b.co', 'displayName': 'Sara', 'timezone': 'UTC', 'families': [], if (weeklySummary != null) 'weeklySummary': weeklySummary, if (dailySummary != null) 'dailySummary': dailySummary, if (monthlySummary != null) 'monthlySummary': monthlySummary, 'quietFromMinute': quietFrom, 'quietToMinute': quietTo});
     }
     if (p == '/me' && r.method == 'PATCH') {
       if (failPatch) return j({'message': 'Server is busy'}, 500);
@@ -32,6 +33,7 @@ class FakeAccount {
       if (body['weeklySummary'] is bool) weeklySummary = body['weeklySummary'] as bool;
       if (body['dailySummary'] is bool) dailySummary = body['dailySummary'] as bool;
       if (body['monthlySummary'] is bool) monthlySummary = body['monthlySummary'] as bool;
+      if (body.containsKey('quietFromMinute')) { quietFrom = body['quietFromMinute'] as int?; quietTo = body['quietToMinute'] as int?; }
       return j({'id': 'u'});
     }
     return j({'message': 'not found: $p'}, 404);
@@ -115,5 +117,25 @@ void main() {
     expect(_switchOf(t, 'Daily summary').value, isTrue);
     expect(_switchOf(t, 'Monthly report').value, isFalse);
     expect(_switchOf(t, 'Weekly summary').value, isTrue); // untouched
+  });
+
+  testWidgets('Settings: quiet hours are off by default; turning them on sends a night window, and off clears both', (t) async {
+    final fb = FakeAccount();
+    await boot(t, fb);
+    expect(find.text('From'), findsNothing);
+    await t.ensureVisible(find.widgetWithText(SwitchListTile, 'Quiet hours'));
+    await t.tap(find.descendant(of: find.widgetWithText(SwitchListTile, 'Quiet hours'), matching: find.byType(Switch)));
+    await t.pump(const Duration(milliseconds: 200));
+    await t.pump(const Duration(milliseconds: 200));
+    expect(fb.patches.last, {'quietFromMinute': 22 * 60, 'quietToMinute': 7 * 60});
+    expect(find.text('10:00 PM'), findsOneWidget);
+    expect(find.text('7:00 AM'), findsOneWidget);
+    expect(find.textContaining('An SOS or protection being switched off always rings'), findsOneWidget);
+
+    await t.tap(find.descendant(of: find.widgetWithText(SwitchListTile, 'Quiet hours'), matching: find.byType(Switch)));
+    await t.pump(const Duration(milliseconds: 200));
+    await t.pump(const Duration(milliseconds: 200));
+    expect(fb.patches.last, {'quietFromMinute': null, 'quietToMinute': null});
+    expect(find.text('From'), findsNothing);
   });
 }

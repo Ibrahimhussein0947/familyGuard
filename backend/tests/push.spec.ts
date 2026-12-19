@@ -65,7 +65,7 @@ describe('push alerts to guardians', () => {
     expect(await waitFor(() => ctx.push.notified.length >= 2)).toBe(true);
     const mine = ctx.push.notified.filter((n) => n.token.startsWith('fcm-token-phone'));
     expect(mine.map((n) => n.token).sort()).toEqual([TOKEN('phone1'), TOKEN('phone2')].sort());
-    expect(mine[0]).toMatchObject({ title: 'Restriction applied', data: { type: 'RESTRICTION_APPLIED', commandId: id } });
+    expect(mine[0]).toMatchObject({ title: 'Change applied', data: { type: 'RESTRICTION_APPLIED', commandId: id } });
   });
 
   it('does not alert guardians of other families', async () => {

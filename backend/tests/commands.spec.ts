@@ -135,7 +135,7 @@ describe('expiry, retries, recovery', () => {
     expect(c.failureCode).toBe('NOT_CONFIRMED_IN_TIME');
     await ctx.http().post(`/v1/device/commands/${id}/status`).set(f.deviceAuth).send({ status: 'RECEIVED' }).expect(409);
     const n = await ctx.http().get('/v1/notifications').set(auth(f.parent.token)).expect(200);
-    expect(n.body.some((x: { title: string }) => x.title === 'Restriction not confirmed')).toBe(true);
+    expect(n.body.some((x: { title: string }) => x.title === 'Change not confirmed')).toBe(true);
   });
 
   it('expired commands are not served to the device', async () => {

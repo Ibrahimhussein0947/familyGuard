@@ -316,6 +316,260 @@ const Map<String, String> oromo = {
       '{n} banaa',
   'Add a site':
       'Marsaarii dabaluu',
+  'Allow requests for photos and videos':
+      'Gaaffii suuraa fi viidiyoo hayyami',
+  'Android\'s camera permission is not granted to the FamilyGuard app on that phone.':
+      'Hayyamni kaameraa Android appii FamilyGuard bilbila sana irratti hin kennamne.',
+  'Ask the phone':
+      'Bilbila gaafadhu',
+  'Asked the phone for a photo.':
+      'Bilbilicha suuraa gaafatameera.',
+  'Asked the phone for a video.':
+      'Bilbilicha viidiyoo gaafatameera.',
+  'Back camera':
+      'Kaameraa duubaa',
+  'Camera permission off':
+      'Hayyamni kaameraa cufameera',
+  'Camera permission on':
+      'Hayyamni kaameraa banameera',
+  'Cancel request':
+      'Gaaffii haqi',
+  'Capture photo':
+      'Suuraa kaasi',
+  'Could not do it: {reason}.':
+      'Hojjechuun hin danda\'amne: {reason}.',
+  'Could not load the list. Pull down to try again.':
+      'Tarree fe\'uun hin danda\'amne. Irra deebi\'uuf gadi harkisi.',
+  'Could not load this file. It may have been deleted.':
+      'Faayilii kana fe\'uun hin danda\'amne. Haqamuu danda\'a.',
+  'Delete this file?':
+      'Faayilii kana haquu?',
+  'Files are deleted automatically after the time you chose.':
+      'Faayiloonni yeroo filattan booda ofumaan haqamu.',
+  'Front camera':
+      'Kaameraa fuulduraa',
+  'How this works':
+      'Kun akkamitti akka hojjetu',
+  'It is removed from the server for every guardian and cannot be recovered.':
+      'Tajaajiltoota irraa eegdota hundaaf haqama; deebisuun hin danda\'amu.',
+  'Keep files for':
+      'Faayilota yeroo hangamiif kuusu',
+  'Latest request: {what}':
+      'Gaaffii dhiyoo: {what}',
+  'Longest video':
+      'Viidiyoo dheeraa',
+  'New':
+      'Haaraa',
+  'No back camera':
+      'Kaameraan duubaa hin jiru',
+  'No front camera':
+      'Kaameraan fuulduraa hin jiru',
+  'No more requests for this phone this hour.':
+      'Sa\'aatii kana bilbila kanaaf gaaffiin dabalataa hin jiru.',
+  'Not allowed on the phone':
+      'Bilbila irratti hin hayyamamne',
+  'Not done':
+      'Hin raawwatamne',
+  'Nothing received yet. A photo or video you ask for shows up here.':
+      'Ammaaf homtu hin dhufne. Suuraan yookaan viidiyoon gaafattan asitti mul\'ata.',
+  'Off until you turn it on. {child} must also allow it on their phone.':
+      'Hanga banuutti cufaadha. {child} bilbila isaa irratti hayyamuu qaba.',
+  'On':
+      'Banaa',
+  'Photo':
+      'Suuraa',
+  'Received photos and videos':
+      'Suuraaleen fi viidiyoowwan dhufan',
+  'Record video':
+      'Viidiyoo galmeessi',
+  'Remote camera':
+      'Kaameraa fageenyaa',
+  'Remote camera for {child}':
+      'Kaameraa fageenyaa {child}f',
+  'Remote camera is off for {child}. Turn it on above first.':
+      'Kaameraan fageenyaa {child}f cufaadha. Dura gubbaatti bani.',
+  'Remote camera: {name}':
+      'Kaameraa fageenyaa: {name}',
+  'Request cancelled.':
+      'Gaaffiin haqameera.',
+  'Save or share':
+      'Olkaa\'i yookaan qoodi',
+  'The child sees every request: the camera opens on their screen, Android shows its camera indicator, and they can press Stop. Video has no sound. The phone only does it if the child switched it on in the FamilyGuard app. Android can still refuse while the phone is locked or in the background; the reason is shown here. Files are encrypted on the server and deleted automatically after the time you choose. Every request is logged, and the other guardians in the family are told.':
+      'Ijoolleen gaaffii hundaa arga: kaameraan screen isaanii irratti banama, Android agarsiiftuu kaameraa isaa agarsiisa, fi Dhaabi tuqu danda\'u. Viidiyoon sagalee hin qabu. Bilbilichi kana kan godhu yoo ijoolleen appii FamilyGuard keessatti banan qofa. Android yeroo bilbilli cufame yookaan duubatti jiru ammas diduu danda\'a; sababni asitti agarsiifama. Faayiloonni tajaajiltoota irratti icciitiin kuufamu, yeroo filattan booda ofumaan haqamu. Gaaffiin hundi galmaa\'a, eegdonni maatii keessa jiran kaan itti himamu.',
+  'The child sees this on the phone. It gives up by itself after a few minutes.':
+      'Ijoolleen kana bilbila irratti arga. Daqiiqaa muraasa booda ofumaan dhiisa.',
+  'The phone did not say why.':
+      'Bilbilichi sababa isaa hin himne.',
+  'The phone is recording':
+      'Bilbilichi galmeessaa jira',
+  'The phone is taking the photo':
+      'Bilbilichi suuraa kaasaa jira',
+  'This phone did not report a camera.':
+      'Bilbilli kun kaameraa qabaachuu isaa hin himne.',
+  'This phone has no {which} camera.':
+      'Bilbilli kun kaameraa {which} hin qabu.',
+  'This phone has not been in touch for a few minutes. A request waits up to 5 minutes for it to come back, then gives up.':
+      'Bilbilli kun daqiiqaa muraasaaf hin quunnamne. Gaaffiin hanga deebi\'utti hanga daqiiqaa 5 eegee, itti aansee dhiisa.',
+  'This phone is no longer paired.':
+      'Bilbilli kun deebi\'ee walitti hin hidhamne.',
+  'This photo could not be shown.':
+      'Suuraan kun agarsiifamuu hin dandeenye.',
+  'This video could not be played here. Use Save or share to open it in another app.':
+      'Viidiyoon kun asitti taphachuu hin dandeenye. Appii biraatiin banuuf Olkaa\'i yookaan Qoodi fayyadami.',
+  'Turn on the remote camera?':
+      'Kaameraa fageenyaa banuu?',
+  'Turned off. Anything waiting was withdrawn.':
+      'Cufameera. Wanti eegaa ture hundi haqameera.',
+  'Turned on. {child} still has to allow it on the phone.':
+      'Banameera. {child} ammas bilbila irratti hayyamuu qaba.',
+  'Video':
+      'Viidiyoo',
+  'Video length: {n} s':
+      'Dheerina viidiyoo: {n} s',
+  'View it':
+      'Ilaali',
+  'Waiting to reach the phone':
+      'Bilbila ga\'uuf eegaa jira',
+  'You will be able to ask {child}\'s phone for a photo or a short video. {child} is told this is on and must allow it on the phone first. Each time, the camera opens on their screen, Android shows its camera indicator and they can press Stop. Video has no sound. Every request is logged and the other guardians are told. Use it only to keep {child} safe.':
+      'Bilbila {child} suuraa yookaan viidiyoo gabaabaa gaafachuu dandeessu. {child} kun akka banaa ta\'e itti himama, dura bilbila irratti hayyamuu qaba. Yeroo hundaa kaameraan screen isaanii irratti banama, Android agarsiiftuu kaameraa isaa agarsiisa, fi Dhaabi tuqu danda\'u. Viidiyoon sagalee hin qabu. Gaaffiin hundi galmaa\'a, eegdonni kaan itti himamu. {child} eeguuf qofa itti fayyadami.',
+  'back':
+      'duubaa',
+  'back camera':
+      'kaameraa duubaa',
+  'front':
+      'fuulduraa',
+  'front camera':
+      'kaameraa fuulduraa',
+  '{child} has not allowed the remote camera on the phone yet. It is a switch in the FamilyGuard app on their phone.':
+      '{child} kaameraa fageenyaa bilbila irratti ammaaf hin hayyamne. Appii FamilyGuard bilbila isaanii irra jiru keessatti jijjiirraa dha.',
+  '{name} allowed it':
+      '{name} hayyameera',
+  '{n} days':
+      'Guyyoota {n}',
+  '{n} requests left this hour for this phone.':
+      'Sa\'aatii kana bilbila kanaaf gaaffiin {n} hafeera.',
+  '{n} seconds':
+      'Sekoondii {n}',
+  'Alert after':
+      'Akeekkachiisi erga',
+  'Alert me about repeated unknown callers':
+      'Waa\'ee waamitoota hin beekamne irra deddeebi\'an na akeekkachiisi',
+  'Also during bedtime':
+      'Yeroo rafuuttis',
+  'Also during school time':
+      'Yeroo manneen barnootaattis',
+  'Ask to call me':
+      'Akka natti bilbilu gaafadhu',
+  'Ask {child} to call you':
+      '{child} akka siif bilbilu gaafadhu',
+  'Ask {name}':
+      '{name} gaafadhu',
+  'Block a number':
+      'Lakkoofsa dhoorgi',
+  'Block numbers, quiet hours for calls, who called, and ask {child} to call you.':
+      'Lakkoofsa dhoorguu, sa\'aatii callisaa waamichaa, eenyutu bilbile, fi {child} akka siif bilbilu gaafachuu.',
+  'Blocked numbers':
+      'Lakkoofsota dhorkaman',
+  'Call quiet hours':
+      'Sa\'aatii callisaa waamichaa',
+  'Calls':
+      'Waamichoota',
+  'Calls to and from these numbers are rejected on {child}\'s phone.':
+      'Waamichoonni lakkoofsota kana irraa fi gara lakkoofsota kanaatti bilbila {child} irratti ni didamu.',
+  'Choose at least one day.':
+      'Yoo xiqqaate guyyaa tokko filadhu.',
+  'Clear':
+      'Qulqulleessi',
+  'Clear the call list?':
+      'Tarreen waamichaa qulqulleeffamu?',
+  'Clear the list':
+      'Tarree qulqulleessi',
+  'FamilyGuard never listens to or records calls, never reads text messages or chats, and never places a call from {child}\'s phone. The call list shows who and when, nothing more. Emergency numbers are never blocked.':
+      'FamilyGuard waamicha hin dhaggeeffatu, hin galmeessu; ergaa barruu yookaan haasaa hin dubbisu; bilbila {child} irraa waamicha hin godhu. Tarreen waamichaa eenyuu fi yoom qofa agarsiisa. Lakkoofsonni yeroo balaa gonkumaa hin dhorkaman.',
+  'Fri':
+      'Jum',
+  'From {time}':
+      'Eegalee {time}',
+  'Incoming':
+      'Kan dhufe',
+  'Incoming calls are rejected during these hours, except from the trusted contacts list. Calls {child} makes are not affected.':
+      'Sa\'aatii kana keessa waamichoonni dhufan, ala tarree quunnamtii amanamoo, ni didamu. Waamichoonni {child} godhu hin tuqamu.',
+  'Message (optional)':
+      'Ergaa (filannoo)',
+  'Missed':
+      'Kan darbe',
+  'Mon':
+      'Wix',
+  'Mum':
+      'Haadha',
+  'No calls reported yet.':
+      'Ammaaf waamichi hin gabaafamne.',
+  'No numbers blocked. Calls to and from a number you add here are rejected on {child}\'s phone.':
+      'Lakkoofsi homtu hin dhorkamne. Waamichoonni lakkoofsa asitti dabaltan irraa fi gara isaatti bilbila {child} irratti ni didamu.',
+  'No phone paired':
+      'Bilbilli walitti hin hidhamne',
+  'No trusted contacts yet, so every incoming call is rejected during quiet hours. Add family numbers under Safety › Trusted contacts to let them through.':
+      'Ammaaf quunnamtiin amanamaan hin jiru, kanaaf yeroo callisaa waamichi dhufu hundi ni didama. Akka darban lakkoofsa maatii Eegumsa › Quunnamtii amanamoo jalatti dabali.',
+  'Not delivered in time':
+      'Yeroo isaatti hin ga\'ne',
+  'Not working on the phone yet':
+      'Bilbila irratti ammaaf hin hojjetu',
+  'Outgoing':
+      'Kan ba\'e',
+  'Pair {child}\'s phone first. Call rules are applied by the phone.':
+      'Dura bilbila {child} walitti hidhi. Seerri waamichaa bilbilaan hojiirra oola.',
+  'Please call me when you can':
+      'Yeroo danda\'ame natti bilbili',
+  'Rejected':
+      'Kan didame',
+  'Sat':
+      'Sam',
+  'See who {child} called or was called by, when, and for how long. {child} is told and must allow it on the phone. Only calls from then on are shown, for 30 days.':
+      '{child} eenyuun akka waamee yookaan eenyuun akka waameef, yoom fi yeroo hangamiif ilaali. {child} itti himama, bilbila irratti hayyamuu qaba. Waamichoonni yeroo sana booda jiran qofa guyyaa 30f agarsiifamu.',
+  'Send':
+      'Ergi',
+  'Sends a one-tap prompt to the phone. Nothing is dialled for {child}.':
+      'Bilbila itti tuqaan tokko gaaffii erga. {child}f homtu hin bilbilamu.',
+  'Sent. {child} will see it on the phone.':
+      'Ergameera. {child} bilbila irratti arga.',
+  'Shown on the phone':
+      'Bilbila irratti mul\'ateera',
+  'Spam, unknown…':
+      'Ergaa hin barbaachisne, hin beekamne…',
+  'Sun':
+      'Dil',
+  'Tell me when a number that is not saved on the phone and not a trusted contact calls {n} times in a day.':
+      'Yeroo lakkoofsi bilbila irra hin kuufamne fi quunnamtii amanamaa hin taane guyyaatti altokko {n} bilbilu natti himi.',
+  'The calls already received are deleted for every guardian and cannot be recovered. New calls will still appear.':
+      'Waamichoonni dhufan eegdota hundaaf ni haqamu, deebisuun hin danda\'amu. Waamichoonni haaraa ammas mul\'ata.',
+  'The phone could not show it':
+      'Bilbilli agarsiisuu hin dandeenye',
+  'Thu':
+      'Kam',
+  'Tue':
+      'Sal',
+  'Unblock {name}':
+      '{name} dhorkaa baasi',
+  'Unknown':
+      'Hin beekamne',
+  'Until {time}':
+      'Hanga {time}',
+  'Waiting for the phone':
+      'Bilbila eegaa jira',
+  'Wed':
+      'Rob',
+  'What this does not do':
+      'Kun waan hin godhne',
+  'Who called':
+      'Eenyutu bilbile',
+  'Who to call':
+      'Eenyuun bilbilamu',
+  '{child} gets a notification. Tapping it opens the phone with this number ready; {child} decides whether to call.':
+      '{child} beeksisa argata. Tuquun bilbila lakkoofsa kanaan qophaa\'ee bana; {child} bilbilu dhiisuu isaa murteessa.',
+  '{n} calls':
+      'Waamichoota {n}',
+  '{n} trusted contacts can still call during quiet hours.':
+      'Quunnamtiiwwan amanamoo {n} yeroo callisaa ammas bilbiluu danda\'u.',
   'Enter this code on the phone':
       'Koodii kana bilbila irratti galchaa',
   'Enter your email':

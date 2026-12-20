@@ -8,6 +8,8 @@ export const RETENTION = {
   webDays: 30, // domain-level browsing: short, like location
   safetyDays: 180, // SOS alerts and safety signals: an incident record the family may want to look back on
   cameraImageDays: 7, // a camera snapshot is a photo of whoever was in frame; kept only briefly
+  remoteMediaGraceDays: 0, // remote-camera files carry their own expiry (the guardian's retention setting); this only exists so the policy is in one place
+  callLogDays: 30, // who called and when: sensitive, so kept as briefly as location
   cameraEventDays: 30, // the "something happened" log entry outlives the photo, but not by much
 };
 
@@ -29,6 +31,8 @@ export class RetentionService {
     out.aiSummaries = (await this.prisma.aiWeeklySummary.deleteMany({ where: { createdAt: { lt: ago(90) } } })).count; // summaries are regenerated from usage if still wanted
     out.safetySignals = (await this.prisma.safetySignal.deleteMany({ where: { createdAt: { lt: ago(r.safetyDays) } } })).count;
     out.cameraImages = (await this.prisma.cameraEvent.updateMany({ where: { createdAt: { lt: ago(r.cameraImageDays) }, imageData: { not: null } }, data: { imageData: null, imageType: null } })).count;
+    out.callLog = (await this.prisma.callLogEntry.deleteMany({ where: { startedAt: { lt: ago(r.callLogDays) } } })).count;
+    out.remoteMedia = (await this.prisma.remoteMedia.deleteMany({ where: { expiresAt: { lte: ago(r.remoteMediaGraceDays) } } })).count;
     out.cameraEvents = (await this.prisma.cameraEvent.deleteMany({ where: { createdAt: { lt: ago(r.cameraEventDays) } } })).count;
     // only finished commands are removed; their logs cascade
     out.commands = (await this.prisma.remoteCommand.deleteMany({ where: { createdAt: { lt: ago(r.commandDays) }, status: { in: ['EXECUTED', 'FAILED', 'EXPIRED'] } } })).count;

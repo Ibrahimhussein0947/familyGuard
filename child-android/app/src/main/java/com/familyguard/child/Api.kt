@@ -38,6 +38,41 @@ object Api {
         }
     }
 
+    /** Multipart upload of one file over HTTPS. Refreshes the access token once on 401, like every other call. */
+    fun uploadFile(c: Context, path: String, field: String, fileName: String, bytes: ByteArray): String {
+        var access = SecretStore.get(c, "access") ?: refresh(c, null)
+        return try { rawUpload(path, field, fileName, bytes, access) }
+        catch (e: ApiException) {
+            if (e.status != 401) throw e
+            access = refresh(c, access)
+            rawUpload(path, field, fileName, bytes, access)
+        }
+    }
+
+    private fun rawUpload(path: String, field: String, fileName: String, bytes: ByteArray, bearer: String): String {
+        val boundary = "fg" + java.util.UUID.randomUUID().toString().replace("-", "")
+        val head = ("--$boundary\r\nContent-Disposition: form-data; name=\"$field\"; filename=\"$fileName\"\r\nContent-Type: application/octet-stream\r\n\r\n").toByteArray(Charsets.UTF_8)
+        val tail = ("\r\n--$boundary--\r\n").toByteArray(Charsets.UTF_8)
+        val conn = URL(BuildConfig.API_BASE + path).openConnection() as HttpURLConnection
+        try {
+            conn.requestMethod = "POST"
+            conn.connectTimeout = 10_000
+            conn.readTimeout = 90_000
+            conn.setRequestProperty("Accept", "application/json")
+            conn.setRequestProperty("Authorization", "Bearer $bearer")
+            conn.setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
+            conn.doOutput = true
+            conn.setFixedLengthStreamingMode((head.size + bytes.size + tail.size).toLong())
+            conn.outputStream.use { it.write(head); it.write(bytes); it.write(tail) }
+            val code = conn.responseCode
+            val text = (if (code in 200..299) conn.inputStream else conn.errorStream)?.bufferedReader()?.use { it.readText() } ?: ""
+            if (code !in 200..299) throw ApiException(code, text)
+            return text
+        } finally {
+            conn.disconnect()
+        }
+    }
+
     /** Unauthenticated call (pairing). */
     fun open(method: String, path: String, body: JSONObject?): JSONObject = JSONObject(raw(method, path, body, null))
 

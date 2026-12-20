@@ -35,6 +35,9 @@ class _AlertsState extends ConsumerState<AlertsScreen> {
   /// Where tapping a safety alert goes: about one phone -> its Find screen (the phone is gone, so Devices), otherwise the Safety screen.
   String _safetyTarget(AppNotification a) {
     const aboutPhone = {'LOW_BATTERY', 'BACK_ONLINE', 'PROTECTION_STILL_OFF', 'PROTECTION_RESTORED', 'LOST_MODE_ON', 'LOST_MODE_CONFIRMED', 'LOST_MODE_OFF', 'LOST_MODE_OFF_CONFIRMED', 'LOST_MODE_ENDED', 'FIND_FAILED', 'FIND_UNANSWERED', 'ERASE_REQUESTED', 'ERASE_EXPIRED'};
+    const camera = {'REMOTE_MEDIA', 'REMOTE_CAMERA_FAILED', 'REMOTE_CAMERA_UNANSWERED', 'REMOTE_CAMERA_REQUESTED', 'REMOTE_CAMERA_OFF'};
+    if (const {'UNKNOWN_CALLER', 'CALL_LOG_OFF'}.contains(a.kind)) return '/calls';
+    if (camera.contains(a.kind)) return a.deviceId != null ? '/remote-camera/${a.deviceId}' : '/devices';
     if (a.kind == 'LOCATION_CHECKIN') return '/location';
     if (a.kind == 'ERASED') return '/devices';
     if (aboutPhone.contains(a.kind)) return a.deviceId != null ? '/find/${a.deviceId}' : '/devices';
@@ -66,6 +69,12 @@ class _AlertsState extends ConsumerState<AlertsScreen> {
         'NEW_APP' => (Icons.new_releases_outlined, ChipKind.warn),
         'HEAVY_USAGE' => (Icons.trending_up, ChipKind.warn),
         'WEB_BLOCKED' => (Icons.shield_rounded, ChipKind.warn),
+        'REMOTE_MEDIA' => (Icons.photo_camera_outlined, ChipKind.info),
+        'REMOTE_CAMERA_REQUESTED' => (Icons.camera_alt_outlined, ChipKind.info),
+        'REMOTE_CAMERA_FAILED' || 'REMOTE_CAMERA_UNANSWERED' => (Icons.no_photography_outlined, ChipKind.bad),
+        'REMOTE_CAMERA_OFF' => (Icons.no_photography_outlined, ChipKind.warn),
+        'UNKNOWN_CALLER' => (Icons.phone_missed_outlined, ChipKind.warn),
+        'CALL_LOG_OFF' => (Icons.phone_disabled_outlined, ChipKind.warn),
         _ => (Icons.shield_outlined, ChipKind.warn),
       };
 
@@ -86,6 +95,8 @@ class _AlertsState extends ConsumerState<AlertsScreen> {
         'NEW_APP' => tr('New app'),
         'HEAVY_USAGE' => tr('Screen time'),
         'WEB_BLOCKED' => tr('Website blocked'),
+        'UNKNOWN_CALLER' || 'CALL_LOG_OFF' => tr('Calls'),
+        'REMOTE_MEDIA' || 'REMOTE_CAMERA_REQUESTED' || 'REMOTE_CAMERA_FAILED' || 'REMOTE_CAMERA_UNANSWERED' || 'REMOTE_CAMERA_OFF' => tr('Remote camera'),
         _ => tr('Safety'),
       };
 

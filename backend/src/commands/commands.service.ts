@@ -9,6 +9,7 @@ import { PushService } from '../common/push.service';
 import { minutesFromNow } from '../common/time';
 import { NotificationsService } from '../notifications/notifications.service';
 import { SafetyService } from '../safety/safety.service';
+import { failureText, isCaptureType } from '../remote-camera/remote-camera-rules';
 
 export const OPEN_STATUSES: CommandStatus[] = ['PENDING', 'SENT', 'RECEIVED'];
 const TERMINAL: CommandStatus[] = ['EXECUTED', 'FAILED', 'EXPIRED'];
@@ -40,6 +41,8 @@ export function commandLabel(type: string, pkg?: string | null): string {
     case 'UPDATE_WEBSITE_RULE': return 'the website rules';
     case 'UPDATE_LOCATION_SHARING': return 'the location setting';
     case 'UPDATE_TRUSTED_CONTACTS': return 'the trusted contacts list';
+    case 'UPDATE_CALL_CONTROLS': return 'the call controls';
+    case 'CALL_ME': return 'the call-me request';
     case 'UPDATE_REMOVAL_PIN': return 'the removal password';
     case 'UNPAIR_DEVICE': return 'unpairing';
     case 'LOCATE_NOW': return 'the request to share its location';
@@ -47,6 +50,9 @@ export function commandLabel(type: string, pkg?: string | null): string {
     case 'ENABLE_LOST_MODE': return 'lost mode';
     case 'DISABLE_LOST_MODE': return 'turning lost mode off';
     case 'WIPE_DATA': return 'the erase request';
+    case 'CAPTURE_PHOTO': return 'the photo request';
+    case 'RECORD_VIDEO': return 'the video request';
+    case 'UPDATE_REMOTE_CAMERA': return 'the remote camera setting';
     default: return type.toLowerCase().replace(/_/g, ' ');
   }
 }
@@ -168,6 +174,9 @@ export class CommandsService {
     if (cmd.expiresAt <= new Date()) throw new ConflictException({ error: 'COMMAND_EXPIRED', message: 'Command expired; do not apply it' });
     if (status === 'RECEIVED' && cmd.status === 'RECEIVED') return this.view(cmd);
 
+    if (status === 'EXECUTED' && isCaptureType(cmd.type) && !(await this.prisma.remoteMedia.findUnique({ where: { commandId }, select: { id: true } }))) {
+      throw new BadRequestException('A photo or video request is only done once its file has been uploaded');
+    }
     const terminal = status !== 'RECEIVED';
     const now = new Date();
     const upd = await this.prisma.remoteCommand.updateMany({
@@ -189,6 +198,14 @@ export class CommandsService {
       await this.audit.record({ actorDeviceId: deviceId, familyId: cmd.device.child.familyId, action: 'DEVICE_ERASED', entity: 'devices', entityId: deviceId });
       await this.notifications.notifyGuardians(cmd.device.child.familyId, 'SAFETY_ALERT', `FamilyGuard erased from ${cmd.device.name}`,
         `${cmd.device.name} confirmed it erased FamilyGuard's data and was unpaired.`, { kind: 'ERASED', deviceId, childId: cmd.childId });
+    } else if (terminal && isCaptureType(cmd.type)) {
+      // A finished capture is announced when its file arrives (see RemoteCameraService.ingest); only a failure is announced here.
+      if (status === 'FAILED') {
+        await this.notifications.notifyGuardians(cmd.device.child.familyId, 'SAFETY_ALERT', cmd.type === 'CAPTURE_PHOTO' ? 'Photo could not be taken' : 'Video could not be recorded',
+          `${cmd.device.name} could not do it: ${failureText(result?.code)}.`, { kind: 'REMOTE_CAMERA_FAILED', commandId, deviceId, childId: cmd.childId });
+      }
+    } else if (terminal && cmd.type === 'UPDATE_REMOTE_CAMERA' && status === 'EXECUTED') {
+      // a setting, not a restriction: no "change applied" notification (a failure, e.g. a phone with an old app, is announced below)
     } else if (terminal && FIND_ACTIONS.includes(cmd.type)) {
       if (status === 'FAILED') {
         await this.notifications.notifyGuardians(cmd.device.child.familyId, 'SAFETY_ALERT',
@@ -279,7 +296,11 @@ export class CommandsService {
       if (!r.count) continue;
       out.expired++;
       await this.prisma.commandExecutionLog.create({ data: { commandId: c.id, status: 'EXPIRED', source: 'SERVER', detail: { lastStatus: c.status } } });
-      if (FIND_ACTIONS.includes(c.type)) {
+      if (isCaptureType(c.type)) {
+        await this.notifications.notifyGuardians(c.device.child.familyId, 'SAFETY_ALERT', c.type === 'CAPTURE_PHOTO' ? 'Photo request not answered' : 'Video request not answered',
+          `${c.device.name} did not answer the request, so it gave up after a few minutes. The phone may be off, offline or locked. You can ask again.`,
+          { kind: 'REMOTE_CAMERA_UNANSWERED', commandId: c.id, deviceId: c.deviceId, childId: c.childId });
+      } else if (FIND_ACTIONS.includes(c.type)) {
         await this.notifications.notifyGuardians(c.device.child.familyId, 'SAFETY_ALERT', 'Phone did not answer',
           `${c.device.name} never answered the request to ${c.type === 'LOCATE_NOW' ? 'share its location' : 'ring'}. It may be switched off or offline.`,
           { kind: 'FIND_UNANSWERED', commandId: c.id, deviceId: c.deviceId, childId: c.childId });

@@ -27,6 +27,7 @@ object Sync {
             syncLostMode(c, verifier)
             uploadUsage(c, force = false)
             Browsing.upload(c)
+            runCatching { CallControls.sync(c) }
             WebProtection.reportBlocks(c)
             Store.setLastSync(c, System.currentTimeMillis(), null)
             "ok"
@@ -49,6 +50,8 @@ object Sync {
             .put("permissionsOk", Enforcement.permissionsOk(c))
             .put("removalProtection", RemovalProtection.level(c))
             .put("locationPermission", LocationReporter.isReady(c))
+        RemoteCamera.heartbeat(c, hb)
+        CallControls.heartbeat(c, hb)
         Battery.read(c).let { b -> b.percent?.let { hb.put("batteryPercent", it) }; b.charging?.let { hb.put("batteryCharging", it) } }
         Store.pushToken(c)?.let { hb.put("fcmToken", it) } // lets the server wake this phone instead of waiting for the next poll
         val r = JSONObject(Api.call(c, "POST", "/device/heartbeat", hb))
@@ -65,6 +68,32 @@ object Sync {
     fun reportProtection(c: Context) {
         if (!Store.isPaired(c)) return
         Api.call(c, "POST", "/device/heartbeat", JSONObject().put("removalProtection", RemovalProtection.level(c)))
+    }
+
+    /** The child changed the remote-camera switch: tell the server straight away instead of at the next pass. */
+    fun reportCamera(c: Context) {
+        if (!Store.isPaired(c)) return
+        val hb = JSONObject()
+        RemoteCamera.heartbeat(c, hb)
+        CallControls.heartbeat(c, hb)
+        Api.call(c, "POST", "/device/heartbeat", hb)
+    }
+
+    /** The child changed the call-sharing switch: tell the server straight away instead of at the next pass. */
+    fun reportCalls(c: Context) {
+        if (!Store.isPaired(c)) return
+        val hb = JSONObject()
+        CallControls.heartbeat(c, hb)
+        Api.call(c, "POST", "/device/heartbeat", hb)
+    }
+
+    /** Acknowledge a command as received. @return false when the server says it is no longer actionable. */
+    fun reportReceived(c: Context, id: String): Boolean = report(c, id, "RECEIVED", JSONObject())
+
+    /** Finish a command that completed outside the sync pass (a photo or video). Persisted first, like every other command. */
+    fun complete(c: Context, id: String, ok: Boolean, code: String) {
+        finish(c, id, if (ok) "EXECUTED" else "FAILED", JSONObject().put("verified", ok).put("tier", Enforcement.tier(c)).put("code", code))
+        Store.log(c, "[$id] " + (if (ok) "EXECUTED" else "FAILED") + " $code")
     }
 
     /** Child asks the family to allow removing the app. Runs on the caller's (background) thread. */
@@ -96,6 +125,7 @@ object Sync {
             finish(c, id, "FAILED", JSONObject().put("verified", false).put("code", bad).put("tier", Enforcement.tier(c)))
             return
         }
+        if (type == "CAPTURE_PHOTO" || type == "RECORD_VIDEO") { RemoteCamera.onCommand(c, cmd); return } // carried out on screen; finishes on its own
         Store.log(c, "[$id] RECEIVED $type ${cmd.optString("targetPackage")}")
         if (!report(c, id, "RECEIVED", JSONObject())) return // 409: already terminal or expired on the server
 
@@ -141,6 +171,29 @@ object Sync {
                     else Result(true, Enforcement.tier(c), "REMOVAL_PIN_CLEARED")
                 }
             }
+            "UPDATE_REMOTE_CAMERA" -> {
+                val policy = cmd.optJSONObject("payload")?.optJSONObject("policy")
+                if (policy == null) Result(false, Enforcement.tier(c), "BAD_PAYLOAD")
+                else {
+                    Store.setPolicy(c, policy)
+                    // Turning it on never starts anything: the child decides in the app. They are told there is a decision waiting.
+                    if (RemoteCameraPolicy.enabled(policy)) { RemoteCamera.noticePolicyOn(c); Result(true, Enforcement.tier(c), "REMOTE_CAMERA_ON") }
+                    else Result(true, Enforcement.tier(c), "REMOTE_CAMERA_OFF")
+                }
+            }
+            "UPDATE_CALL_CONTROLS" -> {
+                val policy = cmd.optJSONObject("payload")?.optJSONObject("policy")
+                if (policy == null) Result(false, Enforcement.tier(c), "BAD_PAYLOAD")
+                else {
+                    Store.setPolicy(c, policy)
+                    val cp = CallPolicy.fromPolicy(policy)
+                    // Rules that stop calls only count as enforced once the phone really holds the call-screening role. Sharing the log is the child's own decision.
+                    if (!cp.needsScreening) Result(true, Enforcement.tier(c), "CALL_CONTROLS_OFF")
+                    else if (CallScreening.held(c)) Result(true, Enforcement.tier(c), "CALL_CONTROLS_ON")
+                    else Result(false, Enforcement.tier(c), if (CallScreening.available()) "NEEDS_CALL_SCREENING_ROLE" else "CALL_SCREENING_UNSUPPORTED")
+                }
+            }
+            "CALL_ME" -> CallControls.onCallMe(c, cmd.optJSONObject("payload"))
             "LOCATE_NOW" -> locateNow(c)
             "RING_DEVICE" -> {
                 val secs = FindRules.ringSeconds(cmd.optJSONObject("payload")?.let { if (it.has("seconds")) it.optInt("seconds") else null })
@@ -166,13 +219,13 @@ object Sync {
     }
 
     /** Persist the outcome first, then acknowledge, so a network drop between the two cannot cause a second execution. */
-    private fun finish(c: Context, id: String, status: String, result: JSONObject) {
+    internal fun finish(c: Context, id: String, status: String, result: JSONObject) {
         Store.setFinished(c, id, status, result)
         report(c, id, status, result)
     }
 
     /** @return false when the server says the command is no longer actionable (409). */
-    private fun report(c: Context, id: String, status: String, result: JSONObject): Boolean = try {
+    internal fun report(c: Context, id: String, status: String, result: JSONObject): Boolean = try {
         Api.call(c, "POST", "/device/commands/$id/status", JSONObject().put("status", status).put("result", result))
         true
     } catch (e: ApiException) {
@@ -292,7 +345,7 @@ object Sync {
         Ringer.stop(c)
         LostMode.disable(c)
         Browsing.clear(c)
-        WebProtection.clear(c)
+        WebProtection.clear(c); RemoteCamera.clear(c); CallControls.clear(c)
         for (pkg in Store.blocked(c)) Enforcement.unblock(c, pkg)
         GuardService.stop(c)
         DnsFilterService.apply(c, null) // no rules: stops the website filter
@@ -353,7 +406,7 @@ object Sync {
     fun handleUnpaired(c: Context) {
         Store.log(c, "Device was unpaired by a guardian; lifting restrictions")
         Browsing.clear(c)
-        WebProtection.clear(c)
+        WebProtection.clear(c); RemoteCamera.clear(c); CallControls.clear(c)
         Ringer.stop(c)
         LostMode.disable(c)
         for (pkg in Store.blocked(c)) Enforcement.unblock(c, pkg)

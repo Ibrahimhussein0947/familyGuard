@@ -316,6 +316,260 @@ const Map<String, String> amharic = {
       '{n} በርቷል',
   'Add a site':
       'ድረ ገጽ ያክሉ',
+  'Allow requests for photos and videos':
+      'የፎቶ እና የቪዲዮ ጥያቄዎችን ፍቀድ',
+  'Android\'s camera permission is not granted to the FamilyGuard app on that phone.':
+      'የአንድሮይድ የካሜራ ፈቃድ በዚያ ስልክ ላይ ለFamilyGuard መተግበሪያ አልተሰጠም።',
+  'Ask the phone':
+      'ስልኩን ጠይቅ',
+  'Asked the phone for a photo.':
+      'ስልኩ ፎቶ ተጠይቋል።',
+  'Asked the phone for a video.':
+      'ስልኩ ቪዲዮ ተጠይቋል።',
+  'Back camera':
+      'የኋላ ካሜራ',
+  'Camera permission off':
+      'የካሜራ ፈቃድ ጠፍቷል',
+  'Camera permission on':
+      'የካሜራ ፈቃድ በርቷል',
+  'Cancel request':
+      'ጥያቄውን ሰርዝ',
+  'Capture photo':
+      'ፎቶ አንሳ',
+  'Could not do it: {reason}.':
+      'ማድረግ አልተቻለም፦ {reason}።',
+  'Could not load the list. Pull down to try again.':
+      'ዝርዝሩን መጫን አልተቻለም። እንደገና ለመሞከር ወደ ታች ይጎትቱ።',
+  'Could not load this file. It may have been deleted.':
+      'ይህን ፋይል መጫን አልተቻለም። ተሰርዞ ሊሆን ይችላል።',
+  'Delete this file?':
+      'ይህን ፋይል ይሰረዝ?',
+  'Files are deleted automatically after the time you chose.':
+      'ፋይሎች እርስዎ ከመረጡት ጊዜ በኋላ በራስ ሰር ይሰረዛሉ።',
+  'Front camera':
+      'የፊት ካሜራ',
+  'How this works':
+      'ይህ እንዴት ይሠራል',
+  'It is removed from the server for every guardian and cannot be recovered.':
+      'ለእያንዳንዱ ጠባቂ ከአገልጋዩ ይወገዳል፤ መመለስ አይቻልም።',
+  'Keep files for':
+      'ፋይሎችን ለ ያቆዩ',
+  'Latest request: {what}':
+      'የቅርብ ጊዜ ጥያቄ፦ {what}',
+  'Longest video':
+      'ረጅሙ ቪዲዮ',
+  'New':
+      'አዲስ',
+  'No back camera':
+      'የኋላ ካሜራ የለም',
+  'No front camera':
+      'የፊት ካሜራ የለም',
+  'No more requests for this phone this hour.':
+      'በዚህ ሰዓት ለዚህ ስልክ ተጨማሪ ጥያቄ አይቻልም።',
+  'Not allowed on the phone':
+      'በስልኩ ላይ አልተፈቀደም',
+  'Not done':
+      'አልተደረገም',
+  'Nothing received yet. A photo or video you ask for shows up here.':
+      'እስካሁን ምንም አልደረሰም። የጠየቁት ፎቶ ወይም ቪዲዮ እዚህ ይታያል።',
+  'Off until you turn it on. {child} must also allow it on their phone.':
+      'እስኪያበሩት ድረስ ጠፍቷል። {child} በስልካቸው ላይ መፍቀድ አለባቸው።',
+  'On':
+      'በርቷል',
+  'Photo':
+      'ፎቶ',
+  'Received photos and videos':
+      'የደረሱ ፎቶዎች እና ቪዲዮዎች',
+  'Record video':
+      'ቪዲዮ ቅረጽ',
+  'Remote camera':
+      'የርቀት ካሜራ',
+  'Remote camera for {child}':
+      'የ{child} የርቀት ካሜራ',
+  'Remote camera is off for {child}. Turn it on above first.':
+      'የርቀት ካሜራ ለ{child} ጠፍቷል። መጀመሪያ ከላይ ያብሩት።',
+  'Remote camera: {name}':
+      'የርቀት ካሜራ፦ {name}',
+  'Request cancelled.':
+      'ጥያቄው ተሰርዟል።',
+  'Save or share':
+      'አስቀምጥ ወይም አጋራ',
+  'The child sees every request: the camera opens on their screen, Android shows its camera indicator, and they can press Stop. Video has no sound. The phone only does it if the child switched it on in the FamilyGuard app. Android can still refuse while the phone is locked or in the background; the reason is shown here. Files are encrypted on the server and deleted automatically after the time you choose. Every request is logged, and the other guardians in the family are told.':
+      'ልጁ እያንዳንዱን ጥያቄ ያያል፦ ካሜራው በስክሪናቸው ላይ ይከፈታል፣ አንድሮይድ የካሜራ ጠቋሚውን ያሳያል፣ እና አቁም ሊጫኑ ይችላሉ። ቪዲዮው ድምፅ የለውም። ስልኩ የሚያደርገው ልጁ በFamilyGuard መተግበሪያ ውስጥ ካበራው ብቻ ነው። ስልኩ ሲቆለፍ ወይም ከበስተጀርባ ሲሆን አንድሮይድ አሁንም ሊከለክል ይችላል፤ ምክንያቱ እዚህ ይታያል። ፋይሎች በአገልጋዩ ላይ ተመስጥረው ይቀመጣሉ እና እርስዎ ከመረጡት ጊዜ በኋላ በራስ ሰር ይሰረዛሉ። እያንዳንዱ ጥያቄ ይመዘገባል፣ በቤተሰቡ ውስጥ ያሉ ሌሎች ጠባቂዎችም ይነገራቸዋል።',
+  'The child sees this on the phone. It gives up by itself after a few minutes.':
+      'ልጁ ይህን በስልኩ ላይ ያያል። ከጥቂት ደቂቃዎች በኋላ በራሱ ይተወዋል።',
+  'The phone did not say why.':
+      'ስልኩ ምክንያቱን አልተናገረም።',
+  'The phone is recording':
+      'ስልኩ እየቀረጸ ነው',
+  'The phone is taking the photo':
+      'ስልኩ ፎቶውን እያነሳ ነው',
+  'This phone did not report a camera.':
+      'ይህ ስልክ ካሜራ እንዳለው አልተናገረም።',
+  'This phone has no {which} camera.':
+      'ይህ ስልክ {which} ካሜራ የለውም።',
+  'This phone has not been in touch for a few minutes. A request waits up to 5 minutes for it to come back, then gives up.':
+      'ይህ ስልክ ለጥቂት ደቂቃዎች አልተገናኘም። ጥያቄው እስኪመለስ እስከ 5 ደቂቃ ይጠብቃል፣ ከዚያ ይተወዋል።',
+  'This phone is no longer paired.':
+      'ይህ ስልክ ከአሁን በኋላ አልተጣመረም።',
+  'This photo could not be shown.':
+      'ይህ ፎቶ ሊታይ አልቻለም።',
+  'This video could not be played here. Use Save or share to open it in another app.':
+      'ይህ ቪዲዮ እዚህ ሊጫወት አልቻለም። በሌላ መተግበሪያ ለመክፈት አስቀምጥ ወይም አጋራን ይጠቀሙ።',
+  'Turn on the remote camera?':
+      'የርቀት ካሜራውን ያብሩ?',
+  'Turned off. Anything waiting was withdrawn.':
+      'ጠፍቷል። የሚጠብቀው ማንኛውም ጥያቄ ተሰርዟል።',
+  'Turned on. {child} still has to allow it on the phone.':
+      'በርቷል። {child} አሁንም በስልኩ ላይ መፍቀድ አለባቸው።',
+  'Video':
+      'ቪዲዮ',
+  'Video length: {n} s':
+      'የቪዲዮ ርዝመት፦ {n} ሰ',
+  'View it':
+      'እይው',
+  'Waiting to reach the phone':
+      'ስልኩ ላይ ለመድረስ በመጠበቅ ላይ',
+  'You will be able to ask {child}\'s phone for a photo or a short video. {child} is told this is on and must allow it on the phone first. Each time, the camera opens on their screen, Android shows its camera indicator and they can press Stop. Video has no sound. Every request is logged and the other guardians are told. Use it only to keep {child} safe.':
+      'የ{child}ን ስልክ ፎቶ ወይም አጭር ቪዲዮ መጠየቅ ይችላሉ። ለ{child} ይህ መብራቱ ይነገራቸዋል፣ መጀመሪያም በስልኩ ላይ መፍቀድ አለባቸው። በእያንዳንዱ ጊዜ ካሜራው በስክሪናቸው ላይ ይከፈታል፣ አንድሮይድ የካሜራ ጠቋሚውን ያሳያል፣ እና አቁም ሊጫኑ ይችላሉ። ቪዲዮው ድምፅ የለውም። እያንዳንዱ ጥያቄ ይመዘገባል፣ ሌሎች ጠባቂዎችም ይነገራቸዋል። {child}ን ደህንነት ለመጠበቅ ብቻ ይጠቀሙበት።',
+  'back':
+      'duubaa',
+  'back camera':
+      'የኋላ ካሜራ',
+  'front':
+      'ፊት',
+  'front camera':
+      'የፊት ካሜራ',
+  '{child} has not allowed the remote camera on the phone yet. It is a switch in the FamilyGuard app on their phone.':
+      '{child} የርቀት ካሜራውን በስልኩ ላይ ገና አልፈቀደም። በስልካቸው ላይ ባለው የFamilyGuard መተግበሪያ ውስጥ ያለ መቀየሪያ ነው።',
+  '{name} allowed it':
+      '{name} ፈቅዷል',
+  '{n} days':
+      '{n} ቀናት',
+  '{n} requests left this hour for this phone.':
+      'በዚህ ሰዓት ለዚህ ስልክ {n} ጥያቄዎች ቀርተዋል።',
+  '{n} seconds':
+      '{n} ሰከንዶች',
+  'Alert after':
+      'ማንቂያ ከ',
+  'Alert me about repeated unknown callers':
+      'ስለሚደጋገሙ ያልታወቁ ደዋዮች አስጠንቅቀኝ',
+  'Also during bedtime':
+      'በመኝታ ሰዓትም',
+  'Also during school time':
+      'በትምህርት ሰዓትም',
+  'Ask to call me':
+      'እንዲደውል ጠይቅ',
+  'Ask {child} to call you':
+      '{child} እንዲደውልልዎ ይጠይቁ',
+  'Ask {name}':
+      '{name}ን ጠይቅ',
+  'Block a number':
+      'ቁጥር አግድ',
+  'Block numbers, quiet hours for calls, who called, and ask {child} to call you.':
+      'ቁጥሮችን ማገድ፣ የጥሪ ጸጥታ ሰዓቶች፣ ማን እንደደወለ፣ እና {child} እንዲደውልልዎ መጠየቅ።',
+  'Blocked numbers':
+      'የታገዱ ቁጥሮች',
+  'Call quiet hours':
+      'የጥሪ ጸጥታ ሰዓቶች',
+  'Calls':
+      'ጥሪዎች',
+  'Calls to and from these numbers are rejected on {child}\'s phone.':
+      'ወደ እነዚህ ቁጥሮች እና ከእነዚህ ቁጥሮች የሚመጡ ጥሪዎች በ{child} ስልክ ላይ ውድቅ ይደረጋሉ።',
+  'Choose at least one day.':
+      'ቢያንስ አንድ ቀን ይምረጡ።',
+  'Clear':
+      'አጽዳ',
+  'Clear the call list?':
+      'የጥሪ ዝርዝሩ ይጽዳ?',
+  'Clear the list':
+      'ዝርዝሩን አጽዳ',
+  'FamilyGuard never listens to or records calls, never reads text messages or chats, and never places a call from {child}\'s phone. The call list shows who and when, nothing more. Emergency numbers are never blocked.':
+      'FamilyGuard ጥሪዎችን አያዳምጥም አይቀዳም፣ የጽሑፍ መልዕክቶችን ወይም ውይይቶችን አያነብም፣ ከ{child} ስልክም ጥሪ አያደርግም። የጥሪ ዝርዝሩ ማን እና መቼ እንደሆነ ብቻ ያሳያል። የአደጋ ጊዜ ቁጥሮች በጭራሽ አይታገዱም።',
+  'Fri':
+      'አርብ',
+  'From {time}':
+      'ከ{time}',
+  'Incoming':
+      'የገባ',
+  'Incoming calls are rejected during these hours, except from the trusted contacts list. Calls {child} makes are not affected.':
+      'በእነዚህ ሰዓቶች ከታመኑ እውቂያዎች ዝርዝር በስተቀር የሚገቡ ጥሪዎች ውድቅ ይደረጋሉ። {child} የሚያደርጋቸው ጥሪዎች አይነኩም።',
+  'Message (optional)':
+      'መልዕክት (አማራጭ)',
+  'Missed':
+      'ያመለጠ',
+  'Mon':
+      'ሰኞ',
+  'Mum':
+      'እማዬ',
+  'No calls reported yet.':
+      'እስካሁን ምንም ጥሪ አልተነገረም።',
+  'No numbers blocked. Calls to and from a number you add here are rejected on {child}\'s phone.':
+      'ምንም ቁጥር አልታገደም። እዚህ የሚያክሉት ቁጥር ጥሪዎች በ{child} ስልክ ላይ ውድቅ ይደረጋሉ።',
+  'No phone paired':
+      'ምንም ስልክ አልተጣመረም',
+  'No trusted contacts yet, so every incoming call is rejected during quiet hours. Add family numbers under Safety › Trusted contacts to let them through.':
+      'እስካሁን የታመኑ እውቂያዎች የሉም፣ ስለዚህ በጸጥታ ሰዓቶች ሁሉም የሚገቡ ጥሪዎች ውድቅ ይደረጋሉ። እንዲያልፉ የቤተሰብ ቁጥሮችን በደህንነት › የታመኑ እውቂያዎች ስር ያክሉ።',
+  'Not delivered in time':
+      'በጊዜው አልደረሰም',
+  'Not working on the phone yet':
+      'በስልኩ ላይ ገና አይሰራም',
+  'Outgoing':
+      'የወጣ',
+  'Pair {child}\'s phone first. Call rules are applied by the phone.':
+      'መጀመሪያ የ{child}ን ስልክ ያጣምሩ። የጥሪ ደንቦች በስልኩ ይተገበራሉ።',
+  'Please call me when you can':
+      'እባክዎ ሲችሉ ይደውሉልኝ',
+  'Rejected':
+      'ውድቅ የተደረገ',
+  'Sat':
+      'ቅዳሜ',
+  'See who {child} called or was called by, when, and for how long. {child} is told and must allow it on the phone. Only calls from then on are shown, for 30 days.':
+      '{child} ማንን እንደደወለ ወይም ማን እንደደወለለት፣ መቼ እና ለምን ያህል ጊዜ ይመልከቱ። {child} ይነገረዋል፣ በስልኩ ላይም መፍቀድ አለበት። ከዚያ ጊዜ በኋላ ያሉ ጥሪዎች ብቻ ለ30 ቀናት ይታያሉ።',
+  'Send':
+      'ላክ',
+  'Sends a one-tap prompt to the phone. Nothing is dialled for {child}.':
+      'ለስልኩ በአንድ ንክኪ የሚሆን ጥያቄ ይልካል። ለ{child} ምንም አይደወልም።',
+  'Sent. {child} will see it on the phone.':
+      'ተልኳል። {child} በስልኩ ላይ ያየዋል።',
+  'Shown on the phone':
+      'በስልኩ ላይ ታይቷል',
+  'Spam, unknown…':
+      'አይፈለጌ፣ ያልታወቀ…',
+  'Sun':
+      'እሑድ',
+  'Tell me when a number that is not saved on the phone and not a trusted contact calls {n} times in a day.':
+      'በስልኩ ላይ ያልተቀመጠ እና የታመነ እውቂያ ያልሆነ ቁጥር በቀን {n} ጊዜ ሲደውል ንገረኝ።',
+  'The calls already received are deleted for every guardian and cannot be recovered. New calls will still appear.':
+      'የደረሱት ጥሪዎች ለእያንዳንዱ ጠባቂ ይሰረዛሉ፣ መመለስም አይቻልም። አዳዲስ ጥሪዎች አሁንም ይታያሉ።',
+  'The phone could not show it':
+      'ስልኩ ሊያሳየው አልቻለም',
+  'Thu':
+      'ሐሙስ',
+  'Tue':
+      'ማክሰኞ',
+  'Unblock {name}':
+      '{name}ን አታግድ',
+  'Unknown':
+      'ያልታወቀ',
+  'Until {time}':
+      'እስከ {time}',
+  'Waiting for the phone':
+      'ስልኩን በመጠበቅ ላይ',
+  'Wed':
+      'ረቡዕ',
+  'What this does not do':
+      'ይህ የማያደርገው',
+  'Who called':
+      'ማን ደወለ',
+  'Who to call':
+      'ማንን ለመደወል',
+  '{child} gets a notification. Tapping it opens the phone with this number ready; {child} decides whether to call.':
+      '{child} ማሳወቂያ ያገኛል። መንካት ስልኩን ይህ ቁጥር ተዘጋጅቶ ይከፍታል፤ {child} መደወል አለመደወሉን ይወስናል።',
+  '{n} calls':
+      '{n} ጥሪዎች',
+  '{n} trusted contacts can still call during quiet hours.':
+      '{n} የታመኑ እውቂያዎች በጸጥታ ሰዓቶች አሁንም መደወል ይችላሉ።',
   'Enter this code on the phone':
       'ይህን ኮድ በስልኩ ላይ ያስገቡ',
   'Enter your email':

@@ -4,6 +4,8 @@ import { AuthDevice, AuthUser, CurrentDevice, CurrentUser, DeviceAuthGuard, User
 import { AppActionDto, SetLimitsDto, SetLocationSharingDto, SetRemovalPinDto, SetSchedulesDto, SetWebsitesDto } from './restrictions.dto';
 import { SetTrustedContactsDto } from '../safety/safety.dto';
 import { SetWebProtectionDto } from '../web-protection/web-protection.dto';
+import { SetRemoteCameraDto } from '../remote-camera/remote-camera.dto';
+import { SetBlockedDto, SetCallControlsDto } from '../calls/calls.dto';
 import { RestrictionsService } from './restrictions.service';
 
 @Controller()
@@ -29,6 +31,15 @@ export class RestrictionsController {
 
   @Put('children/:childId/websites') @UseGuards(UserAuthGuard)
   websites(@CurrentUser() u: AuthUser, @Param('childId', ParseUUIDPipe) c: string, @Body() dto: SetWebsitesDto) { return this.svc.setWebsites(u.id, c, dto); }
+
+  @Put('children/:childId/remote-camera') @UseGuards(UserAuthGuard) @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  remoteCamera(@CurrentUser() u: AuthUser, @Param('childId', ParseUUIDPipe) c: string, @Body() dto: SetRemoteCameraDto) { return this.svc.setRemoteCamera(u.id, c, dto); }
+
+  @Put('children/:childId/call-controls') @UseGuards(UserAuthGuard)
+  callControls(@CurrentUser() u: AuthUser, @Param('childId', ParseUUIDPipe) c: string, @Body() dto: SetCallControlsDto) { return this.svc.setCallControls(u.id, c, dto); }
+
+  @Put('children/:childId/blocked-numbers') @UseGuards(UserAuthGuard)
+  blockedNumbers(@CurrentUser() u: AuthUser, @Param('childId', ParseUUIDPipe) c: string, @Body() dto: SetBlockedDto) { return this.svc.setBlockedNumbers(u.id, c, dto); }
 
   @Put('children/:childId/web-protection') @UseGuards(UserAuthGuard)
   webProtection(@CurrentUser() u: AuthUser, @Param('childId', ParseUUIDPipe) c: string, @Body() dto: SetWebProtectionDto) { return this.svc.setWebProtection(u.id, c, dto); }

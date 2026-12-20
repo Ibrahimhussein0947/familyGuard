@@ -107,6 +107,7 @@ class DevicesScreen extends ConsumerWidget {
                         if (d.isActive)
                           Wrap(alignment: WrapAlignment.end, spacing: 4, children: [
                             TextButton.icon(onPressed: () => context.push('/find/${d.id}'), icon: const Icon(Icons.search), label: Text(tr('Find this phone'))),
+                            TextButton.icon(onPressed: () => context.push('/remote-camera/${d.id}'), icon: const Icon(Icons.photo_camera_outlined), label: Text(tr('Remote camera'))),
                             TextButton(onPressed: () => _unpair(context, ref, child, d), child: Text(tr('Allow removal'), style: TextStyle(color: context.fg.danger))),
                           ]),
                       ]),

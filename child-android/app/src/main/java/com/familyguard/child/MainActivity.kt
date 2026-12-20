@@ -18,6 +18,8 @@ import kotlin.concurrent.thread
 class MainActivity : Activity() {
     private lateinit var status: TextView
     private lateinit var perms: LinearLayout
+    private lateinit var cameraBox: LinearLayout
+    private lateinit var callsBox: LinearLayout
     private lateinit var removePinButton: android.widget.Button
     private lateinit var usage: TextView
     private lateinit var rules: TextView
@@ -37,6 +39,14 @@ class MainActivity : Activity() {
         col.addView(Ui.heading(this, "Permissions"))
         perms = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         col.addView(perms)
+
+        col.addView(Ui.heading(this, "Remote camera"))
+        cameraBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        col.addView(cameraBox)
+
+        col.addView(Ui.heading(this, "Calls"))
+        callsBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        col.addView(callsBox)
 
         col.addView(Ui.button(this, "Sync now") { syncNow() })
         col.addView(Ui.button(this, "Ask for more time") { askForTime() })
@@ -105,8 +115,8 @@ class MainActivity : Activity() {
                 }
             }
         }
-        if (TrustedRules.fromPolicy(Store.policy(this)).first && CallScreening.available()) {
-            permRow("Call screening (needed so FamilyGuard can stop calls to and from numbers your parent has not approved)", CallScreening.held(this)) {
+        if (CallControls.policy(this).needsScreening && CallScreening.available()) {
+            permRow("Call screening (needed so FamilyGuard can apply your parent's call rules: approved numbers, blocked numbers and quiet hours)", CallScreening.held(this)) {
                 CallScreening.requestIntent(this)?.let { startActivityForResult(it, 81) }
             }
         }
@@ -116,6 +126,8 @@ class MainActivity : Activity() {
                 vpnIntent?.let { startActivityForResult(it, 77) }
             }
         }
+        renderCamera()
+        renderCalls()
         val (trusted, contacts) = TrustedRules.fromPolicy(Store.policy(this))
         val notes = ArrayList<String>()
         if (trusted) notes.add("Trusted contacts is on: calls to and from numbers that are not on your parent's list (${contacts.size} approved) are rejected, except emergency numbers. FamilyGuard cannot control text messages." + (if (CallScreening.held(this)) "" else " It is not active yet: grant call screening above."))
@@ -128,6 +140,9 @@ class MainActivity : Activity() {
             }
             if (wp.safeSearch) notes.add("Safe search is on for Google, Bing, YouTube and DuckDuckGo.")
         }
+        if (RemoteCameraPolicy.enabled(Store.policy(this))) {
+            notes.add("Remote camera: your parent turned it on. " + if (RemoteCamera.consent(this)) "You allowed it, so your parent can ask this phone for a photo or a short video (no sound). You always see it happen and can press Stop." else "It does nothing until you allow it in the Remote camera section.")
+        }
         notes.add("The SOS button sends your parent an alert, with your location if you allow it.")
         if (Store.policy(this)?.optBoolean("locationSharingEnabled", false) == true) {
             notes.add("While location sharing is on, your family can be told where this phone last was, as often as your parent chooses. The message names a place such as School and does not show coordinates.")
@@ -139,6 +154,109 @@ class MainActivity : Activity() {
             Device.usageForDay(this, 0).take(10).joinToString("\n") { "${it.pkg}  ${Ui.fmtMs(it.foregroundMs)}  (${it.launches} opens)" }
                 .ifEmpty { "No usage recorded yet today." }
         log.text = Store.logText(this)
+    }
+
+    /** The child's own switch for the remote camera, what it does in plain words, and every request so far. */
+    private fun renderCamera() {
+        cameraBox.removeAllViews()
+        val policyOn = RemoteCameraPolicy.enabled(Store.policy(this))
+        val consent = RemoteCamera.consent(this)
+        cameraBox.addView(Ui.body(this, when {
+            consent && policyOn -> "On. Your parent can ask this phone for a photo or a short video (no sound). You always see it happen, and every request is listed below."
+            consent -> "You allowed it, but your parent has not turned it on, so nothing can happen."
+            policyOn -> "Your parent turned this on. Nothing happens until you allow it here."
+            else -> "Off. Your parent has not turned this on."
+        }))
+        if (policyOn && !consent) cameraBox.addView(Ui.button(this, "Read what this does, then decide") { askCameraConsent() })
+        if (consent) {
+            if (!RemoteCamera.hasPermission(this)) {
+                cameraBox.addView(Ui.body(this, "✗ Camera permission is off, so requests cannot be carried out.", android.graphics.Color.rgb(176, 0, 32)))
+                cameraBox.addView(Ui.button(this, "Grant camera permission") { requestPermissions(arrayOf(android.Manifest.permission.CAMERA), 82) })
+            }
+            cameraBox.addView(Ui.button(this, "Turn the remote camera off") {
+                RemoteCamera.setConsent(this, false)
+                Toast.makeText(this, "Turned off. Your parent is told.", Toast.LENGTH_LONG).show()
+                refresh()
+            })
+        }
+        val fmt = android.text.format.DateFormat.getTimeFormat(this)
+        val hist = RemoteCamera.history(this).take(8)
+        if (hist.isNotEmpty()) {
+            cameraBox.addView(Ui.body(this, "Requests so far:", Ui.MUTED))
+            for (e in hist) cameraBox.addView(Ui.body(this, CaptureHistory.line(e, android.text.format.DateUtils.getRelativeTimeSpanString(e.at).toString() + " (" + fmt.format(java.util.Date(e.at)) + ")"), Ui.MUTED))
+        }
+    }
+
+    /** What the call rules are, and the child's own switch for sharing the call log. */
+    private fun renderCalls() {
+        callsBox.removeAllViews()
+        val cp = CallControls.policy(this)
+        val lines = CallRules.describe(cp)
+        for (l in lines) callsBox.addView(Ui.body(this, l))
+        if (!cp.logEnabled) {
+            if (lines.isEmpty()) callsBox.addView(Ui.body(this, "Your parent has not set any call rules, and is not asking to see your calls."))
+        } else {
+            val on = CallControls.consent(this)
+            callsBox.addView(Ui.body(this, when {
+                on && CallControls.hasPermission(this) -> "Sharing is on. Your parent sees who called or was called, when, and for how long, for calls from the time you turned this on. Never what was said, and never your messages."
+                on -> "You allowed sharing, but Android's call-log permission is off, so nothing is shared yet."
+                else -> "Your parent asked to see who calls you and who you call (not what is said). Nothing is shared until you allow it here."
+            }))
+            if (!on) callsBox.addView(Ui.button(this, "Read what this shares, then decide") { askCallConsent() })
+            else {
+                if (!CallControls.hasPermission(this)) {
+                    callsBox.addView(Ui.body(this, "✗ Call-log permission is off.", android.graphics.Color.rgb(176, 0, 32)))
+                    callsBox.addView(Ui.button(this, "Grant call-log permission") { requestPermissions(arrayOf(android.Manifest.permission.READ_CALL_LOG), 83) })
+                } else if (CallControls.sharedCount(this) > 0) {
+                    callsBox.addView(Ui.body(this, "Shared so far: ${CallControls.sharedCount(this)} calls. Last: " + android.text.format.DateUtils.getRelativeTimeSpanString(CallControls.lastShared(this)), Ui.MUTED))
+                }
+                callsBox.addView(Ui.button(this, "Stop sharing my calls") {
+                    CallControls.setConsent(this, false)
+                    Toast.makeText(this, "Turned off. Your parent is told.", Toast.LENGTH_LONG).show()
+                    refresh()
+                })
+            }
+        }
+        val asks = CallControls.asks(this)
+        if (asks.isNotEmpty()) {
+            callsBox.addView(Ui.body(this, "Asks to call your parent:", Ui.MUTED))
+            for ((at, line) in asks) callsBox.addView(Ui.body(this, "$line, " + android.text.format.DateUtils.getRelativeTimeSpanString(at), Ui.MUTED))
+        }
+    }
+
+    private fun askCallConsent() {
+        AlertDialog.Builder(this).setTitle("Share your calls with your parent?")
+            .setMessage(
+                "If you allow this, your parent sees a list of your calls: the phone number (and the name if it is saved in your phone), whether it was incoming, outgoing, missed or rejected, when, and how long.\n\n" +
+                "• It starts from now. Your older calls are not shared.\n" +
+                "• Never what was said. Calls are not recorded. Your text messages and chats are not read.\n" +
+                "• If a number you do not know keeps calling, your parent may be told.\n" +
+                "• The list is deleted automatically after 30 days.\n" +
+                "• You can stop sharing here at any time. Your parent is told.")
+            .setPositiveButton("Allow") { _, _ ->
+                CallControls.setConsent(this, true)
+                if (!CallControls.hasPermission(this)) requestPermissions(arrayOf(android.Manifest.permission.READ_CALL_LOG), 83)
+                refresh()
+            }
+            .setNegativeButton("Not now", null).show()
+    }
+
+    private fun askCameraConsent() {
+        val secs = RemoteCameraPolicy.maxSeconds(Store.policy(this))
+        AlertDialog.Builder(this).setTitle("Allow the remote camera?")
+            .setMessage(
+                "If you allow this, your parent can ask this phone to take one photo or record a short video (up to $secs seconds) with the front or back camera.\n\n" +
+                "• You always see it: the camera opens on your screen, Android shows its camera indicator, and you can press Stop.\n" +
+                "• Every request is listed here, with who asked and when.\n" +
+                "• The photo or video is sent to your parent over a secure connection and deleted from this phone. Your parent keeps it only for the time they chose.\n" +
+                "• The microphone is never used. Nothing is recorded in secret.\n" +
+                "• You can turn this off here at any time. Your parent is told.")
+            .setPositiveButton("Allow") { _, _ ->
+                RemoteCamera.setConsent(this, true)
+                if (!RemoteCamera.hasPermission(this)) requestPermissions(arrayOf(android.Manifest.permission.CAMERA), 82)
+                refresh()
+            }
+            .setNegativeButton("Not now", null).show()
     }
 
     private fun locationStatusLine(): String {

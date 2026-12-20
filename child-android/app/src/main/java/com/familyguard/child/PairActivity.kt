@@ -102,7 +102,7 @@ class PairActivity : Activity() {
     private fun show(msg: String) = runOnUiThread { error.text = msg; pairBtn.isEnabled = true }
 
     companion object {
-        const val POLICY_VERSION = "1.1"
+        const val POLICY_VERSION = "1.2"
         private const val CONSENT_SHARED =
             "• Which apps are installed on this phone\n• How long and how often you use each app, per day\n" +
             "• Whether this phone is online, and whether FamilyGuard still has the permissions it needs\n" +
@@ -114,7 +114,8 @@ class PairActivity : Activity() {
             "• Set daily time limits, bedtime, school and study time, and hours when games, social and video apps are allowed (you will see a screen when a rule applies)\n" +
             "• Block websites by domain. This uses a local VPN that only looks at website name lookups (DNS) on this phone; you will be asked to approve it, and Android shows a key icon while it is on.\n" +
             "• Turn on internet protection: block adult, gambling, scam or phishing, and dangerous-content websites, and switch on safe search in Google, Bing, YouTube and DuckDuckGo. You are told which groups are on, and your parent is told when you try to open a blocked site, with its name. If your parent also turns on the AI check, names of websites FamilyGuard does not know yet are sent to your family's server and an AI to be classified. Only the name, never the page.\n" +
-            "• See this phone's approximate last-known location — but only if your parent turns location sharing on later (it is off by default), and only after you are asked and separately agree to the location permission on this phone."
+            "• See this phone's approximate last-known location — but only if your parent turns location sharing on later (it is off by default), and only after you are asked and separately agree to the location permission on this phone.\n" +
+            "• Ask this phone for one photo or a short video (no sound) with the front or back camera — but only if your parent turns the remote camera on later (it is off by default) AND you switch it on yourself in this app. You see every request on your screen, Android shows its camera indicator, you can press Stop, every request is listed in this app, and you can switch it off at any time (your parent is told)."
         private const val CONSENT_YOU =
             "• See everything your parent sees, on the main screen\n• Ask for more time\n" +
             "• Ask your parent to allow removing FamilyGuard. It cannot be removed without your parent's OK, and your parent is told if its protection is switched off.\n" +

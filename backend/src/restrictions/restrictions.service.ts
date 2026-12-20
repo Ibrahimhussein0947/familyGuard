@@ -9,6 +9,9 @@ import { CommandsService } from '../commands/commands.service';
 import { SetTrustedContactsDto } from '../safety/safety.dto';
 import { hashPin, isWeakPin } from '../common/removal-pin';
 import { SetWebProtectionDto } from '../web-protection/web-protection.dto';
+import { SetRemoteCameraDto } from '../remote-camera/remote-camera.dto';
+import { SetBlockedDto, SetCallControlsDto } from '../calls/calls.dto';
+import { CALL_DEFAULTS } from '../calls/calls-rules';
 import { policyBlock } from '../web-protection/web-rules';
 import { AppActionDto, SetLimitsDto, SetLocationSharingDto, SetRemovalPinDto, SetSchedulesDto, SetWebsitesDto } from './restrictions.dto';
 
@@ -24,7 +27,7 @@ export class RestrictionsService {
     const child = await this.prisma.childProfile.findUniqueOrThrow({ where: { id: childId } });
     const tz = await this.access.familyTimezone(child.familyId);
     const today = localDate(tz);
-    const [limits, schedules, restrictions, websites, grants, latestRequest, contacts, webProt] = await Promise.all([
+    const [limits, schedules, restrictions, websites, grants, latestRequest, contacts, webProt, camera, callCtl, blockedNums] = await Promise.all([
       this.prisma.screenTimeLimit.findMany({ where: { childId }, include: { category: true } }),
       this.prisma.schedule.findMany({ where: { childId } }),
       this.prisma.applicationRestriction.findMany({ where: { childId, state: 'BLOCKED' } }),
@@ -33,7 +36,11 @@ export class RestrictionsService {
       this.prisma.additionalTimeRequest.findFirst({ where: { childId }, orderBy: { createdAt: 'desc' } }),
       this.prisma.trustedContact.findMany({ where: { childId }, orderBy: { createdAt: 'asc' } }),
       this.prisma.webProtectionSettings.findUnique({ where: { childId } }),
+      this.prisma.remoteCameraSettings.findUnique({ where: { childId } }),
+      this.prisma.callControlSettings.findUnique({ where: { childId } }),
+      this.prisma.blockedNumber.findMany({ where: { childId }, orderBy: { createdAt: 'asc' } }),
     ]);
+    const cc = { ...CALL_DEFAULTS, ...(callCtl ?? {}) };
     const body = {
       childId, serverTime: new Date().toISOString(), today: isoDate(today),
       limits: limits.map((l) => ({
@@ -47,6 +54,14 @@ export class RestrictionsService {
       websiteRules: websites.map((w) => ({ mode: w.mode, domain: w.domain })),
       // Which categories the phone blocks, safe search, and whether unknown names may go to the AI check. All off for a child nobody configured.
       webProtection: policyBlock(webProt),
+      // Whether a guardian has turned the remote camera on for this child. The phone also needs the child's own switch before it ever opens the camera.
+      remoteCamera: { enabled: camera?.enabled ?? false, maxVideoSeconds: camera?.maxVideoSeconds ?? 15 },
+      // What the phone's call screening applies: a blocklist and call quiet hours (the trusted list above is the exception during quiet hours), and whether the call log and the unknown-caller alert are on.
+      callControls: {
+        blockedNumbers: blockedNums.map((b) => ({ name: b.name, phone: b.phone })),
+        quiet: { enabled: cc.quietEnabled, daysMask: cc.quietDaysMask, startMinute: cc.quietStartMinute, endMinute: cc.quietEndMinute, timezone: cc.quietTimezone, duringBedtime: cc.quietDuringBedtime, duringSchool: cc.quietDuringSchool },
+        logEnabled: cc.logEnabled,
+      },
       locationSharingEnabled: child.locationSharingEnabled,
       trustedContactsOnly: child.trustedContactsOnly,
       // The phone checks a typed removal password against this offline. Never the password itself.
@@ -168,6 +183,51 @@ export class RestrictionsService {
       this.prisma.websiteRestriction.createMany({ data: [...unique.values()].map((r) => ({ childId, mode: r.mode, domain: r.domain, createdBy: userId })) }),
     ]);
     return this.afterPolicyChange(userId, child, 'WEBSITE_RULES_UPDATED', 'UPDATE_WEBSITE_RULE');
+  }
+
+  /** On only by a guardian's own action. Turning it off also withdraws any request the phone has not finished. */
+  /** Replaces the blocklist. Calls to and from these numbers are rejected by the phone's call screening; emergency numbers are never blocked. */
+  async setBlockedNumbers(userId: string, childId: string, dto: SetBlockedDto) {
+    const child = await this.access.child(userId, childId);
+    const unique = new Map(dto.numbers.map((n) => [n.phone, { name: n.name.trim(), phone: n.phone }]));
+    await this.prisma.$transaction([
+      this.prisma.blockedNumber.deleteMany({ where: { childId } }),
+      this.prisma.blockedNumber.createMany({ data: [...unique.values()].map((n) => ({ childId, name: n.name, phone: n.phone })) }),
+    ]);
+    return this.afterPolicyChange(userId, child, 'BLOCKED_NUMBERS_UPDATED', 'UPDATE_CALL_CONTROLS');
+  }
+
+  /** Quiet hours, the call log and the unknown-caller alert. Anything left out keeps its current value. */
+  async setCallControls(userId: string, childId: string, dto: SetCallControlsDto) {
+    const child = await this.access.child(userId, childId);
+    const { quietTimezone, ...rest } = dto;
+    if (quietTimezone) { try { new Intl.DateTimeFormat('en', { timeZone: quietTimezone }); } catch { throw new BadRequestException(`Unknown timezone "${quietTimezone}"`); } }
+    const cur = { ...CALL_DEFAULTS, ...((await this.prisma.callControlSettings.findUnique({ where: { childId } })) ?? {}) };
+    const next = { ...cur, ...Object.fromEntries(Object.entries(rest).filter(([, v]) => v !== undefined)), ...(quietTimezone ? { quietTimezone } : {}) };
+    // The alert counts calls from the stored log, so it cannot run without it.
+    if (next.unknownAlertEnabled && !next.logEnabled) throw new BadRequestException('Turn on the call log first: the unknown-caller alert counts calls from it.');
+    if (next.quietStartMinute === next.quietEndMinute) throw new BadRequestException('Quiet hours need different start and end times');
+    const data = {
+      logEnabled: next.logEnabled, unknownAlertEnabled: next.unknownAlertEnabled, unknownAlertThreshold: next.unknownAlertThreshold, quietEnabled: next.quietEnabled,
+      quietDaysMask: next.quietDaysMask, quietStartMinute: next.quietStartMinute, quietEndMinute: next.quietEndMinute, quietTimezone: next.quietTimezone,
+      quietDuringBedtime: next.quietDuringBedtime, quietDuringSchool: next.quietDuringSchool,
+    };
+    await this.prisma.callControlSettings.upsert({ where: { childId }, create: { childId, ...data }, update: data });
+    return this.afterPolicyChange(userId, child, 'CALL_CONTROLS_UPDATED', 'UPDATE_CALL_CONTROLS');
+  }
+
+  async setRemoteCamera(userId: string, childId: string, dto: SetRemoteCameraDto) {
+    const child = await this.access.child(userId, childId);
+    const data = { enabled: dto.enabled, ...(dto.maxVideoSeconds !== undefined ? { maxVideoSeconds: dto.maxVideoSeconds } : {}), ...(dto.retentionDays !== undefined ? { retentionDays: dto.retentionDays } : {}) };
+    await this.prisma.remoteCameraSettings.upsert({ where: { childId }, create: { childId, ...data }, update: data });
+    if (!dto.enabled) {
+      const now = new Date();
+      await this.prisma.remoteCommand.updateMany({
+        where: { childId, type: { in: ['CAPTURE_PHOTO', 'RECORD_VIDEO'] }, status: { in: ['PENDING', 'SENT', 'RECEIVED'] } },
+        data: { status: 'EXPIRED', completedAt: now, result: { code: 'FEATURE_OFF' } },
+      });
+    }
+    return this.afterPolicyChange(userId, child, dto.enabled ? 'REMOTE_CAMERA_ENABLED' : 'REMOTE_CAMERA_DISABLED', 'UPDATE_REMOTE_CAMERA');
   }
 
   async setWebProtection(userId: string, childId: string, dto: SetWebProtectionDto) {

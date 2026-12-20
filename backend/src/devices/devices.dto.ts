@@ -38,6 +38,15 @@ export class HeartbeatDto {
   @IsOptional() @IsEnum(RemovalProtection) removalProtection?: RemovalProtection;
   /** Whether the child has granted the location permission. Meaningless (and ignored by the parent app) while sharing is off. */
   @IsOptional() @IsBoolean() locationPermission?: boolean;
+  /** Remote camera, all reported by the phone itself. `cameraConsent` is the child's own switch on the phone; a guardian can never set it. */
+  @IsOptional() @IsBoolean() cameraConsent?: boolean;
+  @IsOptional() @IsBoolean() cameraPermission?: boolean;
+  @IsOptional() @IsBoolean() cameraFront?: boolean;
+  @IsOptional() @IsBoolean() cameraBack?: boolean;
+  /** Call controls, reported by the phone. `callLogConsent` is the child's own switch on the phone; a guardian can never set it. */
+  @IsOptional() @IsBoolean() callLogConsent?: boolean;
+  @IsOptional() @IsBoolean() callLogPermission?: boolean;
+  @IsOptional() @IsBoolean() callScreeningHeld?: boolean;
   /** 0-100, as reported by Android's BatteryManager. */
   @IsOptional() @IsInt() @Min(0) @Max(100) batteryPercent?: number;
   @IsOptional() @IsBoolean() batteryCharging?: boolean;

@@ -64,6 +64,15 @@ dependencies {
     // Google's code scanner for pairing by QR. It runs in Google Play services and needs no camera permission in this app.
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
 
+    // Remote camera: one photo or short video, taken on screen at a parent's request (CaptureActivity).
+    val cameraX = "1.4.1"
+    implementation("androidx.camera:camera-core:$cameraX")
+    implementation("androidx.camera:camera-camera2:$cameraX")
+    implementation("androidx.camera:camera-lifecycle:$cameraX")
+    implementation("androidx.camera:camera-video:$cameraX")
+    implementation("androidx.camera:camera-view:$cameraX")
+    implementation("androidx.activity:activity:1.9.3")
+
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303") // android.jar's org.json is a stub on the JVM
 }

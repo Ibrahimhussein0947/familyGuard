@@ -22,7 +22,7 @@ const PERSON_ALERT_COOLDOWN_MS = 10 * 60_000; // one push per camera per window,
  * here, authenticated with the camera's own rotating credential - the same shape as a paired device's.
  *
  * This is unrelated to a child's phone: a camera belongs to the family account, not to a child, and nothing here
- * can reach a child's device camera or microphone. See documentation/cameras/BRIDGE.md for the bridge program.
+ * can reach a child's device camera or microphone. (Asking a child's phone for a photo is a separate, consent-based feature: see src/remote-camera.) See documentation/cameras/BRIDGE.md for the bridge program.
  */
 @Injectable()
 export class CamerasService {

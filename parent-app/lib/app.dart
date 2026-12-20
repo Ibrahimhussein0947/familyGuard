@@ -1,6 +1,8 @@
 import 'features/cameras/camera_events_screen.dart';
 import 'features/cameras/cameras_screen.dart';
 import 'features/find/find_screen.dart';
+import 'features/remote_camera/remote_camera_screen.dart';
+import 'features/calls/calls_screen.dart';
 import 'features/safety/safety_screen.dart';
 import 'features/websites/websites_screen.dart';
 import 'package:flutter/material.dart';
@@ -52,10 +54,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/devices', builder: (_, __) => const DevicesScreen()),
       GoRoute(path: '/location', builder: (_, __) => const LocationScreen()),
       GoRoute(path: '/safety', builder: (_, __) => const SafetyScreen()),
+      GoRoute(path: '/calls', builder: (_, __) => const CallsScreen()),
       GoRoute(path: '/websites', builder: (_, __) => const WebsitesScreen()),
       GoRoute(path: '/cameras', builder: (_, __) => const CamerasScreen()),
       GoRoute(path: '/cameras/:cameraId', builder: (_, s) => CameraEventsScreen(cameraId: s.pathParameters['cameraId']!)),
       GoRoute(path: '/find/:deviceId', builder: (_, s) => FindScreen(deviceId: s.pathParameters['deviceId']!)),
+      GoRoute(path: '/remote-camera/:deviceId', builder: (_, s) => RemoteCameraScreen(deviceId: s.pathParameters['deviceId']!)),
       GoRoute(path: '/requests', builder: (_, __) => const RequestsScreen()),
       GoRoute(path: '/settings', builder: (_, __) => const SettingsScreen()),
       ShellRoute(

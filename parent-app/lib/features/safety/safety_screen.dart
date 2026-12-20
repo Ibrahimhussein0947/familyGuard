@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/format.dart';
@@ -39,6 +40,12 @@ class SafetyScreen extends ConsumerWidget {
           _WebSection(child: child),
           const SizedBox(height: 12),
           _TrustedSection(child: child),
+          const SizedBox(height: 12),
+          SectionCard(
+            icon: Icons.phone_in_talk_outlined, title: tr('Calls'), onTap: () => context.push('/calls'),
+            trailing: const Icon(Icons.chevron_right),
+            child: Text(tr('Block numbers, quiet hours for calls, who called, and ask {child} to call you.', {'child': child.name}), style: TextStyle(fontSize: 13, color: context.fg.muted)),
+          ),
         ]),
       );
 }

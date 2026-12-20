@@ -232,6 +232,34 @@ final safetyAttentionProvider = Provider.autoDispose.family<int, String>((ref, c
 final findProvider = FutureProvider.autoDispose.family<Map<String, dynamic>, String>((ref, deviceId) async =>
     await _get(ref, '/devices/$deviceId/find') as Map<String, dynamic>);
 
+/// GET /devices/:id/remote-camera: settings, what the phone reported, what blocks a request, and the latest requests.
+final remoteCameraProvider = FutureProvider.autoDispose.family<Map<String, dynamic>, String>((ref, deviceId) async =>
+    await _get(ref, '/devices/$deviceId/remote-camera') as Map<String, dynamic>);
+
+/// GET /children/:id/call-controls: blocklist, quiet hours, log and alert settings, what each phone reported, and the latest call-me requests.
+final callControlsProvider = FutureProvider.autoDispose.family<Map<String, dynamic>, String>((ref, childId) async =>
+    await _get(ref, '/children/$childId/call-controls') as Map<String, dynamic>);
+
+/// GET /children/:id/calls: the calls the phone reported, newest first.
+final callLogProvider = FutureProvider.autoDispose.family<List<Map<String, dynamic>>, String>((ref, childId) async =>
+    ((await _get(ref, '/children/$childId/calls?limit=60')) as List).cast<Map<String, dynamic>>());
+
+/// The number a guardian last asked to be called back on, so the next request is one tap. Kept in memory only.
+final callbackNumberProvider = StateProvider<(String, String)?>((_) => null);
+
+/// Photos and videos received from this phone (metadata only; the file is fetched when opened).
+final remoteMediaProvider = FutureProvider.autoDispose.family<List<Map<String, dynamic>>, String>((ref, deviceId) async =>
+    ((await _get(ref, '/devices/$deviceId/remote-camera/media')) as List).cast<Map<String, dynamic>>());
+
+/// Saves or shares a received photo or video through the system share sheet. A provider so tests can replace it.
+final mediaSaverProvider = Provider<Future<void> Function(String fileName, List<int> bytes, String mime)>((ref) => (name, bytes, mime) async {
+      await SharePlus.instance.share(ShareParams(
+        files: [XFile.fromData(Uint8List.fromList(bytes), mimeType: mime, name: name)],
+        fileNameOverrides: [name],
+        subject: name,
+      ));
+    });
+
 final usageProvider = FutureProvider.autoDispose.family<Map<String, dynamic>, Range>((ref, r) async =>
     await _get(ref, '/children/${r.childId}/usage', {'from': r.from, 'to': r.to}) as Map<String, dynamic>);
 

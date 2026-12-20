@@ -106,13 +106,17 @@ export class DevicesService {
 
   async heartbeat(deviceId: string, dto: HeartbeatDto) {
     const before = await this.prisma.device.findUnique({
-      where: { id: deviceId }, select: { removalProtection: true, lastSeenAt: true, lowBatteryAlertedAt: true, protectionLostAt: true },
+      where: { id: deviceId }, select: { removalProtection: true, lastSeenAt: true, lowBatteryAlertedAt: true, protectionLostAt: true, cameraConsent: true, callLogConsent: true },
     });
     await this.prisma.device.update({
       where: { id: deviceId },
       data: {
         lastSeenAt: new Date(), fcmToken: dto.fcmToken, enforcementTier: dto.enforcementTier, appVersion: dto.appVersion, osVersion: dto.osVersion,
         removalProtection: dto.removalProtection, ...(dto.locationPermission !== undefined ? { locationPermission: dto.locationPermission } : {}),
+        ...(dto.cameraConsent !== undefined ? { cameraConsent: dto.cameraConsent } : {}), ...(dto.cameraPermission !== undefined ? { cameraPermission: dto.cameraPermission } : {}),
+        ...(dto.callLogConsent !== undefined ? { callLogConsent: dto.callLogConsent } : {}), ...(dto.callLogPermission !== undefined ? { callLogPermission: dto.callLogPermission } : {}),
+        ...(dto.callScreeningHeld !== undefined ? { callScreeningHeld: dto.callScreeningHeld } : {}),
+        ...(dto.cameraFront !== undefined ? { cameraFront: dto.cameraFront } : {}), ...(dto.cameraBack !== undefined ? { cameraBack: dto.cameraBack } : {}),
       },
     });
     // The phone reports protection on every heartbeat; losing it is the moment the app becomes removable, so tell the family now.
@@ -122,6 +126,22 @@ export class DevicesService {
         dto.removalProtection === 'NONE'
           ? `${d.name} can now be uninstalled: removal protection was switched off. Check on ${d.child.displayName}'s phone.`
           : `Removal protection on ${d.name} was weakened.`, { deviceId, childId: d.childId, kind: 'PROTECTION_LOST' });
+    }
+    // The child switched the remote camera off on the phone: the guardians are told straight away, and anything still waiting is withdrawn.
+    if (before?.cameraConsent && dto.cameraConsent === false) {
+      const d = await this.prisma.device.findUniqueOrThrow({ where: { id: deviceId }, include: { child: true } });
+      await this.prisma.remoteCommand.updateMany({
+        where: { deviceId, type: { in: ['CAPTURE_PHOTO', 'RECORD_VIDEO'] }, status: { in: ['PENDING', 'SENT', 'RECEIVED'] } },
+        data: { status: 'EXPIRED', completedAt: new Date(), result: { code: 'CONSENT_OFF' } },
+      });
+      await this.notifications.notifyGuardians(d.child.familyId, 'SAFETY_ALERT', 'Remote camera switched off',
+        `${d.child.displayName} switched the remote camera off on ${d.name}. It stays off until they turn it back on.`, { kind: 'REMOTE_CAMERA_OFF', deviceId, childId: d.childId });
+    }
+    // The child switched call sharing off on the phone: the guardians are told straight away. It stays off until the child turns it back on.
+    if (before?.callLogConsent && dto.callLogConsent === false) {
+      const d = await this.prisma.device.findUniqueOrThrow({ where: { id: deviceId }, include: { child: true } });
+      await this.notifications.notifyGuardians(d.child.familyId, 'SAFETY_ALERT', 'Call sharing switched off',
+        `${d.child.displayName} switched call sharing off on ${d.name}. Their calls are no longer reported until they turn it back on.`, { kind: 'CALL_LOG_OFF', deviceId, childId: d.childId });
     }
     if (before) {
       await this.safety.onHeartbeat(deviceId, before, dto).catch((e) => this.log.warn(`safety heartbeat hook failed: ${(e as Error).message}`));
@@ -184,7 +204,7 @@ export class DevicesService {
     await this.access.child(userId, childId);
     return this.prisma.device.findMany({
       where: { childId }, orderBy: { createdAt: 'asc' },
-      select: { id: true, name: true, model: true, osVersion: true, appVersion: true, enforcementTier: true, removalProtection: true, locationPermission: true, batteryPercent: true, batteryCharging: true, status: true, lastSeenAt: true, lastSyncAt: true, createdAt: true },
+      select: { id: true, name: true, model: true, osVersion: true, appVersion: true, enforcementTier: true, removalProtection: true, locationPermission: true, cameraConsent: true, batteryPercent: true, batteryCharging: true, status: true, lastSeenAt: true, lastSyncAt: true, createdAt: true },
     });
   }
 

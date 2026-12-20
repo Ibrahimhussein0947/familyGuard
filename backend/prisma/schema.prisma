@@ -95,6 +95,11 @@ enum CommandType {
   ENABLE_LOST_MODE
   DISABLE_LOST_MODE
   WIPE_DATA
+  CAPTURE_PHOTO
+  RECORD_VIDEO
+  UPDATE_REMOTE_CAMERA
+  UPDATE_CALL_CONTROLS
+  CALL_ME
 }
 
 enum CommandStatus {
@@ -337,6 +342,11 @@ model ChildProfile {
   trustedContacts TrustedContact[]
   webUsage     WebDomainUsage[]
   webProtection WebProtectionSettings?
+  remoteCamera  RemoteCameraSettings?
+  remoteMedia   RemoteMedia[]
+  callControls  CallControlSettings?
+  blockedNumbers BlockedNumber[]
+  callLog       CallLogEntry[]
 
   @@index([familyId])
   @@map("child_profiles")
@@ -374,6 +384,15 @@ model Device {
   enforcementTier EnforcementTier @default(BASIC) @map("enforcement_tier")
   removalProtection RemovalProtection @default(NONE) @map("removal_protection")
   locationPermission Boolean @default(false) @map("location_permission") // reported on heartbeat: has the child granted it
+  // Remote camera, all reported by the phone on a heartbeat. Consent is the child's own switch on the phone, never set by a parent.
+  cameraConsent    Boolean @default(false) @map("camera_consent")
+  cameraPermission Boolean @default(false) @map("camera_permission") // Android's camera permission is granted to the app
+  cameraFront      Boolean @default(false) @map("camera_front") // the phone has a front camera
+  cameraBack       Boolean @default(false) @map("camera_back")
+  // Call controls, reported by the phone. The log switch is the child's own; a parent can never set it.
+  callLogConsent    Boolean @default(false) @map("call_log_consent")
+  callLogPermission Boolean @default(false) @map("call_log_permission") // Android's call-log permission is granted to the app
+  callScreeningHeld Boolean @default(false) @map("call_screening_held") // the phone holds Android's call-screening role, so blocking really works
   batteryPercent  Int?            @map("battery_percent") @db.SmallInt // last value reported on a heartbeat
   batteryCharging Boolean?        @map("battery_charging")
   lowBatteryAlertedAt DateTime?   @map("low_battery_alerted_at") @db.Timestamptz(6) // set while a low-battery alert is open; cleared once recovered
@@ -398,6 +417,8 @@ model Device {
   apps        InstalledApplication[]
   usage       ApplicationUsage[]
   commands    RemoteCommand[]
+  remoteMedia RemoteMedia[]
+  callLog     CallLogEntry[]
   timeRequests AdditionalTimeRequest[]
   locations    DeviceLocation[]
   sosAlerts    SosAlert[]
@@ -1008,4 +1029,117 @@ model WebProtectionSettings {
   child ChildProfile @relation(fields: [childId], references: [id], onDelete: Cascade)
 
   @@map("web_protection_settings")
+}
+
+
+enum RemoteMediaKind {
+  PHOTO
+  VIDEO
+}
+
+enum CameraFacing {
+  FRONT
+  BACK
+}
+
+/// Per child. No row means the feature is off. Even when a guardian turns it on, the phone does nothing until the child has switched it on there.
+model RemoteCameraSettings {
+  childId         String   @id @map("child_id") @db.Uuid
+  enabled         Boolean  @default(false)
+  maxVideoSeconds Int      @default(15) @map("max_video_seconds") @db.SmallInt
+  retentionDays   Int      @default(30) @map("retention_days") @db.SmallInt
+  updatedAt       DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  child ChildProfile @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@map("remote_camera_settings")
+}
+
+/// A photo or video a phone took because a guardian asked. The file is stored encrypted (AES-256-GCM); `data` is never selected for a list.
+model RemoteMedia {
+  id          String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  deviceId    String          @map("device_id") @db.Uuid
+  childId     String          @map("child_id") @db.Uuid
+  commandId   String          @unique @map("command_id") @db.Uuid
+  requestedBy String?         @map("requested_by") @db.Uuid
+  kind        RemoteMediaKind
+  facing      CameraFacing
+  mimeType    String          @map("mime_type") @db.VarChar(40)
+  sizeBytes   Int             @map("size_bytes")
+  durationMs  Int?            @map("duration_ms")
+  sha256      String          @db.VarChar(64)
+  data        Bytes
+  viewedAt    DateTime?       @map("viewed_at") @db.Timestamptz(6)
+  expiresAt   DateTime        @map("expires_at") @db.Timestamptz(6)
+  createdAt   DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  device Device       @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  child  ChildProfile @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@index([childId, createdAt(sort: Desc)])
+  @@index([expiresAt])
+  @@map("remote_media")
+}
+
+enum CallDirection {
+  INCOMING
+  OUTGOING
+  MISSED
+  REJECTED
+  BLOCKED
+}
+
+/// Call controls for one child. Blocking and quiet hours are enforced by the phone from the signed policy; the log and the
+/// unknown-caller alert also need the child's own switch on the phone.
+model CallControlSettings {
+  childId               String   @id @map("child_id") @db.Uuid
+  logEnabled            Boolean  @default(false) @map("log_enabled")
+  unknownAlertEnabled   Boolean  @default(false) @map("unknown_alert_enabled")
+  unknownAlertThreshold Int      @default(3) @map("unknown_alert_threshold") @db.SmallInt
+  quietEnabled          Boolean  @default(false) @map("quiet_enabled")
+  quietDaysMask         Int      @default(127) @map("quiet_days_mask") @db.SmallInt
+  quietStartMinute      Int      @default(1320) @map("quiet_start_minute") @db.SmallInt
+  quietEndMinute        Int      @default(420) @map("quiet_end_minute") @db.SmallInt
+  quietTimezone         String   @default("UTC") @map("quiet_timezone") @db.VarChar(64)
+  quietDuringBedtime    Boolean  @default(false) @map("quiet_during_bedtime")
+  quietDuringSchool     Boolean  @default(false) @map("quiet_during_school")
+  updatedAt             DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  child ChildProfile @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@map("call_control_settings")
+}
+
+model BlockedNumber {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  childId   String   @map("child_id") @db.Uuid
+  name      String   @db.VarChar(60)
+  phone     String   @db.VarChar(20)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  child ChildProfile @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@unique([childId, phone])
+  @@map("blocked_numbers")
+}
+
+/// One call, as the child's phone reports it (number, saved name if any, when, how long). Never audio and never message text.
+model CallLogEntry {
+  id          String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  deviceId    String        @map("device_id") @db.Uuid
+  childId     String        @map("child_id") @db.Uuid
+  phone       String        @db.VarChar(32)
+  name        String?       @db.VarChar(80)
+  direction   CallDirection
+  startedAt   DateTime      @map("started_at") @db.Timestamptz(6)
+  durationSec Int           @default(0) @map("duration_sec")
+  reason      String?       @db.VarChar(40)
+  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  device Device       @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  child  ChildProfile @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@unique([deviceId, startedAt, phone, direction])
+  @@index([childId, startedAt(sort: Desc)])
+  @@map("call_log_entries")
 }

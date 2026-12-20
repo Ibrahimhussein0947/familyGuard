@@ -69,12 +69,13 @@ object CallScreening {
 @RequiresApi(29)
 class TrustedCallScreeningService : CallScreeningService() {
     override fun onScreenCall(details: Call.Details) {
-        val (enabled, contacts) = TrustedRules.fromPolicy(Store.policy(this))
         val number = details.handle?.schemeSpecificPart
         val emergency = number != null && runCatching { PhoneNumberUtils.isEmergencyNumber(number) }.getOrDefault(false)
-        val ok = TrustedRules.allow(enabled && Store.isPaired(this), number, contacts, emergency)
+        val incoming = details.callDirection == Call.Details.DIRECTION_INCOMING
+        // An unpaired phone has no rules to apply. Everything else (the young-child list, the blocklist, quiet hours) is decided in CallRules.
+        val verdict = if (!Store.isPaired(this)) CallRules.Verdict.ALLOW else CallRules.decide(CallControls.policy(this), number, emergency, incoming, System.currentTimeMillis())
         val r = CallScreeningService.CallResponse.Builder()
-        if (!ok) r.setDisallowCall(true).setRejectCall(true)
+        if (verdict != CallRules.Verdict.ALLOW) r.setDisallowCall(true).setRejectCall(true)
         respondToCall(details, r.build())
     }
 }

@@ -246,6 +246,7 @@ class RequestsScreen extends ConsumerWidget {
                         Padding(
                           padding: const EdgeInsets.only(bottom: 12),
                           child: SectionCard(
+                            icon: Icons.timer_rounded,
                             title: tr('{child} asked for {minutes} min', {'child': child.name, 'minutes': r.minutes}),
                             trailing: StatusChip(r.status.toLowerCase(), r.pending ? ChipKind.warn : (r.status == 'APPROVED' ? ChipKind.ok : ChipKind.neutral)),
                             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

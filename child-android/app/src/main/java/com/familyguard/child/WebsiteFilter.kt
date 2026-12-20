@@ -12,16 +12,29 @@ import java.nio.ByteBuffer
 class WebsiteRules(rules: List<Pair<String, String>>) { // (mode "BLOCK"|"ALLOW", domain)
     private val block = HashSet<String>()
     private val allow = HashSet<String>()
+    private val trust = HashSet<String>() // "allow despite protection": beats a category or AI block, but never turns on "only these websites"
 
     init {
         for ((mode, d) in rules) {
             val dom = d.trim().trim('.').lowercase()
             if (dom.isEmpty()) continue
-            if (mode == "ALLOW") allow.add(dom) else block.add(dom)
+            when (mode) { "ALLOW" -> allow.add(dom); "UNBLOCK" -> trust.add(dom); else -> block.add(dom) } // an unknown mode errs on the side of blocking
         }
     }
 
     val isEmpty get() = block.isEmpty() && allow.isEmpty()
+
+    /** The parent allowed this name (or one of its parent domains) on purpose, by an allow rule or an "allow despite protection" rule. Either beats a category block, so a site blocked by mistake can be fixed. */
+    fun isExplicitlyAllowed(host: String): Boolean {
+        var s = host.trim().trim('.').lowercase()
+        while (s.isNotEmpty()) {
+            if (s in allow || s in trust) return true
+            val dot = s.indexOf('.')
+            if (dot < 0) return false
+            s = s.substring(dot + 1)
+        }
+        return false
+    }
 
     fun isBlocked(host: String): Boolean {
         val h = host.trim().trim('.').lowercase()

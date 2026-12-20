@@ -61,6 +61,8 @@ dependencies {
     implementation("com.google.firebase:firebase-messaging")
     // Ed25519 verification of server-signed commands (java.security Ed25519 only exists on API 33+, minSdk is 26).
     implementation("org.bouncycastle:bcprov-jdk18on:1.78.1")
+    // Google's code scanner for pairing by QR. It runs in Google Play services and needs no camera permission in this app.
+    implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303") // android.jar's org.json is a stub on the JVM

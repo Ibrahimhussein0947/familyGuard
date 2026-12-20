@@ -6,6 +6,7 @@ import '../../state/models.dart';
 import '../../state/providers.dart';
 import '../../widgets/child_page.dart';
 import '../../widgets/common.dart';
+import 'web_protection_card.dart';
 import '../../l10n/l10n.dart';
 
 /// What a guardian types, reduced to the bare domain the phone filters on: no scheme, "www.", port, path or query.
@@ -22,7 +23,7 @@ String? normalizeDomain(String input) {
 
 class WebsiteRule {
   const WebsiteRule(this.mode, this.domain);
-  final String mode; // BLOCK | ALLOW
+  final String mode; // BLOCK | ALLOW | UNBLOCK ("allow despite protection": never turns on "only these websites")
   final String domain;
   Map<String, String> toJson() => {'mode': mode, 'domain': domain};
 }
@@ -85,10 +86,11 @@ class _BodyState extends ConsumerState<_Body> {
     final ctl = TextEditingController();
     final key = GlobalKey<FormState>();
     final block = mode == 'BLOCK';
+    final unblock = mode == 'UNBLOCK';
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(block ? tr('Block a website') : tr('Allow a website')),
+        title: Text(block ? tr('Block a website') : (unblock ? tr('Allow despite protection') : tr('Allow a website'))),
         content: Form(
           key: key,
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -106,7 +108,9 @@ class _BodyState extends ConsumerState<_Body> {
             Text(
               block
                   ? tr('This also blocks its subpages and subdomains (for example m.example.com). It cannot block one page or one search on a site.')
-                  : (_allowlist ? tr('This also allows its subdomains.') : tr('This also allows its subdomains. Once you allow a first website, every website that is not allowed is blocked.')),
+                  : unblock
+                      ? tr('Internet protection will not block this website or its subdomains. Other websites stay as they are.')
+                      : (_allowlist ? tr('This also allows its subdomains.') : tr('This also allows its subdomains. Once you allow a first website, every website that is not allowed is blocked.')),
               style: TextStyle(fontSize: 13, color: context.fg.muted),
             ),
           ]),
@@ -150,8 +154,11 @@ class _BodyState extends ConsumerState<_Body> {
   Widget build(BuildContext context) {
     final blocks = widget.rules.where((r) => r.mode == 'BLOCK').toList();
     final allows = widget.rules.where((r) => r.mode == 'ALLOW').toList();
+    final trusted = widget.rules.where((r) => r.mode == 'UNBLOCK').toList();
     final name = widget.child.name;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      WebProtectionCard(child: widget.child),
+      const SizedBox(height: 12),
       SectionCard(
         title: tr('How it works now'),
         trailing: _allowlist ? StatusChip(tr('Only allowed sites'), ChipKind.warn, icon: Icons.lock_outline) : (blocks.isEmpty ? StatusChip(tr('Nothing blocked'), ChipKind.neutral) : StatusChip(tr('Some blocked'), ChipKind.info, icon: Icons.block)),
@@ -179,6 +186,14 @@ class _BodyState extends ConsumerState<_Body> {
         child: allows.isEmpty
             ? Text(tr('No allowed websites. Allowing a site turns on "only these websites".'), style: TextStyle(color: context.fg.muted))
             : Column(children: [for (final r in allows) _row(r, Icons.check_circle_outline)]),
+      ),
+      const SizedBox(height: 12),
+      SectionCard(
+        title: tr('Allow despite protection'),
+        trailing: TextButton.icon(onPressed: _busy ? null : () => _add('UNBLOCK'), icon: const Icon(Icons.add), label: Text(tr('Add a site'))),
+        child: trusted.isEmpty
+            ? Text(tr('For a good site that internet protection blocked by mistake. It does not limit {v} to only these sites.', {'v': name}), style: TextStyle(color: context.fg.muted))
+            : Column(children: [for (final r in trusted) _row(r, Icons.verified_outlined)]),
       ),
       const SizedBox(height: 12),
       SectionCard(

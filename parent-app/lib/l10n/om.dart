@@ -258,6 +258,64 @@ const Map<String, String> oromo = {
       'Waggaa sirrii galchaa',
   'Enter a website like example.com':
       'Marsariitii akka example.com galchaa',
+  'Or scan this QR code in the child app':
+      'Yookaan koodii QR kana appii daa\'ima keessatti iskaan godhaa',
+  'QR code with the same pairing code':
+      'Koodii QR koodii wal-qabsiisuu wal fakkaataa',
+  'AI check for unknown websites':
+      'Marsariiwwan hin beekamne AI\'n sakatta\'uu',
+  'Adult websites':
+      'Marsariiwwan ga\'eessotaa',
+  'Allow despite protection':
+      'Eegumsi jiraatullee heyyami',
+  'An AI checks the names of websites the lists do not know yet. Only the name is sent.':
+      'AI\'n maqaa marsariiwwan tarreewwan hin beekne sakatta\'a. Maqaan qofa ergama.',
+  'Blocks whole groups of websites on {v}\'s phone, with no need to list them one by one.':
+      'Bilbila {v} irratti garee marsariiwwanii guutuu cufa; tokko tokkoon tarreessuun hin barbaachisu.',
+  'Casinos, betting, poker and lotteries.':
+      'Kaasiinoo, qoosaa (kaa\'umsa), poker fi lotarii.',
+  'Dangerous content':
+      'Qabiyyee balaa qabu',
+  'Fake prize and download sites, password-stealing pages and known malware.':
+      'Marsariiwwan badhaasa fi buufannaa sobaa, fuulota jecha darbii hatan fi malware beekkamaa.',
+  'For a good site that internet protection blocked by mistake. It does not limit {v} to only these sites.':
+      'Marsariidhaaf gaarii eegumsi interneetii dogoggoraan cufe. {v} marsariiwwan kana qofatti hin daangessu.',
+  'Gambling websites':
+      'Marsariiwwan qamaarii',
+  'Google, Bing, YouTube and DuckDuckGo hide explicit results.':
+      'Google, Bing, YouTube fi DuckDuckGo bu\'aa ifaa dhoksu.',
+  'Graphic violence, self-harm, extremism, and the sale of drugs or weapons.':
+      'Hammeenya cimaa, of miidhuu, sodaachisummaa, fi gurgurtaa raammoo yookaan meeshaa lola.',
+  'Internet protection':
+      'Eegumsa interneetii',
+  'Internet protection will not block this website or its subdomains. Other websites stay as they are.':
+      'Eegumsi interneetii marsariicha kana yookaan sub-domain isaa hin cufu. Marsariiwwan kaan akkuma jirutti ni turu.',
+  'Not set up on your server yet: it needs an AI key.':
+      'Tajaajiltoota keessan irratti hin qophoofne; furtuu AI barbaada.',
+  'Pornography and other sexual content.':
+      'Fakkii xuraa\'aa fi qabiyyee koorniyaa kan biraa.',
+  'Safe search':
+      'Barbaacha nageenya qabu',
+  'Saved. Sent to {n} device(s). Track it under Alerts.':
+      'Olkaa\'ameera. Meeshaalee {n} tti ergameera. Beeksisa keessatti hordofaa.',
+  'Scams, phishing and malware':
+      'Gowwoomsaa, phishing fi malware',
+  'This works on website names only. It cannot see what is on a page, and a browser that uses its own secure DNS can get around it. No list or AI is perfect: if a good site is blocked, add it under "Allow despite protection" below. It needs the FamilyGuard app on the phone and the VPN permission granted.':
+      'Kun maqaa marsariiwwanii irratti qofa hojjeta. Fuula irratti maal akka jiru arguu hin danda\'u; biraawuzarri DNS ofii isaa nageenya qabu fayyadamu irra darbuu danda\'a. Tarreen yookaan AI tokko illee mudaa hin qabu: marsariin gaariin yoo cufame, gadi "Eegumsi jiraatullee heyyami" jala itti dabaluu. Appii FamilyGuard bilbila irratti fi hayyama VPN barbaada.',
+  'Turn on the AI check?':
+      'Sakatta\'iinsa AI\'n banuu?',
+  'Website blocked':
+      'Marsariin cufame',
+  'When {child} opens a website FamilyGuard does not know, only its name (for example example.com) is sent to your family\'s server and to an AI to decide if it is adult, gambling, a scam or dangerous. Never the page, searches or anything typed. {child} is told this is on. An AI can be wrong, so a good site may be blocked.':
+      '{child} yeroo marsaarii FamilyGuard hin beekne bantu maqaan isaa qofa (fakkeenyaaf example.com) gara tajaajiltoota maatii keessanii fi AI tti ergama; kunis kan ga\'eessotaa, qamaarii, gowwoomsaa yookaan balaa qabuu ta\'uu isaa murteessuuf. Fuulli, barbaacha yookaan wanti barreeffame gonkumaa hin ergamu. {child} kun akka banaa ta\'e itti himama. AI dogoggora ni dandaa\'a; kanaaf marsariin gaariin cufamuu danda\'a.',
+  'Works together with the groups above: turn one on first.':
+      'Garee armaan olii waliin walitti hojjeta: dura tokko banaa.',
+  '{n} blocked-site alert(s) in the last 7 days. See Safety.':
+      'Guyyoota 7 darban keessatti beeksisa marsariin cufame {n}. Nageenya ilaalaa.',
+  '{n} on':
+      '{n} banaa',
+  'Add a site':
+      'Marsaarii dabaluu',
   'Enter this code on the phone':
       'Koodii kana bilbila irratti galchaa',
   'Enter your email':

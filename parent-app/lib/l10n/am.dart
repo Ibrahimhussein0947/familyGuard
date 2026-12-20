@@ -258,6 +258,64 @@ const Map<String, String> amharic = {
       'ትክክለኛ ዓመት ያስገቡ',
   'Enter a website like example.com':
       'እንደ example.com ያለ ድረ ገጽ ያስገቡ',
+  'Or scan this QR code in the child app':
+      'ወይም ይህን የQR ኮድ በልጁ መተግበሪያ ውስጥ ይቃኙ',
+  'QR code with the same pairing code':
+      'ከተመሳሳይ የማጣመሪያ ኮድ ጋር ያለ የQR ኮድ',
+  'AI check for unknown websites':
+      'ለማይታወቁ ድረ ገጾች የAI ምርመራ',
+  'Adult websites':
+      'የአዋቂዎች ድረ ገጾች',
+  'Allow despite protection':
+      'ጥበቃው ቢኖርም ፍቀድ',
+  'An AI checks the names of websites the lists do not know yet. Only the name is sent.':
+      'ዝርዝሮቹ የማያውቋቸውን ድረ ገጾች ስሞች AI ይመረምራል። የሚላከው ስሙ ብቻ ነው።',
+  'Blocks whole groups of websites on {v}\'s phone, with no need to list them one by one.':
+      'በ{v} ስልክ ላይ ሙሉ የድረ ገጽ ቡድኖችን ይዘጋል፤ አንድ በአንድ መዘርዘር አያስፈልግም።',
+  'Casinos, betting, poker and lotteries.':
+      'ካሲኖዎች፣ ውርርድ፣ ፖከር እና ሎተሪዎች።',
+  'Dangerous content':
+      'አደገኛ ይዘት',
+  'Fake prize and download sites, password-stealing pages and known malware.':
+      'ሐሰተኛ ሽልማት እና ማውረጃ ድረ ገጾች፣ የይለፍ ቃል የሚሰርቁ ገጾች እና የታወቁ ማልዌሮች።',
+  'For a good site that internet protection blocked by mistake. It does not limit {v} to only these sites.':
+      'የበይነመረብ ጥበቃ በስህተት ለዘጋው ጥሩ ድረ ገጽ። {v}ን በእነዚህ ድረ ገጾች ብቻ አይገድበውም።',
+  'Gambling websites':
+      'የቁማር ድረ ገጾች',
+  'Google, Bing, YouTube and DuckDuckGo hide explicit results.':
+      'ጉግል፣ ቢንግ፣ ዩቲዩብ እና ዳክዳክጎ ግልጽ ውጤቶችን ይደብቃሉ።',
+  'Graphic violence, self-harm, extremism, and the sale of drugs or weapons.':
+      'ከባድ ጭካኔ፣ ራስን መጉዳት፣ ጽንፈኝነት፣ እና የአደንዛዥ ዕፅ ወይም የጦር መሣሪያ ሽያጭ።',
+  'Internet protection':
+      'የበይነመረብ ጥበቃ',
+  'Internet protection will not block this website or its subdomains. Other websites stay as they are.':
+      'የበይነመረብ ጥበቃ ይህን ድረ ገጽ ወይም ንዑስ ጎራዎቹን አይዘጋም። ሌሎች ድረ ገጾች እንዳሉ ይቆያሉ።',
+  'Not set up on your server yet: it needs an AI key.':
+      'በአገልጋይዎ ላይ ገና አልተዘጋጀም፤ የAI ቁልፍ ያስፈልገዋል።',
+  'Pornography and other sexual content.':
+      'የብልግና ምስሎች እና ሌሎች ወሲባዊ ይዘቶች።',
+  'Safe search':
+      'ደህንነቱ የተጠበቀ ፍለጋ',
+  'Saved. Sent to {n} device(s). Track it under Alerts.':
+      'ተቀምጧል። ወደ {n} መሣሪያ(ዎች) ተልኳል። በማንቂያዎች ውስጥ ይከታተሉ።',
+  'Scams, phishing and malware':
+      'ማጭበርበሪያዎች፣ ማታለያ ገጾች እና ማልዌር',
+  'This works on website names only. It cannot see what is on a page, and a browser that uses its own secure DNS can get around it. No list or AI is perfect: if a good site is blocked, add it under "Allow despite protection" below. It needs the FamilyGuard app on the phone and the VPN permission granted.':
+      'ይህ የሚሠራው በድረ ገጽ ስሞች ላይ ብቻ ነው። በገጽ ላይ ያለውን ማየት አይችልም፤ የራሱን ደህንነቱ የተጠበቀ DNS የሚጠቀም አሳሽ ሊያልፈው ይችላል። ምንም ዝርዝር ወይም AI ፍጹም አይደለም፤ ጥሩ ድረ ገጽ ከተዘጋ ከታች "ጥበቃው ቢኖርም ፍቀድ" ስር ያክሉት። በስልኩ ላይ የFamilyGuard መተግበሪያ እና የVPN ፈቃድ ያስፈልገዋል።',
+  'Turn on the AI check?':
+      'የAI ምርመራውን ያብሩ?',
+  'Website blocked':
+      'ድረ ገጽ ተዘግቷል',
+  'When {child} opens a website FamilyGuard does not know, only its name (for example example.com) is sent to your family\'s server and to an AI to decide if it is adult, gambling, a scam or dangerous. Never the page, searches or anything typed. {child} is told this is on. An AI can be wrong, so a good site may be blocked.':
+      '{child} FamilyGuard የማያውቀውን ድረ ገጽ ሲከፍት ስሙ ብቻ (ለምሳሌ example.com) ወደ የቤተሰብዎ አገልጋይ እና ወደ AI ይላካል፤ ይህም የአዋቂ፣ የቁማር፣ የማጭበርበሪያ ወይም አደገኛ መሆኑን ለመወሰን ነው። ገጹ፣ ፍለጋዎች ወይም የተጻፈ ነገር በፍጹም አይላክም። ለ{child} ይህ መብራቱ ይነገረዋል። AI ሊሳሳት ይችላል፤ ስለዚህ ጥሩ ድረ ገጽ ሊዘጋ ይችላል።',
+  'Works together with the groups above: turn one on first.':
+      'ከላይ ካሉት ቡድኖች ጋር አብሮ ይሠራል፤ መጀመሪያ አንዱን ያብሩ።',
+  '{n} blocked-site alert(s) in the last 7 days. See Safety.':
+      'ባለፉት 7 ቀናት ውስጥ {n} የተዘጋ ድረ ገጽ ማንቂያ(ዎች)። ደህንነትን ይመልከቱ።',
+  '{n} on':
+      '{n} በርቷል',
+  'Add a site':
+      'ድረ ገጽ ያክሉ',
   'Enter this code on the phone':
       'ይህን ኮድ በስልኩ ላይ ያስገቡ',
   'Enter your email':

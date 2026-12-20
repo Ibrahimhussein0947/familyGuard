@@ -65,19 +65,42 @@ class DnsFilterService : VpnService() {
         val dnsLen = n - ihl - 8
         val dns = buf.copyOfRange(ihl + 8, ihl + 8 + dnsLen)
         val name = Dns.queryName(dns)
-        if (name != null) Browsing.record(name) // counted per domain and category on the phone; the name itself is not stored
-        val reply: ByteArray? = if (name != null && rules.isBlocked(name)) {
-            Store.log(this, "website blocked: $name")
-            Dns.nxdomain(dns)
-        } else try {
-            upstream.send(DatagramPacket(dns, dns.size, InetAddress.getByName(UPSTREAM_DNS), 53))
-            val rb = ByteArray(4096)
-            val rp = DatagramPacket(rb, rb.size)
-            upstream.receive(rp)
-            rb.copyOf(rp.length)
-        } catch (e: Exception) { null }
+        if (name != null) { Browsing.record(name); WebProtection.noteLookup(name) } // counted per domain and category on the phone; the name itself is not stored
+        val byRule = name != null && rules.isBlocked(name)
+        // A parent's own "allow" rule beats a category block, so a site blocked by mistake can be fixed.
+        val category = if (name != null && !byRule && !rules.isExplicitlyAllowed(name)) WebProtection.categoryOf(name) else null
+        val reply: ByteArray? = when {
+            byRule -> { Store.log(this, "website blocked: $name"); Dns.nxdomain(dns) }
+            category != null -> {
+                Store.log(this, "web protection blocked (${category.name.lowercase()}): $name")
+                WebProtection.blocks.add(Domains.registrable(name!!) ?: name, category)
+                Dns.nxdomain(dns)
+            }
+            else -> safeSearchReply(dns, name, upstream) ?: forward(dns, upstream)
+        }
         if (reply == null) return
         out.write(buildResponse(buf, ihl, reply))
+    }
+
+    private fun forward(dns: ByteArray, upstream: DatagramSocket): ByteArray? = try {
+        upstream.send(DatagramPacket(dns, dns.size, InetAddress.getByName(UPSTREAM_DNS), 53))
+        val rb = ByteArray(4096)
+        val rp = DatagramPacket(rb, rb.size)
+        upstream.receive(rp)
+        rb.copyOf(rp.length)
+    } catch (e: Exception) { null }
+
+    /**
+     * Safe search: a lookup for a search engine is answered with the engine's own safe-search address. Other record types (IPv6, HTTPS)
+     * get an empty answer so the browser uses the rewritten IPv4 address. If the safe-search address cannot be found, the normal answer
+     * is used, so search never breaks. A browser using its own encrypted DNS skips all of this (see the documented limits).
+     */
+    private fun safeSearchReply(dns: ByteArray, name: String?, upstream: DatagramSocket): ByteArray? {
+        if (name == null || !WebProtection.policy.safeSearch) return null
+        val target = SafeSearch.target(name) ?: return null
+        val ips = forward(DnsRewrite.buildQuery(target, ((dns[0].toInt() and 0xFF) shl 8) or (dns[1].toInt() and 0xFF)), upstream)?.let { DnsRewrite.parseA(it) }.orEmpty()
+        if (ips.isEmpty()) return null
+        return if (DnsRewrite.queryType(dns) == DnsRewrite.TYPE_A) DnsRewrite.reply(dns, ips) else DnsRewrite.reply(dns, emptyList())
     }
 
     /** Wrap a DNS payload in IPv4+UDP with source and destination swapped relative to the request. */
@@ -130,7 +153,9 @@ class DnsFilterService : VpnService() {
         fun apply(c: Context, policy: org.json.JSONObject?): Result {
             val r = rulesFromPolicy(policy)
             rules = r
-            if (r.isEmpty) {
+            val wp = WebProtectionPolicy.fromPolicy(policy)
+            val listsReady = WebProtection.configure(c, wp) // saves the switches, loads the category lists (may fetch), starts or stops the AI check
+            if (r.isEmpty && !wp.needsFilter) {
                 if (running) c.startService(Intent(c, DnsFilterService::class.java).setAction(ACTION_STOP))
                 return Result(true, Enforcement.tier(c), "WEBSITE_RULES_CLEARED")
             }
@@ -138,7 +163,10 @@ class DnsFilterService : VpnService() {
             c.startService(Intent(c, DnsFilterService::class.java))
             val deadline = System.currentTimeMillis() + 3000
             while (!running && System.currentTimeMillis() < deadline) Thread.sleep(100)
-            return Result(running, Enforcement.tier(c), if (running) "WEBSITE_FILTER_ACTIVE_DNS" else "WEBSITE_FILTER_NOT_RUNNING")
+            // "Enforced" only when the tunnel is really up AND the lists for every switched-on category are really loaded.
+            if (!running) return Result(false, Enforcement.tier(c), "WEBSITE_FILTER_NOT_RUNNING")
+            if (wp.blocking && !listsReady) return Result(false, Enforcement.tier(c), "WEB_LISTS_UNAVAILABLE")
+            return Result(true, Enforcement.tier(c), if (wp.needsFilter) "WEB_PROTECTION_ACTIVE" else "WEBSITE_FILTER_ACTIVE_DNS")
         }
     }
 }

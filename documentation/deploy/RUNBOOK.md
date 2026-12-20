@@ -22,7 +22,7 @@ Single-instance limits (documented in code): the scheduler (`JobsService`, weekl
 3. Set the environment variables from `.env.production.example`. The API refuses to start if any are missing or unsafe, and prints all problems at once.
 4. Point DNS at the load balancer and enable TLS (grade A or better, HSTS is already sent by the app).
 5. Create the Firebase project, add the service account JSON as `FCM_SERVICE_ACCOUNT_JSON`, and add the Firebase config to both mobile apps.
-6. Optional: set `ANTHROPIC_API_KEY` (and `AI_MODEL`) to enable the weekly AI summaries. The server needs outbound HTTPS to `api.anthropic.com`. See `documentation/api/PHASE-8-AI-SUMMARY.md`.
+6. Optional: set `ANTHROPIC_API_KEY` (and `AI_MODEL`) to enable the weekly AI summaries and the optional AI check of unknown websites (`documentation/api/WEB-PROTECTION.md`). The server needs outbound HTTPS to `api.anthropic.com`. See `documentation/api/PHASE-8-AI-SUMMARY.md`.
 
 ## 3. Releasing
 

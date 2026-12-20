@@ -118,7 +118,7 @@ class _SignalsSection extends ConsumerWidget {
                   for (final s in list)
                     ListTile(
                       contentPadding: EdgeInsets.zero,
-                      leading: Icon(s['kind'] == 'NEW_APP' ? Icons.new_releases_outlined : Icons.trending_up, color: context.fg.warn),
+                      leading: Icon(switch (s['kind']) { 'NEW_APP' => Icons.new_releases_outlined, 'WEB_BLOCKED' => Icons.shield_rounded, _ => Icons.trending_up }, color: context.fg.warn),
                       title: Text(s['title'] as String),
                       subtitle: Text('${s['detail']}\n${ago(DateTime.parse(s['createdAt'] as String))}'),
                       isThreeLine: true,

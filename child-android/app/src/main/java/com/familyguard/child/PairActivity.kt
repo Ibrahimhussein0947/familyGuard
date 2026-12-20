@@ -9,6 +9,9 @@ import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.ScrollView
 import android.widget.TextView
+import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
+import com.google.mlkit.vision.barcode.common.Barcode
 import org.json.JSONObject
 import kotlin.concurrent.thread
 
@@ -42,6 +45,17 @@ class PairActivity : Activity() {
             filters = arrayOf(android.text.InputFilter.LengthFilter(6))
         }
         col.addView(code)
+        col.addView(Ui.button(this, "Scan QR code instead") {
+            error.text = ""
+            val options = GmsBarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).build()
+            GmsBarcodeScanning.getClient(this, options).startScan()
+                .addOnSuccessListener { bc ->
+                    val c = PairingQr.parse(bc.rawValue)
+                    if (c != null) code.setText(c) else error.text = "That QR code is not a FamilyGuard pairing code."
+                }
+                .addOnCanceledListener { }
+                .addOnFailureListener { error.text = "The scanner is not available on this phone. Type the 6-digit code instead." }
+        })
         val name = EditText(this).apply { setText(Build.MODEL ?: "My phone"); hint = "Name of this phone"; setSingleLine() }
         col.addView(name)
         error = TextView(this).apply { setTextColor(android.graphics.Color.rgb(176, 0, 32)) }
@@ -88,16 +102,18 @@ class PairActivity : Activity() {
     private fun show(msg: String) = runOnUiThread { error.text = msg; pairBtn.isEnabled = true }
 
     companion object {
-        const val POLICY_VERSION = "1.0"
+        const val POLICY_VERSION = "1.1"
         private const val CONSENT_SHARED =
             "• Which apps are installed on this phone\n• How long and how often you use each app, per day\n" +
-            "• Whether this phone is online, and whether FamilyGuard still has the permissions it needs"
+            "• Whether this phone is online, and whether FamilyGuard still has the permissions it needs\n" +
+            "• Only while website rules or internet protection are on: the names of websites this phone looks up (for example example.com), counted per day. Never the pages, searches or what you type."
         private const val CONSENT_NOT_COLLECTED =
-            "Messages, calls, passwords, what you type, photos, what is on your screen, or websites you visit."
+            "Messages, calls, passwords, what you type, photos, what is on your screen, the pages you open or your searches."
         private const val CONSENT_CAN_DO =
             "• See the same usage numbers you can see in this app\n• Block specific apps (you will see a screen saying the app is blocked)\n" +
             "• Set daily time limits, bedtime, school and study time, and hours when games, social and video apps are allowed (you will see a screen when a rule applies)\n" +
             "• Block websites by domain. This uses a local VPN that only looks at website name lookups (DNS) on this phone; you will be asked to approve it, and Android shows a key icon while it is on.\n" +
+            "• Turn on internet protection: block adult, gambling, scam or phishing, and dangerous-content websites, and switch on safe search in Google, Bing, YouTube and DuckDuckGo. You are told which groups are on, and your parent is told when you try to open a blocked site, with its name. If your parent also turns on the AI check, names of websites FamilyGuard does not know yet are sent to your family's server and an AI to be classified. Only the name, never the page.\n" +
             "• See this phone's approximate last-known location — but only if your parent turns location sharing on later (it is off by default), and only after you are asked and separately agree to the location permission on this phone."
         private const val CONSENT_YOU =
             "• See everything your parent sees, on the main screen\n• Ask for more time\n" +

@@ -65,6 +65,7 @@ class _AlertsState extends ConsumerState<AlertsScreen> {
         'PROTECTION_RESTORED' => (Icons.lock, ChipKind.ok),
         'NEW_APP' => (Icons.new_releases_outlined, ChipKind.warn),
         'HEAVY_USAGE' => (Icons.trending_up, ChipKind.warn),
+        'WEB_BLOCKED' => (Icons.shield_rounded, ChipKind.warn),
         _ => (Icons.shield_outlined, ChipKind.warn),
       };
 
@@ -84,6 +85,7 @@ class _AlertsState extends ConsumerState<AlertsScreen> {
         'PROTECTION_RESTORED' => tr('Protected'),
         'NEW_APP' => tr('New app'),
         'HEAVY_USAGE' => tr('Screen time'),
+        'WEB_BLOCKED' => tr('Website blocked'),
         _ => tr('Safety'),
       };
 

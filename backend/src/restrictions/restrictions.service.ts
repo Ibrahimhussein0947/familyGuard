@@ -8,6 +8,8 @@ import { isoDate, localDate } from '../common/time';
 import { CommandsService } from '../commands/commands.service';
 import { SetTrustedContactsDto } from '../safety/safety.dto';
 import { hashPin, isWeakPin } from '../common/removal-pin';
+import { SetWebProtectionDto } from '../web-protection/web-protection.dto';
+import { policyBlock } from '../web-protection/web-rules';
 import { AppActionDto, SetLimitsDto, SetLocationSharingDto, SetRemovalPinDto, SetSchedulesDto, SetWebsitesDto } from './restrictions.dto';
 
 @Injectable()
@@ -22,7 +24,7 @@ export class RestrictionsService {
     const child = await this.prisma.childProfile.findUniqueOrThrow({ where: { id: childId } });
     const tz = await this.access.familyTimezone(child.familyId);
     const today = localDate(tz);
-    const [limits, schedules, restrictions, websites, grants, latestRequest, contacts] = await Promise.all([
+    const [limits, schedules, restrictions, websites, grants, latestRequest, contacts, webProt] = await Promise.all([
       this.prisma.screenTimeLimit.findMany({ where: { childId }, include: { category: true } }),
       this.prisma.schedule.findMany({ where: { childId } }),
       this.prisma.applicationRestriction.findMany({ where: { childId, state: 'BLOCKED' } }),
@@ -30,6 +32,7 @@ export class RestrictionsService {
       this.prisma.timeGrant.aggregate({ where: { childId, validDate: today }, _sum: { minutes: true } }),
       this.prisma.additionalTimeRequest.findFirst({ where: { childId }, orderBy: { createdAt: 'desc' } }),
       this.prisma.trustedContact.findMany({ where: { childId }, orderBy: { createdAt: 'asc' } }),
+      this.prisma.webProtectionSettings.findUnique({ where: { childId } }),
     ]);
     const body = {
       childId, serverTime: new Date().toISOString(), today: isoDate(today),
@@ -42,6 +45,8 @@ export class RestrictionsService {
       })),
       blockedApps: restrictions.map((r) => ({ packageName: r.packageName, reason: r.reason })),
       websiteRules: websites.map((w) => ({ mode: w.mode, domain: w.domain })),
+      // Which categories the phone blocks, safe search, and whether unknown names may go to the AI check. All off for a child nobody configured.
+      webProtection: policyBlock(webProt),
       locationSharingEnabled: child.locationSharingEnabled,
       trustedContactsOnly: child.trustedContactsOnly,
       // The phone checks a typed removal password against this offline. Never the password itself.
@@ -163,6 +168,12 @@ export class RestrictionsService {
       this.prisma.websiteRestriction.createMany({ data: [...unique.values()].map((r) => ({ childId, mode: r.mode, domain: r.domain, createdBy: userId })) }),
     ]);
     return this.afterPolicyChange(userId, child, 'WEBSITE_RULES_UPDATED', 'UPDATE_WEBSITE_RULE');
+  }
+
+  async setWebProtection(userId: string, childId: string, dto: SetWebProtectionDto) {
+    const child = await this.access.child(userId, childId);
+    await this.prisma.webProtectionSettings.upsert({ where: { childId }, create: { childId, ...dto }, update: { ...dto } });
+    return this.afterPolicyChange(userId, child, 'WEB_PROTECTION_UPDATED', 'UPDATE_WEBSITE_RULE');
   }
 
   /** Desired state is stored first (so it applies to devices paired later); commands go to every active device. */

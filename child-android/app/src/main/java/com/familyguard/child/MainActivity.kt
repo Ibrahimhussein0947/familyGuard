@@ -110,16 +110,24 @@ class MainActivity : Activity() {
                 CallScreening.requestIntent(this)?.let { startActivityForResult(it, 81) }
             }
         }
-        if (!DnsFilterService.rulesFromPolicy(Store.policy(this)).isEmpty) {
+        if (!DnsFilterService.rulesFromPolicy(Store.policy(this)).isEmpty || WebProtectionPolicy.fromPolicy(Store.policy(this)).needsFilter) {
             val vpnIntent = DnsFilterService.permissionIntent(this)
-            permRow("VPN permission (needed to block websites; only DNS lookups are filtered)", vpnIntent == null) {
+            permRow("VPN permission (needed to block websites and apply internet protection; only DNS lookups are filtered)", vpnIntent == null) {
                 vpnIntent?.let { startActivityForResult(it, 77) }
             }
         }
         val (trusted, contacts) = TrustedRules.fromPolicy(Store.policy(this))
         val notes = ArrayList<String>()
         if (trusted) notes.add("Trusted contacts is on: calls to and from numbers that are not on your parent's list (${contacts.size} approved) are rejected, except emergency numbers. FamilyGuard cannot control text messages." + (if (CallScreening.held(this)) "" else " It is not active yet: grant call screening above."))
-        if (!DnsFilterService.rulesFromPolicy(Store.policy(this)).isEmpty) notes.add("While website rules are on, FamilyGuard counts which websites (domain names only, never pages, searches or messages) were looked up, and your parent sees the totals by category.")
+        if (!DnsFilterService.rulesFromPolicy(Store.policy(this)).isEmpty || WebProtectionPolicy.fromPolicy(Store.policy(this)).needsFilter) notes.add("While website rules or internet protection are on, FamilyGuard counts which websites (domain names only, never pages, searches or messages) were looked up, and your parent sees the totals by category.")
+        WebProtectionPolicy.fromPolicy(Store.policy(this)).let { wp ->
+            if (wp.blocking) {
+                val names = wp.categories.joinToString(", ") { when (it) { WebCat.ADULT -> "adult"; WebCat.GAMBLING -> "gambling"; WebCat.HARMFUL -> "scam, phishing and malware"; WebCat.DANGEROUS -> "dangerous-content" } }
+                notes.add("Internet protection is on: websites in these groups are blocked: $names. If you try to open one, your parent is told, with the website name." +
+                    (if (wp.aiCheck) " Names of websites FamilyGuard does not know yet are sent to your family's server and an AI to be checked. Only the name, never the page, your searches or what you type." else ""))
+            }
+            if (wp.safeSearch) notes.add("Safe search is on for Google, Bing, YouTube and DuckDuckGo.")
+        }
         notes.add("The SOS button sends your parent an alert, with your location if you allow it.")
         if (Store.policy(this)?.optBoolean("locationSharingEnabled", false) == true) {
             notes.add("While location sharing is on, your family can be told where this phone last was, as often as your parent chooses. The message names a place such as School and does not show coordinates.")

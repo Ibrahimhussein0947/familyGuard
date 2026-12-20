@@ -68,6 +68,8 @@ enum RestrictionState {
 enum WebsiteRuleMode {
   BLOCK
   ALLOW
+  /// Internet protection never blocks this site (a category or AI block is overridden). Unlike ALLOW it does not turn on "only these websites".
+  UNBLOCK
 }
 
 enum ScheduleType {
@@ -146,6 +148,7 @@ enum ZoneKind {
 enum SignalKind {
   NEW_APP
   HEAVY_USAGE
+  WEB_BLOCKED
 }
 
 enum RecommendationKind {
@@ -333,6 +336,7 @@ model ChildProfile {
   safetySignals SafetySignal[]
   trustedContacts TrustedContact[]
   webUsage     WebDomainUsage[]
+  webProtection WebProtectionSettings?
 
   @@index([familyId])
   @@map("child_profiles")
@@ -962,4 +966,46 @@ model AiWeeklySummary {
 
   @@unique([childId, windowTo])
   @@map("ai_weekly_summaries")
+}
+
+/// What a domain is, for the internet protection filter. Filled from imported lists and, when a parent opts in, by an AI that
+/// sees only the domain name. A null category means "checked, nothing to block", kept so the AI is not asked twice.
+enum WebCategory {
+  ADULT
+  GAMBLING
+  HARMFUL
+  DANGEROUS
+}
+
+enum WebCategorySource {
+  LIST
+  AI
+}
+
+model WebDomainCategory {
+  domain     String            @id @db.VarChar(253)
+  category   WebCategory?
+  source     WebCategorySource
+  confidence Int               @default(100) @db.SmallInt
+  updatedAt  DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([category])
+  @@map("web_domain_categories")
+}
+
+/// Per child. No row means everything is off (the default); a parent switches each protection on deliberately.
+model WebProtectionSettings {
+  childId       String   @id @map("child_id") @db.Uuid
+  blockAdult    Boolean  @default(false) @map("block_adult")
+  blockGambling Boolean  @default(false) @map("block_gambling")
+  blockHarmful  Boolean  @default(false) @map("block_harmful")
+  blockDangerous Boolean @default(false) @map("block_dangerous")
+  safeSearch    Boolean  @default(false) @map("safe_search")
+  /// Opt-in: unknown domain names (never URLs or content) are sent to the server and an AI for a safety check.
+  aiCheck       Boolean  @default(false) @map("ai_check")
+  updatedAt     DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  child ChildProfile @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@map("web_protection_settings")
 }

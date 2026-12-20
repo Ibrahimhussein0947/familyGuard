@@ -16,6 +16,8 @@ class FakeWeb {
   List<Map<String, String>> rules;
   int devices;
   final bodies = <Map<String, dynamic>>[];
+  final protBodies = <Map<String, dynamic>>[];
+  Map<String, dynamic> prot = {'adult': false, 'gambling': false, 'harmful': false, 'dangerous': false, 'safeSearch': false, 'aiCheck': false, 'aiAvailable': true, 'blockedAlertsLast7Days': 0};
   http.Response j(Object o, [int c = 200]) => http.Response(jsonEncode(o), c, headers: {'content-type': 'application/json'});
 
   Future<http.Response> handle(http.Request r) async {
@@ -34,6 +36,13 @@ class FakeWeb {
       bodies.add(b);
       rules = [for (final x in (b['rules'] as List)) {'mode': x['mode'] as String, 'domain': x['domain'] as String}];
       return j({'commands': List.generate(devices, (i) => {'id': 'k$i', 'type': 'UPDATE_WEBSITE_RULE', 'status': 'PENDING', 'createdAt': DateTime.now().toIso8601String(), 'expiresAt': DateTime.now().add(const Duration(days: 1)).toIso8601String()})});
+    }
+    if (p == '/children/c1/web-protection') {
+      if (r.method == 'GET') return j(prot);
+      final b = jsonDecode(r.body) as Map<String, dynamic>;
+      protBodies.add(b);
+      prot = {...prot, 'adult': b['blockAdult'], 'gambling': b['blockGambling'], 'harmful': b['blockHarmful'], 'dangerous': b['blockDangerous'], 'safeSearch': b['safeSearch'], 'aiCheck': b['aiCheck']};
+      return j({'commands': List.generate(devices, (i) => {'id': 'p$i', 'type': 'UPDATE_WEBSITE_RULE', 'status': 'PENDING', 'createdAt': DateTime.now().toIso8601String(), 'expiresAt': DateTime.now().add(const Duration(days: 1)).toIso8601String()})});
     }
     if (p.startsWith('/children/c1/commands')) return j([]);
     return j({'message': 'not found: $p'}, 404);
@@ -157,5 +166,67 @@ void main() {
     await t.tap(find.widgetWithText(FilledButton, 'Block'));
     await settle(t);
     expect(find.textContaining('apply when a device is paired'), findsOneWidget);
+  });
+
+  testWidgets('Internet protection: everything starts off; one switch saves all six values and says it was sent', (t) async {
+    final fb = FakeWeb();
+    await boot(t, fb);
+    expect(find.text('Internet protection'), findsOneWidget);
+    expect(find.text('Off'), findsOneWidget);
+    await t.tap(find.widgetWithText(SwitchListTile, 'Adult websites'));
+    await settle(t);
+    expect(fb.protBodies.single, {'blockAdult': true, 'blockGambling': false, 'blockHarmful': false, 'blockDangerous': false, 'safeSearch': false, 'aiCheck': false});
+    expect(find.textContaining('Sent to 1 device'), findsOneWidget);
+    expect(find.text('1 on'), findsOneWidget);
+  });
+
+  testWidgets('Internet protection: the AI check needs a block turned on first, and asks before sending names anywhere', (t) async {
+    final fb = FakeWeb();
+    await boot(t, fb);
+    expect(find.textContaining('turn one on first'), findsOneWidget);
+    await t.tap(find.widgetWithText(SwitchListTile, 'AI check for unknown websites'), warnIfMissed: false);
+    await settle(t);
+    expect(fb.protBodies, isEmpty); // disabled: nothing was sent
+    await t.tap(find.widgetWithText(SwitchListTile, 'Gambling websites'));
+    await settle(t);
+    await t.tap(find.widgetWithText(SwitchListTile, 'AI check for unknown websites'));
+    await settle(t);
+    expect(find.text('Turn on the AI check?'), findsOneWidget);
+    expect(find.textContaining('only its name'), findsOneWidget);
+    await t.tap(find.text('Cancel'));
+    await settle(t);
+    expect(fb.protBodies.length, 1); // cancelling sends nothing
+    await t.tap(find.widgetWithText(SwitchListTile, 'AI check for unknown websites'));
+    await settle(t);
+    await t.tap(find.text('Turn on'));
+    await settle(t);
+    expect(fb.protBodies.last['aiCheck'], true);
+    expect(fb.protBodies.last['blockGambling'], true);
+  });
+
+  testWidgets('Internet protection: with no AI on the server the switch says so and stays off', (t) async {
+    final fb = FakeWeb();
+    fb.prot['aiAvailable'] = false;
+    await boot(t, fb);
+    expect(find.textContaining('needs an AI key'), findsOneWidget);
+    await t.tap(find.widgetWithText(SwitchListTile, 'Adult websites'));
+    await settle(t);
+    await t.tap(find.widgetWithText(SwitchListTile, 'AI check for unknown websites'), warnIfMissed: false);
+    await settle(t);
+    expect(find.text('Turn on the AI check?'), findsNothing);
+  });
+
+  testWidgets('Internet protection: "allow despite protection" saves its own rule and does not turn on "only these websites"', (t) async {
+    final fb = FakeWeb();
+    await boot(t, fb);
+    expect(find.textContaining('does not limit Ali to only these sites'), findsOneWidget);
+    await t.tap(find.text('Add a site'));
+    await settle(t);
+    await t.enterText(find.byType(TextFormField), 'https://www.Good-Site.com/x');
+    await t.tap(find.widgetWithText(FilledButton, 'Allow'));
+    await settle(t);
+    expect(fb.bodies.single['rules'], [{'mode': 'UNBLOCK', 'domain': 'good-site.com'}]);
+    expect(find.text('Only allowed sites'), findsNothing);
+    expect(find.text('good-site.com'), findsOneWidget);
   });
 }

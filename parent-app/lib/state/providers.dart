@@ -162,6 +162,10 @@ final aiSummaryProvider = FutureProvider.autoDispose.family<Map<String, dynamic>
 final policyProvider = FutureProvider.autoDispose.family<Map<String, dynamic>, String>(
     (ref, childId) async => await _get(ref, '/children/$childId/policy') as Map<String, dynamic>);
 
+/// Internet protection switches for a child, plus whether the server has an AI configured.
+final webProtectionProvider = FutureProvider.autoDispose.family<Map<String, dynamic>, String>(
+    (ref, childId) async => await _get(ref, '/children/$childId/web-protection') as Map<String, dynamic>);
+
 final restrictionsProvider = FutureProvider.autoDispose.family<Set<String>, String>((ref, childId) async {
   final j = await _get(ref, '/children/$childId/restrictions') as Map<String, dynamic>;
   return (j['apps'] as List).where((a) => a['state'] == 'BLOCKED').map((a) => a['packageName'] as String).toSet();

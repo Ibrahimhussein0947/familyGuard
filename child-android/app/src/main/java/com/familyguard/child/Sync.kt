@@ -27,6 +27,7 @@ object Sync {
             syncLostMode(c, verifier)
             uploadUsage(c, force = false)
             Browsing.upload(c)
+            WebProtection.reportBlocks(c)
             Store.setLastSync(c, System.currentTimeMillis(), null)
             "ok"
         } catch (e: CredentialsRevoked) {
@@ -291,6 +292,7 @@ object Sync {
         Ringer.stop(c)
         LostMode.disable(c)
         Browsing.clear(c)
+        WebProtection.clear(c)
         for (pkg in Store.blocked(c)) Enforcement.unblock(c, pkg)
         GuardService.stop(c)
         DnsFilterService.apply(c, null) // no rules: stops the website filter
@@ -351,6 +353,7 @@ object Sync {
     fun handleUnpaired(c: Context) {
         Store.log(c, "Device was unpaired by a guardian; lifting restrictions")
         Browsing.clear(c)
+        WebProtection.clear(c)
         Ringer.stop(c)
         LostMode.disable(c)
         for (pkg in Store.blocked(c)) Enforcement.unblock(c, pkg)

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../core/config.dart';
 import '../../core/format.dart';
@@ -154,11 +155,25 @@ class _CodeDialogState extends State<_CodeDialog> {
     final ss = left.inSeconds.remainder(60).toString().padLeft(2, '0');
     return AlertDialog(
       title: Text(tr('Enter this code on the phone')),
-      content: Column(mainAxisSize: MainAxisSize.min, children: [
+      content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
         Semantics(label: tr('Pairing code {join}', {'join': widget.code.split('').join(' ')}), child: Text('${widget.code.substring(0, 3)} ${widget.code.substring(3)}', style: const TextStyle(fontSize: 40, letterSpacing: 6, fontWeight: FontWeight.w800))),
+        const SizedBox(height: 12),
+        if (!expired) ...[
+          // Same short-lived, single-use code as above, as a QR for the child app's scanner. Always black on white so it scans in dark mode.
+          Semantics(
+            label: tr('QR code with the same pairing code'),
+            child: Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8)),
+              child: QrImageView(data: 'familyguard://pair?code=${widget.code}', size: 176, backgroundColor: Colors.white, errorCorrectionLevel: QrErrorCorrectLevel.M),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(tr('Or scan this QR code in the child app'), style: TextStyle(color: context.fg.muted, fontSize: 13)),
+        ],
         const SizedBox(height: 8),
         Text(expired ? tr('Expired. Close and create a new code.') : tr('Expires in {mm}:{ss} · works once', {'mm': mm, 'ss': ss}), style: TextStyle(color: expired ? context.fg.danger : context.fg.muted)),
-      ]),
+      ])),
       actions: [FilledButton(style: FilledButton.styleFrom(minimumSize: const Size(100, 44)), onPressed: () => Navigator.pop(context), child: Text(tr('Done')))],
     );
   }

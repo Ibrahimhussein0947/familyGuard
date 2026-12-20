@@ -21,6 +21,17 @@ class WebsiteFilterTest {
         assertFalse(r.isBlocked("a.school.example.com"))
     }
 
+    @Test fun allowDespiteProtectionOverridesProtectionButNeverTurnsOnOnlyTheseSites() {
+        val r = rules("UNBLOCK" to "fine.example")
+        assertTrue(r.isExplicitlyAllowed("fine.example")); assertTrue(r.isExplicitlyAllowed("www.fine.example"))
+        assertFalse(r.isExplicitlyAllowed("other.example"))
+        assertFalse(r.isBlocked("other.example")) // not "only these websites": everything else still opens
+        assertFalse(r.isBlocked("fine.example"))
+        assertTrue(r.isEmpty) // by itself it needs no tunnel
+        assertTrue(rules("ALLOW" to "a.com").isExplicitlyAllowed("sub.a.com"))
+        assertTrue(rules("BLOCK" to "a.com", "UNBLOCK" to "a.com").isBlocked("a.com")) // an explicit block still wins
+    }
+
     @Test fun tieBlockWins() {
         assertTrue(rules("BLOCK" to "a.com", "ALLOW" to "a.com").isBlocked("a.com"))
     }

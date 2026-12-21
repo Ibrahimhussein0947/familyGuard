@@ -218,6 +218,10 @@ final appIconsProvider = FutureProvider.autoDispose.family<Map<String, Uint8List
   return {for (final e in (j['icons'] as Map).entries) e.key as String: base64Decode(e.value as String)};
 });
 
+/// Phones that FamilyGuard support is about to release from this family: {id, deviceName, childName, releaseAt}.
+final pendingReleasesProvider = FutureProvider.autoDispose.family<List<Map<String, dynamic>>, String>(
+    (ref, familyId) async => (await _get(ref, '/families/$familyId/releases') as List).cast<Map<String, dynamic>>());
+
 final appsProvider = FutureProvider.autoDispose.family<List<AppEntry>, String>((ref, childId) async {
   final list = await _get(ref, '/children/$childId/apps') as List;
   final seen = <String>{};

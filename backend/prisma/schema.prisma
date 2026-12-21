@@ -431,6 +431,7 @@ model Device {
   pairings    DevicePairing[]
   consents    ConsentRecord[]
   apps        InstalledApplication[]
+  releases    DeviceRelease[]
   usage       ApplicationUsage[]
   commands    RemoteCommand[]
   remoteMedia RemoteMedia[]
@@ -533,6 +534,27 @@ model InstalledApplication {
   @@unique([deviceId, packageName])
   @@index([categoryId])
   @@map("installed_applications")
+}
+
+/// An admin's request to release a phone for a parent who cannot: carried out after a wait, unless cancelled.
+model DeviceRelease {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  deviceId       String    @map("device_id") @db.Uuid
+  familyId       String    @map("family_id") @db.Uuid
+  requestedById  String    @map("requested_by_id") @db.Uuid
+  requesterEmail String    @map("requester_email") @db.VarChar(254)
+  checked        String    @db.VarChar(300) // how the admin checked that the request really came from the parent
+  status         String    @default("PENDING") @db.VarChar(10) // PENDING, RELEASED, CANCELLED
+  releaseAt      DateTime  @map("release_at") @db.Timestamptz(6)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  endedAt        DateTime? @map("ended_at") @db.Timestamptz(6)
+  endedById      String?   @map("ended_by_id") @db.Uuid
+
+  device Device @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@index([familyId, status])
+  @@index([status, releaseAt])
+  @@map("device_releases")
 }
 
 /// App icons, stored once by the hash of their bytes, so phones with the same app share one copy and none can replace another's.

@@ -9,6 +9,7 @@ import '../../state/providers.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/child_page.dart';
 import '../../widgets/common.dart';
+import '../../widgets/pending_releases.dart';
 import '../ai/ai_summary_card.dart';
 import 'protection_health.dart';
 import '../../l10n/l10n.dart';
@@ -45,6 +46,7 @@ class _Dashboard extends ConsumerWidget {
     final pending = requests.where((r) => r.pending).toList();
 
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const PendingReleases(),
       if (child.activeDevices.isEmpty)
         SectionCard(
           icon: Icons.phone_android_rounded,

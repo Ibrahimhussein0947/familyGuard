@@ -33,6 +33,9 @@ import { AdminComplaintsController, ChildComplaintsController, ParentComplaintsC
 import { ComplaintsService } from './complaints/complaints.service';
 import { StaffAlertService } from './complaints/staff-alert.service';
 
+import { ReleaseController } from './devices/release.controller';
+import { ReleaseService } from './devices/release.service';
+
 @Module({
   imports: [
     ThrottlerModule.forRoot({
@@ -42,7 +45,7 @@ import { StaffAlertService } from './complaints/staff-alert.service';
     ScheduleModule.forRoot(),
     CommonModule, RetentionModule, AuthModule, FamiliesModule, DevicesModule, CommandsModule, RestrictionsModule, ScreenTimeModule, ReportsModule, InsightsModule, LocationModule, SafetyModule, FindModule, AiModule, CamerasModule, WebProtectionModule, RemoteCameraModule, CallsModule,
   ],
-  controllers: [AdminController, AdminLoginController, PlansController, ParentComplaintsController, ChildComplaintsController, AdminComplaintsController, BillingController, CheckoutController],
-  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }, AdminService, AdminAuthGuard, ComplaintsService, StaffAlertService, BillingService, CheckoutService, TelebirrClient],
+  controllers: [AdminController, AdminLoginController, PlansController, ParentComplaintsController, ChildComplaintsController, AdminComplaintsController, BillingController, CheckoutController, ReleaseController],
+  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }, AdminService, AdminAuthGuard, ReleaseService, ComplaintsService, StaffAlertService, BillingService, CheckoutService, TelebirrClient],
 })
 export class AppModule {}

@@ -25,7 +25,7 @@ const LOCK_MS = 15 * 60_000;
  * to the audit log, and none of that may appear here, so this is an allow-list.
  */
 export const STAFF_VISIBLE_ACTIONS = [
-  'ADMIN_PLAN_CHANGED', 'ADMIN_REPORT_VIEWED', 'SUPPORT_ACCESS_ALLOWED', 'SUPPORT_ACCESS_REMOVED', 'ADMIN_HELP_CHANGE', 'SUPPORT_HELP_ALLOWED', 'SUPPORT_HELP_REMOVED',
+  'ADMIN_PLAN_CHANGED', 'ADMIN_REPORT_VIEWED', 'SUPPORT_ACCESS_ALLOWED', 'SUPPORT_ACCESS_REMOVED', 'ADMIN_HELP_CHANGE', 'ADMIN_RELEASE_REQUESTED', 'ADMIN_RELEASE_CANCELLED', 'ADMIN_RELEASE_DONE', 'DEVICE_RELEASE_CANCELLED', 'SUPPORT_HELP_ALLOWED', 'SUPPORT_HELP_REMOVED',
   'ADMIN_PLAN_EDITED', 'ADMIN_PAYMENT_RECORDED', 'ADMIN_PAYMENT_VOIDED', 'ADMIN_CONTROL_VIEWED',
   'ADMIN_COMPLAINT_ANSWERED', 'ADMIN_LOGOUT', 'ADMIN_DOMAIN_BLOCKED', 'ADMIN_DOMAIN_UNBLOCKED',
   'ADMIN_LOGIN', 'ADMIN_LOGIN_FAILED', 'ADMIN_USER_SUSPENDED', 'ADMIN_USER_RESTORED', 'ADMIN_USER_SIGNED_OUT',
@@ -38,7 +38,7 @@ export const codeRequired = () => process.env.ADMIN_TWO_STEP === 'on';
 
 /** Things a guardian does to a child's phone. Only the name, time, person and origin are shown to staff, never what was found. */
 const CONTROL_ACTIONS = [
-  'PAIRING_CODE_CREATED', 'DEVICE_UNPAIRED', 'APP_BLOCKED', 'APP_UNBLOCKED', 'DEVICE_LOCATE_REQUESTED', 'DEVICE_RING_REQUESTED',
+  'PAIRING_CODE_CREATED', 'ADMIN_RELEASE_REQUESTED', 'ADMIN_RELEASE_CANCELLED', 'ADMIN_RELEASE_DONE', 'DEVICE_RELEASE_CANCELLED', 'DEVICE_UNPAIRED', 'APP_BLOCKED', 'APP_UNBLOCKED', 'DEVICE_LOCATE_REQUESTED', 'DEVICE_RING_REQUESTED',
   'LOST_MODE_ENABLED', 'LOST_MODE_DISABLED', 'ERASE_REQUESTED', 'ERASE_CANCELLED', 'CALL_ME_SENT', 'CALL_LOG_CLEARED',
   'LOCATION_CHECKINS_ON', 'LOCATION_CHECKINS_OFF', 'REMOTE_MEDIA_VIEWED', 'REMOTE_MEDIA_DELETED', 'TIME_REQUEST_APPROVED', 'TIME_REQUEST_DECLINED',
 ];
@@ -385,7 +385,7 @@ export class AdminService {
     return {
       guardians,
       devices: family.children.flatMap((c, i) => c.devices.map(({ id, ...d }) => ({
-        child: `Child ${i + 1}`, ...d, lostMode: !!d.lostModeUntil && d.lostModeUntil.getTime() > now, problems: problems({ id, ...d }),
+        child: `Child ${i + 1}`, deviceId: id, ...d, lostMode: !!d.lostModeUntil && d.lostModeUntil.getTime() > now, problems: problems({ id, ...d }),
         failures: failed.filter((f) => f.deviceId === id).map((f) => ({ type: f.type, at: f.createdAt, code: (f.result as { code?: unknown } | null)?.code ?? null })),
       }))),
       actions: rows.map((r) => ({

@@ -1522,6 +1522,12 @@ const Map<String, String> oromo = {
       'Eegumsi appii haquu dhorku banaadha.',
   'Uninstall guard is off. Ask {child} to turn it on in the FamilyGuard app.':
       'Eegumsi appii haquu dhorku cufaadha. {child} appii FamilyGuard keessatti akka banu gaafadhu.',
+  'Support will release a phone':
+      'Deeggarsi bilbila tokko gadhiisuuf jira',
+  '{device} ({child}) stops being protected on {time}. If you did not ask for this, cancel it now.':
+      '{device} ({child}) {time} irraa eegalee eegumsi isaa ni dhaabbata. Kana yoo hin gaafanne ta\'e amma haqaa.',
+  'Cancel the release':
+      'Gadhiisuu haqi',
   'Support access':
       'Hayyama deeggarsaa',
   'Let support see screen-time reports':

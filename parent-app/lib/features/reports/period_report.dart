@@ -127,7 +127,7 @@ class _BodyState extends ConsumerState<_Body> {
         SectionCard(icon: Icons.apps_rounded, title: tr('Most used apps'), child: Column(children: [
           for (final a in apps)
             Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Row(children: [
-              AppIcon.forLabel(a['label'] as String, size: 36),
+              ChildAppIcon(packageName: a['packageName'] as String?, label: a['label'] as String, size: 36),
               const SizedBox(width: 12),
               Expanded(child: Text(a['label'] as String, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600))),
               Text(tr('{ms} · {launches} opens', {'ms': fmtMs(a['ms'] as num), 'launches': a['launches']}), style: TextStyle(color: context.fg.muted, fontSize: 13)),

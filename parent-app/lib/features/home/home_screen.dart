@@ -235,7 +235,7 @@ class _UsageSection extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 6),
                     child: Row(children: [
-                      AppIcon.forLabel(a['label'] as String),
+                      ChildAppIcon(packageName: a['packageName'] as String?, label: a['label'] as String),
                       const SizedBox(width: 12),
                       Expanded(child: Text(a['label'] as String, style: const TextStyle(fontWeight: FontWeight.w600))),
                       Text(fmtMs(a['totalMs'] as num), style: TextStyle(color: context.fg.muted, fontWeight: FontWeight.w600)),

@@ -16,10 +16,10 @@ Google Play reviews parental-control apps closely. This page lists what the **ch
 | `POST_NOTIFICATIONS` | Lost-mode, ring and guard notices | `FindPhone`, `GuardService` | Standard notification prompt | Low |
 | `RECEIVE_BOOT_COMPLETED` | Restart protection after a reboot | `BootReceiver` | n/a | Low |
 | Call screening role (`BIND_SCREENING_SERVICE`) | Trusted contacts: reject calls to or from numbers not on the parent's list (calls only) | `TrustedCallScreeningService` | "Your parent turned on Trusted contacts. FamilyGuard rejects calls to and from numbers that are not on their list. Emergency numbers always work." | Medium: Android shows its own role prompt |
+| Accessibility service (`BIND_ACCESSIBILITY_SERVICE`, `isAccessibilityTool` not set) | Uninstall guard: closes the system screens where FamilyGuard could be uninstalled or switched off, and tells the parent. Off until switched on | `UninstallGuard`, `UninstallGuardRules` | The text of `uninstall_guard_description`, shown with an "I agree" button before Android's screen opens | **High:** allowed only as a parent-authorised parental control. Needs the Play accessibility declaration and a demo video |
 | Audio on the alarm stream (ring), battery state, shutdown broadcast | Find my phone: ring, battery in alerts, last location at shutdown | `FindPhone` | Notification: "FamilyGuard is ringing this phone." | Low |
 
 ## Things this app deliberately does not use
-- **Accessibility Service** (Play restricts it heavily). The app does not use it.
 - **SMS or call-log permissions.** Texts are not read or controlled.
 - **Screen recording, keystroke logging, microphone or camera access.**
 

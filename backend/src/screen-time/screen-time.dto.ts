@@ -1,7 +1,6 @@
 import { Type } from 'class-transformer';
 import {
-  ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsInt, IsOptional, IsString, Length, Matches, Max, MaxLength, Min, ValidateNested,
-} from 'class-validator';
+  ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsInt, IsOptional, IsString, Length, Matches, Max, MaxLength, Min, ValidateNested, IsBase64 } from 'class-validator';
 
 const PKG = /^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+$/;
 
@@ -20,6 +19,14 @@ export class AppEntryDto {
   @IsString() @Length(1, 120) label: string;
   @IsOptional() @IsString() @MaxLength(40) categoryKey?: string;
   @IsOptional() @IsBoolean() isSystem?: boolean;
+  @IsOptional() @Matches(/^[0-9a-f]{64}$/) iconHash?: string;
+}
+export class AppIconDto {
+  /** A small PNG, base64. */
+  @IsBase64() @MaxLength(28_000) png: string;
+}
+export class AppIconsDto {
+  @IsArray() @ArrayMinSize(1) @ArrayMaxSize(50) @ValidateNested({ each: true }) @Type(() => AppIconDto) icons: AppIconDto[];
 }
 export class AppsBatchDto {
   @IsArray() @ArrayMinSize(1) @ArrayMaxSize(1000) @ValidateNested({ each: true }) @Type(() => AppEntryDto) apps: AppEntryDto[];

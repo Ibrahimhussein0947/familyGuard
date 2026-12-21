@@ -116,15 +116,24 @@ export class DevicesService {
     return { accessToken: await this.deviceAccessToken(row.deviceId), refreshToken: next, expiresIn: DEVICE_ACCESS_TTL_S };
   }
 
+  /** The phone's uninstall guard closed a removal screen. Guardians are told; nothing about the screen itself is sent. */
+  async removalAttempt(deviceId: string) {
+    const d = await this.prisma.device.findUniqueOrThrow({ where: { id: deviceId }, include: { child: true } });
+    await this.audit.record({ actorDeviceId: deviceId, familyId: d.child.familyId, action: 'REMOVAL_ATTEMPT_BLOCKED', entity: 'devices', entityId: deviceId });
+    await this.notifications.notifyGuardians(d.child.familyId, 'RESTRICTION_FAILED', 'Tried to remove FamilyGuard',
+      `${d.child.displayName} tried to remove or switch off FamilyGuard on ${d.name}. The phone stopped it.`, { deviceId, childId: d.childId, kind: 'REMOVAL_ATTEMPT' });
+    return { ok: true };
+  }
+
   async heartbeat(deviceId: string, dto: HeartbeatDto) {
     const before = await this.prisma.device.findUnique({
-      where: { id: deviceId }, select: { removalProtection: true, lastSeenAt: true, lowBatteryAlertedAt: true, protectionLostAt: true, cameraConsent: true, callLogConsent: true },
+      where: { id: deviceId }, select: { removalProtection: true, lastSeenAt: true, lowBatteryAlertedAt: true, protectionLostAt: true, cameraConsent: true, callLogConsent: true, uninstallGuard: true },
     });
     await this.prisma.device.update({
       where: { id: deviceId },
       data: {
         lastSeenAt: new Date(), fcmToken: dto.fcmToken, enforcementTier: dto.enforcementTier, appVersion: dto.appVersion, osVersion: dto.osVersion,
-        removalProtection: dto.removalProtection, ...(dto.locationPermission !== undefined ? { locationPermission: dto.locationPermission } : {}),
+        removalProtection: dto.removalProtection, uninstallGuard: dto.uninstallGuard, ...(dto.locationPermission !== undefined ? { locationPermission: dto.locationPermission } : {}),
         ...(dto.cameraConsent !== undefined ? { cameraConsent: dto.cameraConsent } : {}), ...(dto.cameraPermission !== undefined ? { cameraPermission: dto.cameraPermission } : {}),
         ...(dto.callLogConsent !== undefined ? { callLogConsent: dto.callLogConsent } : {}), ...(dto.callLogPermission !== undefined ? { callLogPermission: dto.callLogPermission } : {}),
         ...(dto.callScreeningHeld !== undefined ? { callScreeningHeld: dto.callScreeningHeld } : {}),
@@ -138,6 +147,11 @@ export class DevicesService {
         dto.removalProtection === 'NONE'
           ? `${d.name} can now be uninstalled: removal protection was switched off. Check on ${d.child.displayName}'s phone.`
           : `Removal protection on ${d.name} was weakened.`, { deviceId, childId: d.childId, kind: 'PROTECTION_LOST' });
+    }
+    if (before?.uninstallGuard && dto.uninstallGuard === false) {
+      const d = await this.prisma.device.findUniqueOrThrow({ where: { id: deviceId }, include: { child: true } });
+      await this.notifications.notifyGuardians(d.child.familyId, 'RESTRICTION_FAILED', 'Uninstall guard turned off',
+        `The uninstall guard on ${d.name} was switched off. Check on ${d.child.displayName}'s phone.`, { deviceId, childId: d.childId, kind: 'GUARD_OFF' });
     }
     // The child switched the remote camera off on the phone: the guardians are told straight away, and anything still waiting is withdrawn.
     if (before?.cameraConsent && dto.cameraConsent === false) {
@@ -216,7 +230,7 @@ export class DevicesService {
     await this.access.child(userId, childId);
     return this.prisma.device.findMany({
       where: { childId }, orderBy: { createdAt: 'asc' },
-      select: { id: true, name: true, model: true, osVersion: true, appVersion: true, enforcementTier: true, removalProtection: true, locationPermission: true, cameraConsent: true, controlsAllowedAt: true, batteryPercent: true, batteryCharging: true, status: true, lastSeenAt: true, lastSyncAt: true, createdAt: true },
+      select: { id: true, name: true, model: true, osVersion: true, appVersion: true, enforcementTier: true, removalProtection: true, uninstallGuard: true, locationPermission: true, cameraConsent: true, controlsAllowedAt: true, batteryPercent: true, batteryCharging: true, status: true, lastSeenAt: true, lastSyncAt: true, createdAt: true },
     });
   }
 

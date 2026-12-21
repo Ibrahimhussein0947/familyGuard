@@ -1,5 +1,11 @@
 package com.familyguard.child
 
+import java.security.MessageDigest
+import java.io.ByteArrayOutputStream
+import android.util.Base64
+import android.graphics.Canvas
+import android.graphics.Bitmap
+import android.content.pm.PackageManager
 import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
 import android.content.Context
@@ -84,7 +90,31 @@ object Device {
         return s
     }
 
-    fun appsBatch(c: Context): JSONArray {
+    private const val ICON_PX = 72
+
+    class Icon(val hash: String, val base64: String)
+
+    /** Kept while the app is running, so an icon is drawn once per version of an app and not on every sync pass. */
+    private val iconCache = HashMap<String, Icon>()
+
+    /** The app's home-screen picture as a small PNG, or null when it cannot be drawn. */
+    private fun icon(pm: PackageManager, ri: android.content.pm.ResolveInfo): Icon? = try {
+        val pkg = ri.activityInfo.packageName
+        val key = pkg + ":" + pm.getPackageInfo(pkg, 0).lastUpdateTime
+        iconCache[key] ?: run {
+            val bmp = Bitmap.createBitmap(ICON_PX, ICON_PX, Bitmap.Config.ARGB_8888)
+            val draw = ri.loadIcon(pm)
+            draw.setBounds(0, 0, ICON_PX, ICON_PX)
+            draw.draw(Canvas(bmp))
+            val png = ByteArrayOutputStream().also { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+            bmp.recycle()
+            val hash = MessageDigest.getInstance("SHA-256").digest(png).joinToString("") { "%02x".format(it) }
+            Icon(hash, Base64.encodeToString(png, Base64.NO_WRAP)).takeIf { it.base64.length <= 28_000 }?.also { iconCache[key] = it }
+        }
+    } catch (e: Exception) { null }
+
+    /** @param icons filled with each icon by its hash, so the ones the server asks for can be sent */
+    fun appsBatch(c: Context, icons: MutableMap<String, String> = HashMap()): JSONArray {
         val pm = c.packageManager
         val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
         val seen = HashSet<String>()
@@ -96,6 +126,7 @@ object Device {
             val o = JSONObject().put("packageName", pkg)
                 .put("label", ri.loadLabel(pm).toString().ifBlank { pkg }.take(120))
                 .put("isSystem", info.flags and ApplicationInfo.FLAG_SYSTEM != 0)
+            icon(pm, ri)?.let { o.put("iconHash", it.hash); icons[it.hash] = it.base64 }
             when (info.category) {
                 ApplicationInfo.CATEGORY_GAME -> o.put("categoryKey", "games")
                 ApplicationInfo.CATEGORY_SOCIAL -> o.put("categoryKey", "social")

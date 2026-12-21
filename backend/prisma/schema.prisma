@@ -412,6 +412,7 @@ model Device {
   batteryCharging Boolean?        @map("battery_charging")
   lowBatteryAlertedAt DateTime?   @map("low_battery_alerted_at") @db.Timestamptz(6) // set while a low-battery alert is open; cleared once recovered
   protectionLostAt DateTime?      @map("protection_lost_at") @db.Timestamptz(6) // set when removal protection drops; cleared when it is restored
+  uninstallGuard   Boolean        @default(false) @map("uninstall_guard") // reported by the phone: the child switched the uninstall guard on
   protectionAlertCount Int        @default(0) @map("protection_alert_count") // escalation reminders sent for the current loss
   lostModeUntil   DateTime?       @map("lost_mode_until") @db.Timestamptz(6) // lost mode is on while this is in the future; it always expires
   lostModeSince   DateTime?       @map("lost_mode_since") @db.Timestamptz(6)
@@ -521,6 +522,7 @@ model InstalledApplication {
   label       String    @db.VarChar(120)
   categoryId  String?   @map("category_id") @db.Uuid
   isSystem    Boolean   @default(false) @map("is_system")
+  iconHash    String?   @map("icon_hash") @db.VarChar(64) // SHA-256 of the icon in app_icons; the picture may arrive after the app list
   firstSeenAt DateTime  @default(now()) @map("first_seen_at") @db.Timestamptz(6)
   lastSeenAt  DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz(6)
   uninstalledAt DateTime? @map("uninstalled_at") @db.Timestamptz(6)
@@ -531,6 +533,15 @@ model InstalledApplication {
   @@unique([deviceId, packageName])
   @@index([categoryId])
   @@map("installed_applications")
+}
+
+/// App icons, stored once by the hash of their bytes, so phones with the same app share one copy and none can replace another's.
+model AppIcon {
+  hash      String   @id @db.VarChar(64)
+  png       Bytes
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@map("app_icons")
 }
 
 model ApplicationUsage {

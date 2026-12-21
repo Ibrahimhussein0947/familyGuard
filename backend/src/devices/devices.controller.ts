@@ -41,4 +41,8 @@ export class DevicesController {
   /** The phone tells the family about the removal password: a run of wrong tries, or a removal that the password allowed. */
   @Post('device/removal-pin-events') @HttpCode(200) @UseGuards(DeviceAuthGuard) @Throttle({ default: { limit: 10, ttl: 60_000 } })
   removalPinEvent(@CurrentDevice() d: AuthDevice, @Body() dto: RemovalPinEventDto) { return this.svc.removalPinEvent(d.id, dto); }
+
+  /** The uninstall guard closed a screen where the app could be removed or switched off. */
+  @Post('device/removal-attempts') @HttpCode(200) @UseGuards(DeviceAuthGuard) @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  removalAttempt(@CurrentDevice() d: AuthDevice) { return this.svc.removalAttempt(d.id); }
 }

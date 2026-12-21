@@ -125,6 +125,7 @@ class _AppsState extends ConsumerState<AppsScreen> {
         subtitle: (c) => c.activeDevices.isEmpty ? tr('No device paired') : c.activeDevices.map((d) => d.name).join(', '),
         onRefresh: (c) async {
           ref.invalidate(appsProvider(c.id));
+          ref.invalidate(appIconsProvider(c.id));
           ref.invalidate(commandsProvider(c.id));
           ref.invalidate(restrictionsProvider(c.id));
           ref.invalidate(policyProvider(c.id));
@@ -231,7 +232,7 @@ class _AppRow extends StatelessWidget {
   Widget build(BuildContext context) => SectionCard(
         onTap: command == null ? null : onDetails,
         child: Row(children: [
-          AppIcon.forLabel(app.label, size: 46),
+          ChildAppIcon(packageName: app.packageName, label: app.label, size: 46),
           const SizedBox(width: 12),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(app.label, style: const TextStyle(fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis),

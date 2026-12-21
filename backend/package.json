@@ -11,6 +11,7 @@
     "db:migrate": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
     "import:domains": "tsx scripts/import-web-list.ts",
+    "admin:create": "tsx scripts/create-admin.ts",
     "test:db": "tsx --test tests/db/*.test.ts",
     "test": "jest --runInBand"
   },

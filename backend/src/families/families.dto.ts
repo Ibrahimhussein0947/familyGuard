@@ -1,4 +1,8 @@
-import { IsInt, IsString, Length, Max, Min } from 'class-validator';
+import { IsInt, IsString, Length, Max, Min, IsBoolean } from 'class-validator';
+
+export class SupportAccessDto {
+  @IsBoolean() enabled: boolean;
+}
 
 export class CreateChildDto {
   @IsString() @Length(1, 60) displayName: string;

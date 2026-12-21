@@ -1,0 +1,409 @@
+'use strict';
+// The session is kept for this browser tab only (it survives a reload; closing the tab ends it).
+let token = null;
+let role = null;
+let view = 'health';
+let page = 1;
+let search = '';
+
+const $ = (selector) => document.querySelector(selector);
+
+/** Builds elements with textContent only, so data from the server can never run as HTML. */
+function el(tag, attributes = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(attributes)) {
+    if (key.startsWith('on')) node.addEventListener(key.slice(2), value);
+    else node.setAttribute(key, value);
+  }
+  node.append(...children.map((c) => (c === null || c === undefined ? '-' : c)));
+  return node;
+}
+
+async function api(path, body) {
+  const res = await fetch(window.API_BASE + path, {
+    method: body ? 'POST' : 'GET',
+    headers: { ...(body && { 'Content-Type': 'application/json' }), ...(token && { Authorization: `Bearer ${token}` }) },
+    body: body && JSON.stringify(body),
+  }).catch(() => { throw new Error('Cannot reach the server'); });
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 401 && token) { signOut('Your session ended. Sign in again.'); }
+  if (!res.ok) throw new Error(res.status === 429 ? 'Too many tries. Wait a minute.' : [data.message].flat().join(', ') || `Error ${res.status}`);
+  return data;
+}
+
+function signOut(message = '') {
+  token = null;
+  sessionStorage.removeItem('session');
+  $('#content').replaceChildren();
+  $('#panel').hidden = true;
+  $('#login').hidden = false;
+  $('#login .error').textContent = message;
+}
+
+const date = (value) => (value ? new Date(value).toLocaleString() : '-');
+
+function table(headings, rows) {
+  if (!rows.length) return el('p', {}, 'Nothing to show.');
+  return el('div', { class: 'scroll' }, el('table', {},
+    el('thead', {}, el('tr', {}, ...headings.map((h) => el('th', {}, h)))),
+    el('tbody', {}, ...rows.map((cells) => el('tr', {}, ...cells.map((c) => el('td', {}, c)))))));
+}
+
+/** Resolves to the typed reason (and chosen plan when a list is given), or null if cancelled. */
+function ask(title, text, plans, answering = false) {
+  const dialog = $('#confirm');
+  const select = dialog.querySelector('select');
+  dialog.querySelector('.plan').hidden = !plans;
+  dialog.querySelector('.resolve').hidden = !answering;
+  dialog.querySelector('.field').textContent = answering ? 'Your answer (the sender reads this)' : 'Reason (saved in the audit log)';
+  const input = dialog.querySelector('textarea');
+  input.maxLength = answering ? 1000 : 300;
+  select.replaceChildren(...(plans || []).map((p) => el('option', { value: p.code }, p.name)));
+  dialog.querySelector('h2').textContent = title;
+  dialog.querySelector('p').textContent = text;
+  dialog.querySelector('form').reset();
+  dialog.returnValue = '';
+  dialog.showModal();
+  return new Promise((resolve) => dialog.addEventListener('close',
+    () => resolve(dialog.returnValue === 'ok' ? { reason: input.value.trim(), planCode: select.value, resolve: dialog.querySelector('[name=resolve]').checked } : null), { once: true }));
+}
+
+function action(label, user, path, explanation) {
+  return el('button', {
+    onclick: async () => {
+      const answer = await ask(`${label}: ${user.email}`, explanation);
+      if (!answer || !answer.reason) return;
+      const { reason } = answer;
+      try {
+        await api(`/admin/users/${user.id}/${path}`, { reason });
+        await load();
+        $('#message').textContent = `Done: ${label.toLowerCase()} for ${user.email}`;
+      } catch (e) { $('#message').textContent = e.message; }
+    },
+  }, label);
+}
+
+function userActions(user) {
+  if (user.role !== 'PARENT') return 'Staff account';
+  const box = el('span', { class: 'actions' },
+    action('Sign out', user, 'sign-out', 'Ends this person\'s sessions. An open app can keep working for up to 15 minutes.'));
+  if (role === 'ADMIN') {
+    box.append(user.status === 'SUSPENDED'
+      ? action('Restore', user, 'restore', 'The person can sign in again.')
+      : action('Suspend', user, 'suspend', 'They cannot sign in and stop getting phone alerts, except a child\'s SOS. Rules on the child\'s phone stay on.'));
+  }
+  return box;
+}
+
+function planButton(family) {
+  return el('button', {
+    onclick: async () => {
+      try {
+        const answer = await ask(`Change plan: ${family.name}`, 'No payment is taken. The plan changes at once.', await api('/plans'));
+        if (!answer || !answer.reason) return;
+        await api(`/admin/families/${family.id}/plan`, answer);
+        await load();
+        $('#message').textContent = `Plan changed for ${family.name}`;
+      } catch (e) { $('#message').textContent = e.message; }
+    },
+  }, 'Change plan');
+}
+
+const hours = (ms) => `${Math.floor(ms / 3600000)} h ${Math.round((ms % 3600000) / 60000)} min`;
+
+async function showReports(family) {
+  $('#message').textContent = '';
+  try {
+    const children = await api(`/admin/families/${family.id}/children`);
+    const child = el('select', {}, ...children.map((c) => el('option', { value: c.id }, c.displayName)));
+    const kind = el('select', {}, el('option', { value: 'day' }, 'Day'), el('option', { value: 'weekly' }, 'Week'), el('option', { value: 'monthly' }, 'Month'));
+    const day = el('input', { type: 'date' });
+    day.value = new Date().toISOString().slice(0, 10);
+    const output = el('div');
+    const show = el('button', {
+      onclick: async () => {
+        try {
+          const r = await api(`/admin/families/${family.id}/children/${child.value}/report?${new URLSearchParams({ kind: kind.value, date: day.value })}`);
+          output.replaceChildren(
+            el('h2', {}, `${r.childName}: ${r.from} to ${r.to}`),
+            el('p', {}, `Total ${hours(r.totalMs)}. Daily average ${hours(r.dailyAverageMs)}. Days over the limit: ${r.deviceLimitDaysExceeded}.`),
+            table(['App', 'Category', 'Time', 'Opened'], r.topApps.map((a) => [a.label, a.category, hours(a.ms), String(a.launches)])));
+          $('#message').textContent = '';
+        } catch (e) { $('#message').textContent = e.message; }
+      },
+    }, 'Show report');
+    $('#search').hidden = true;
+    $('#add').hidden = true;
+    $('#pager').hidden = true;
+    $('#content').replaceChildren(el('h2', {}, `Reports: ${family.name}`),
+      el('p', {}, 'Allowed by the parent. Each view is saved in the audit log.'),
+      el('div', { class: 'actions' }, child, kind, day, show), output);
+  } catch (e) { $('#message').textContent = e.message; }
+}
+
+function familyActions(family) {
+  const box = el('span', { class: 'actions' });
+  if (role === 'ADMIN') box.append(planButton(family), paymentButton(family), el('button', { onclick: () => showControl(family) }, 'Who controls'));
+  box.append(family.reportsOpenUntil
+    ? el('button', { onclick: () => showReports(family) }, 'Reports')
+    : el('span', {}, 'Reports: parent has not allowed'));
+  return box;
+}
+
+async function setDomain(domain, category) {
+  const unblock = category === 'NONE';
+  const answer = await ask(`${unblock ? 'Unblock' : 'Block'}: ${domain}`, unblock
+    ? 'Phones with internet protection stop blocking it at their next update.'
+    : 'Every child with this category switched on will be blocked from it.');
+  if (!answer || !answer.reason) return;
+  try {
+    await api('/admin/domains', { domain, category, reason: answer.reason });
+    await load();
+    $('#message').textContent = `Done: ${unblock ? 'unblocked' : 'blocked'} ${domain}`;
+  } catch (e) { $('#message').textContent = e.message; }
+}
+
+function answerButton(complaint) {
+  return el('button', {
+    onclick: async () => {
+      const answer = await ask(`Answer ${complaint.from}`, complaint.message, null, true);
+      if (!answer || !answer.reason) return;
+      try {
+        await api(`/admin/complaints/${complaint.id}/answer`, { reply: answer.reason, resolve: answer.resolve });
+        await load();
+        $('#message').textContent = answer.resolve ? 'Answered and solved' : 'Answered';
+      } catch (e) { $('#message').textContent = e.message; }
+    },
+  }, 'Answer');
+}
+
+/** A small form in a dialog. Resolves to the values, or null if cancelled. */
+function fill(title, text, fields) {
+  const inputs = fields.map((f) => {
+    let input;
+    if (f.options) input = el('select', { name: f.name }, ...f.options.map(([value, label]) => el('option', { value }, label)));
+    else input = el('input', { name: f.name, type: f.type || 'text' });
+    if (f.type === 'checkbox') input.checked = f.value;
+    else if (!f.options) {
+      input.required = true;
+      if (f.type === 'number') { input.step = f.step || '1'; input.min = '0'; }
+      if (f.value !== undefined) input.value = f.value;
+    }
+    return [f, input];
+  });
+  const cancel = el('button', { value: 'cancel' }, 'Cancel');
+  cancel.formNoValidate = true;
+  const form = el('form', { method: 'dialog' }, el('h2', {}, title), el('p', {}, text),
+    ...inputs.map(([f, input]) => (f.type === 'checkbox' ? el('label', { class: 'check' }, input, f.label) : el('label', {}, f.label, input))),
+    el('menu', {}, cancel, el('button', { value: 'ok' }, 'Save')));
+  const dialog = el('dialog', {}, form);
+  document.body.append(dialog);
+  dialog.showModal();
+  return new Promise((resolve) => dialog.addEventListener('close', () => {
+    const ok = dialog.returnValue === 'ok';
+    dialog.remove();
+    const value = ([f, i]) => (f.type === 'checkbox' ? i.checked : f.type === 'number' ? Number(i.value) : i.value.trim());
+    resolve(ok ? Object.fromEntries(inputs.map((pair) => [pair[0].name, value(pair)])) : null);
+  }, { once: true }));
+}
+
+/** Runs a change, reloads the list and says what happened. */
+async function change(request, done) {
+  try {
+    await request();
+    await load();
+    $('#message').textContent = done;
+  } catch (e) { $('#message').textContent = e.message; }
+}
+
+const money = (cents, currency) => `${(cents / 100).toFixed(2)} ${currency}`;
+
+function paymentButton(family) {
+  return el('button', {
+    onclick: async () => {
+      let plans;
+      try { plans = (await api('/admin/plans')).filter((p) => p.active && p.priceCents > 0); } catch (e) { $('#message').textContent = e.message; return; }
+      const values = await fill(`Record payment: ${family.name}`, 'Enter a payment you already received. No money is charged from here.', [
+        { name: 'planCode', label: 'Plan', options: plans.map((p) => [p.code, `${p.name}: ${money(p.priceCents, p.currency)} a month`]) },
+        { name: 'months', label: 'Months paid', type: 'number', value: 1 },
+        { name: 'amount', label: 'Amount received', type: 'number', step: '0.01' },
+        { name: 'method', label: 'Paid by', options: [['MOBILE_MONEY', 'Mobile money'], ['BANK', 'Bank'], ['CASH', 'Cash'], ['CARD', 'Card'], ['OTHER', 'Other']] },
+        { name: 'reference', label: 'Receipt or transaction number' },
+      ]);
+      if (values) await change(() => api(`/admin/families/${family.id}/payments`, values), `Payment saved for ${family.name}`);
+    },
+  }, 'Record payment');
+}
+
+async function editPlan(plan) {
+  const values = await fill(plan ? `Edit plan: ${plan.code}` : 'New plan', 'A new price applies to payments recorded from now on.', [
+    { name: 'code', label: 'Code (capital letters)', value: plan?.code },
+    { name: 'name', label: 'Name', value: plan?.name },
+    { name: 'price', label: 'Price for one month', type: 'number', step: '0.01', value: plan ? plan.priceCents / 100 : '' },
+    { name: 'currency', label: 'Currency (ETB, USD...)', value: plan?.currency || 'ETB' },
+    { name: 'maxChildren', label: 'Children allowed', type: 'number', value: plan?.maxChildren || 1 },
+    { name: 'active', label: 'Offered to families', type: 'checkbox', value: plan ? plan.active : true },
+    { name: 'reason', label: 'Reason (saved in the audit log)' },
+  ]);
+  if (values) await change(() => api('/admin/plans', values), `Plan ${values.code} saved`);
+}
+
+async function showControl(family) {
+  try {
+    const data = await api(`/admin/families/${family.id}/control`);
+    $('#search').hidden = true;
+    $('#pager').hidden = true;
+    $('#message').textContent = '';
+    $('#content').replaceChildren(el('h2', {}, `Who controls: ${family.name}`),
+      el('p', {}, 'IP is the network address the person connected from, not a place on a map. This view is saved in the audit log.'),
+      el('h2', {}, 'People who can control'),
+      table(['Email', 'Role', 'Last sign-in', 'From IP'], data.guardians.map((g) => [g.email, g.role, date(g.lastSignInAt), g.lastSignInIp || '-'])),
+      el('h2', {}, "Children's phones"),
+      table(['Child', 'Phone', 'System', 'App', 'Status', 'Last seen', 'Last sync', 'Battery', 'Protection'], data.devices.map((d) => [d.child, d.model || '-',
+        `${d.platform} ${d.osVersion || ''}`, d.appVersion || '-', d.status, date(d.lastSeenAt), date(d.lastSyncAt),
+        d.batteryPercent === null ? '-' : `${d.batteryPercent}%${d.batteryCharging ? ' charging' : ''}`, `${d.enforcementTier}, removal: ${d.removalProtection}`])),
+      el('h2', {}, 'Device problems'),
+      ...(data.devices.some((d) => d.problems.length || d.failures.length)
+        ? data.devices.filter((d) => d.problems.length || d.failures.length).map((d) => el('div', { class: 'wrap' }, el('b', {}, `${d.child}: ${d.model || 'phone'}`),
+          ...d.problems.map((p) => el('div', {}, p)), ...d.failures.map((f) => el('div', {}, `Failed ${f.type.replaceAll('_', ' ').toLowerCase()} (${f.code || 'no code'}) on ${date(f.at)}`))))
+        : [el('p', {}, 'No problems found.')]),
+      el('h2', {}, 'Latest control actions'),
+      table(['When', 'Action', 'By', 'Using', 'From IP'], data.actions.map((a) => [date(a.at), a.action.replaceAll('_', ' ').toLowerCase(), a.by || '-', a.from || '-', a.ip || '-'])));
+  } catch (e) { $('#message').textContent = e.message; }
+}
+
+const views = {
+  async health() {
+    const [stats, commands] = await Promise.all([api('/admin/stats'), api('/admin/command-health')]);
+    const card = (label, value) => el('div', { class: 'card' }, el('b', {}, String(value)), el('span', {}, label));
+    return el('div', { class: 'cards' },
+      card('Accounts', stats.users), card('Families', stats.families), card('Children', stats.children),
+      card('Devices', stats.devices), card('Active devices', stats.activeDevices),
+      card('Commands run (24 h)', commands.executedRate === null ? '-' : `${Math.round(commands.executedRate * 100)}%`),
+      card('Average time to run', commands.avgSecondsToExecute === null ? '-' : `${commands.avgSecondsToExecute.toFixed(1)} s`),
+      card('Complaints waiting', stats.openComplaints), card('Failed commands (24 h)', commands.last24h.FAILED || 0));
+  },
+  async users(data) {
+    return table(['Email', 'Role', 'Status', 'Families', 'Created', 'Actions'],
+      data.items.map((u) => [u.email, u.role, u.status, String(u.families), date(u.createdAt), userActions(u)]));
+  },
+  async families(data) {
+    return table(['Family', 'Owner', 'Guardians', 'Children', 'Devices', 'Plan', 'Created', 'Actions'],
+      data.items.map((f) => [f.name, f.ownerEmail, String(f.guardians), String(f.children), String(f.devices), f.plan, date(f.createdAt), familyActions(f)]));
+  },
+  async domains(data) {
+    return table(['Website', 'Category', 'Added by', 'Changed', 'Actions'],
+      data.items.map((d) => [d.domain, d.category, d.source, date(d.updatedAt),
+        role === 'ADMIN' ? el('button', { onclick: () => setDomain(d.domain, 'NONE') }, 'Unblock') : '-']));
+  },
+  async complaints(data) {
+    const wrap = (text) => el('div', { class: 'wrap' }, text);
+    const stack = (...lines) => el('div', { class: 'wrap' }, ...lines.map((line) => el('div', {}, line)));
+    return table(['From', 'Message and answer', 'Status'], data.items.map((c) => [
+      stack(c.from, c.familyName, date(c.createdAt)),
+      stack(`${c.category}: ${c.message}`, c.reply ? `Answer: ${c.reply}` : 'Not answered yet'),
+      el('div', {}, el('div', {}, c.status), answerButton(c))]));
+  },
+  async payments(data) {
+    const totals = (label, list) => el('div', { class: 'card' }, el('b', {}, list.map((t) => money(t.cents, t.currency)).join(', ') || '0'), el('span', {}, label));
+    const voidButton = (p) => el('button', {
+      onclick: async () => {
+        const values = await fill('Cancel this payment?', 'Use this for a mistake. The family keeps its plan until you change it.', [{ name: 'reason', label: 'Reason (saved in the audit log)' }]);
+        if (values) await change(() => api(`/admin/payments/${p.id}/void`, values), 'Payment cancelled');
+      },
+    }, 'Cancel');
+    return el('div', {}, el('div', { class: 'cards' }, totals('Received this month', data.thisMonth), totals('Received in total', data.allTime)),
+      table(['When', 'Family', 'Plan', 'Amount', 'Months', 'Paid by', 'Receipt', 'Status'], data.items.map((p) => [date(p.createdAt), p.ownerEmail || p.familyName,
+        p.planCode, money(p.amountCents, p.currency), String(p.months), p.method, p.reference, p.voidedAt ? 'Cancelled' : voidButton(p)])));
+  },
+  async plans(data) {
+    return el('div', {}, el('button', { onclick: () => editPlan(null) }, 'New plan'),
+      table(['Code', 'Name', 'Price a month', 'Children', 'Offered', 'Actions'], data.map((p) => [p.code, p.name, money(p.priceCents, p.currency),
+        String(p.maxChildren), p.active ? 'Yes' : 'No', el('button', { onclick: () => editPlan(p) }, 'Edit')])));
+  },
+  async audit(data) {
+    return table(['When', 'Action', 'By', 'Target', 'Reason', 'IP'],
+      data.items.map((a) => [date(a.createdAt), a.action, a.actorEmail, a.targetId, a.details && [a.details.domain, a.details.plan, a.details.reason || a.details.email].filter(Boolean).join(' · '), a.ip]));
+  },
+};
+
+async function load() {
+  const current = view;
+  const paged = current !== 'health' && current !== 'plans';
+  $('#message').textContent = 'Loading...';
+  $('#search').hidden = !['users', 'families', 'domains'].includes(current);
+  $('#search').q.placeholder = current === 'domains' ? 'Search websites' : 'Search by email';
+  $('#add').hidden = current !== 'domains' || role !== 'ADMIN';
+  document.querySelectorAll('nav button').forEach((b) => b.classList.toggle('on', b.dataset.view === current));
+  try {
+    const query = new URLSearchParams({ page, ...(search && { search }) });
+    const data = paged ? await api(`/admin/${current}?${query}`) : current === 'plans' ? await api('/admin/plans') : null;
+    const node = await views[current](data);
+    if (current !== view || !token) return; // the person moved on while we were loading
+    $('#content').replaceChildren(node);
+    $('#message').textContent = '';
+    $('#pager').hidden = !paged;
+    if (paged) {
+      const pages = Math.max(1, Math.ceil(data.total / data.pageSize));
+      $('#pager span').textContent = `Page ${data.page} of ${pages} (${data.total})`;
+      $('#prev').disabled = data.page <= 1;
+      $('#next').disabled = data.page >= pages;
+    }
+  } catch (e) {
+    if (current === view) $('#message').textContent = e.message;
+  }
+}
+
+async function start(session) {
+  token = session.accessToken;
+  role = session.role;
+  $('#who').textContent = `${session.email} (${role})`;
+  document.querySelectorAll('[data-admin]').forEach((node) => { node.hidden = role !== 'ADMIN'; });
+  $('#login').hidden = true;
+  $('#panel').hidden = false;
+  view = 'health';
+  await load();
+}
+
+$('#login').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const form = event.target;
+  form.querySelector('.error').textContent = '';
+  try {
+    const { code, ...fields } = Object.fromEntries(new FormData(form));
+    const session = await api('/admin/login', { ...fields, ...(code && { code }), remember: form.remember.checked });
+    sessionStorage.setItem('session', JSON.stringify(session));
+    form.reset();
+    await start(session);
+  } catch (e) { form.querySelector('.error').textContent = e.message; }
+});
+
+document.querySelectorAll('nav button').forEach((button) => button.addEventListener('click', () => {
+  view = button.dataset.view;
+  page = 1;
+  search = '';
+  $('#search').reset();
+  $('#content').replaceChildren();
+  load();
+}));
+$('#search').addEventListener('submit', (event) => { event.preventDefault(); search = event.target.q.value.trim(); page = 1; load(); });
+$('#prev').addEventListener('click', () => { page -= 1; load(); });
+$('#next').addEventListener('click', () => { page += 1; load(); });
+$('#logout').addEventListener('click', async () => {
+  try { await api('/admin/logout', {}); } catch { /* the session is dropped here either way */ }
+  signOut();
+});
+$('#add').addEventListener('submit', (event) => {
+  event.preventDefault();
+  const form = event.target;
+  setDomain(form.domain.value.trim().toLowerCase(), form.category.value);
+});
+
+// ask the server whether it wants the authenticator code
+api('/admin/login-options').then(({ codeRequired }) => {
+  $('#code-field').hidden = !codeRequired;
+  $('#login').code.required = codeRequired;
+}).catch(() => {});
+
+const saved = sessionStorage.getItem('session');
+if (saved) start(JSON.parse(saved));

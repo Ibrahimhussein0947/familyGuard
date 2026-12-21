@@ -4,5 +4,5 @@ import { ReportsService } from './reports.service';
 import { PeriodSummaryService } from './period-summary.service';
 import { WeeklySummaryService } from './weekly-summary.service';
 
-@Module({ controllers: [ReportsController], providers: [ReportsService, WeeklySummaryService, PeriodSummaryService] })
+@Module({ controllers: [ReportsController], providers: [ReportsService, WeeklySummaryService, PeriodSummaryService], exports: [ReportsService] })
 export class ReportsModule {}

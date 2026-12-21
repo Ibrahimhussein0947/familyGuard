@@ -20,7 +20,7 @@ npx prisma migrate deploy
 npm run build
 
 echo "==> Starting backend on :3000 (log: backend/backend.log)"
-CORS_ORIGINS=http://localhost:8081 FG_DISABLE_THROTTLE=1 PORT=3000 npm start > backend.log 2>&1 &
+CORS_ORIGINS=http://localhost:8081,http://localhost:8082 FG_DISABLE_THROTTLE=1 PORT=3000 npm start > backend.log 2>&1 &
 BACKEND_PID=$!
 trap 'echo; echo "Stopping backend"; kill $BACKEND_PID 2>/dev/null || true' EXIT
 for _ in $(seq 1 30); do

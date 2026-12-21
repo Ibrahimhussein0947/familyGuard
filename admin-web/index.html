@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src http: https:; form-action 'none'; base-uri 'none'">
+  <title>FamilyGuard Admin</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <form id="login" class="card" autocomplete="off">
+    <h1>FamilyGuard Admin</h1>
+    <label>Email <input name="email" type="email" required autocomplete="username"></label>
+    <label>Password <input name="password" type="password" required autocomplete="current-password"></label>
+    <label id="code-field" hidden>6-digit code <input name="code" inputmode="numeric" pattern="\d{6}" maxlength="6" autocomplete="one-time-code"></label>
+    <label class="check"><input name="remember" type="checkbox"> Keep me signed in for 12 hours</label>
+    <button>Sign in</button>
+    <p class="error" role="alert"></p>
+  </form>
+
+  <div id="panel" hidden>
+    <header>
+      <strong>FamilyGuard Admin</strong>
+      <nav>
+        <button data-view="health">Health</button>
+        <button data-view="users">Accounts</button>
+        <button data-view="families">Families</button>
+        <button data-view="domains">Blocked websites</button>
+        <button data-view="complaints">Complaints</button>
+        <button data-view="payments" data-admin>Payments</button>
+        <button data-view="plans" data-admin>Plans</button>
+        <button data-view="audit">Audit log</button>
+      </nav>
+      <span id="who"></span>
+      <button id="logout">Sign out</button>
+    </header>
+    <main>
+      <p id="message" role="status"></p>
+      <form id="add" hidden>
+        <input name="domain" placeholder="example.com" required>
+        <select name="category"><option value="ADULT">Adult</option><option value="GAMBLING">Gambling</option><option value="HARMFUL">Harmful</option><option value="DANGEROUS">Dangerous</option></select>
+        <button>Block website</button>
+      </form>
+      <form id="search" hidden><input name="q" type="search" placeholder="Search by email"><button>Search</button></form>
+      <div id="content"></div>
+      <div id="pager" hidden><button id="prev">Previous</button><span></span><button id="next">Next</button></div>
+    </main>
+  </div>
+
+  <dialog id="confirm">
+    <form method="dialog">
+      <h2></h2>
+      <p></p>
+      <label class="plan" hidden>Plan <select name="plan"></select></label>
+      <label><span class="field">Reason (saved in the audit log)</span> <textarea name="reason" rows="3" minlength="3" maxlength="1000" required></textarea></label>
+      <label class="check resolve" hidden><input name="resolve" type="checkbox"> The problem is solved</label>
+      <menu><button value="cancel" formnovalidate>Cancel</button><button value="ok">Confirm</button></menu>
+    </form>
+  </dialog>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

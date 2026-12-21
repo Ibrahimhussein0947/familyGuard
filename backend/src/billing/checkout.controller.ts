@@ -1,0 +1,32 @@
+import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, UseGuards } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
+import { IsInt, IsString, Length, Max, Min } from 'class-validator';
+import { AuthUser, CurrentUser, UserAuthGuard } from '../common/guards';
+import { CheckoutService } from './checkout.service';
+
+export class OrderDto {
+  @IsString() @Length(1, 30) planCode: string;
+  @IsInt() @Min(1) @Max(12) months: number;
+}
+
+@Controller('billing')
+export class CheckoutController {
+  constructor(private readonly svc: CheckoutService) {}
+
+  @Get() @UseGuards(UserAuthGuard)
+  offer(@CurrentUser() u: AuthUser) { return this.svc.offer(u.id); }
+
+  @Post('orders') @UseGuards(UserAuthGuard) @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  start(@CurrentUser() u: AuthUser, @Body() dto: OrderDto) { return this.svc.start(u.id, dto.planCode, dto.months); }
+
+  @Post('orders/:id/check') @HttpCode(200) @UseGuards(UserAuthGuard) @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  check(@CurrentUser() u: AuthUser, @Param('id', ParseUUIDPipe) id: string) { return this.svc.check(u.id, id); }
+
+  /** Called by Telebirr. Nothing in the body is believed: it only says which order to look up. */
+  @Post('telebirr/notify') @HttpCode(200) @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  async notify(@Body() body: Record<string, any>) {
+    const id = body?.merch_order_id ?? body?.data?.merch_order_id;
+    if (typeof id === 'string' && /^FG[a-f0-9]{28}$/.test(id)) await this.svc.settle(id);
+    return { success: true };
+  }
+}

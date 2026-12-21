@@ -140,7 +140,7 @@ export class AuthService {
     return {
       id: u.id, email: u.email, hasPassword: !!u.passwordHash, googleLinked: !!u.googleSub, role: u.role, status: u.status, locale: u.locale, timezone: u.timezone, weeklySummary: u.weeklySummary, dailySummary: u.dailySummary, monthlySummary: u.monthlySummary, quietFromMinute: u.quietFromMinute, quietToMinute: u.quietToMinute,
       displayName: u.parentProfile?.displayName, deletionRequestedAt: u.deletionRequestedAt,
-      families: u.memberships.map((m) => ({ id: m.familyId, name: m.family.name, role: m.role })),
+      families: u.memberships.map((m) => ({ id: m.familyId, name: m.family.name, role: m.role, supportAccessUntil: m.family.supportAccessUntil })),
     };
   }
 

@@ -50,13 +50,12 @@ describe('authorization (family isolation and realms)', () => {
     await ctx.http().get('/v1/device/policy').set(auth(a.parent.token)).expect(401);
   });
 
-  it('admin routes need the ADMIN role', async () => {
+  it('admin routes refuse parent-app tokens, even from an ADMIN account', async () => {
     const p = await registerParent(ctx);
-    await ctx.http().get('/v1/admin/stats').set(auth(p.token)).expect(403);
+    await ctx.http().get('/v1/admin/stats').set(auth(p.token)).expect(401);
     await ctx.http().get('/v1/admin/stats').expect(401);
     await ctx.prisma.user.update({ where: { id: p.userId }, data: { role: 'ADMIN' } });
-    const r = await ctx.http().get('/v1/admin/stats').set(auth(p.token)).expect(200);
-    expect(r.body.users).toBeGreaterThan(0);
+    await ctx.http().get('/v1/admin/stats').set(auth(p.token)).expect(401);
   });
 
   it('a suspended user is locked out immediately even with a valid token', async () => {

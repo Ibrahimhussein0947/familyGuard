@@ -1,0 +1,100 @@
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { AuditService } from '../common/audit.service';
+import { AuthUser } from '../common/guards';
+import { PrismaService } from '../common/prisma.service';
+import { PaymentDto, PlanEditDto } from './billing.dto';
+
+const PAGE_SIZE = 25;
+const LIVE = ['ACTIVE', 'TRIALING', 'PAST_DUE'] as const;
+/** What every plan includes: safety is never sold. */
+const BASIC_SAFETY = ['usage_monitoring', 'daily_limit', 'bedtime', 'block_app'];
+
+const addMonths = (from: Date, months: number) => {
+  const d = new Date(from);
+  d.setUTCMonth(d.getUTCMonth() + months);
+  return d;
+};
+
+/** Paying again for the same plan adds to the time already paid. */
+export async function extendPlan(tx: Prisma.TransactionClient, familyId: string, planId: string, months: number) {
+  const current = await tx.subscription.findFirst({ where: { familyId, planId, status: { in: [...LIVE] } } });
+  const now = new Date();
+  const from = current?.currentPeriodEnd && current.currentPeriodEnd > now ? current.currentPeriodEnd : now;
+  const until = addMonths(from, months);
+  await tx.subscription.updateMany({ where: { familyId, status: { in: [...LIVE] } }, data: { status: 'CANCELED' } });
+  await tx.subscription.create({ data: { familyId, planId, status: 'ACTIVE', currentPeriodEnd: until } });
+  return until;
+}
+
+/** Plans and the record of money received. Nothing here charges a card or moves money. */
+@Injectable()
+export class BillingService {
+  constructor(private readonly prisma: PrismaService, private readonly audit: AuditService) {}
+
+  plans() {
+    return this.prisma.subscriptionPlan.findMany({
+      orderBy: [{ priceCents: 'asc' }, { code: 'asc' }], select: { code: true, name: true, priceCents: true, currency: true, maxChildren: true, active: true },
+    });
+  }
+
+  async savePlan(actor: AuthUser, dto: PlanEditDto, ip: string | null) {
+    const priceCents = Math.round(dto.price * 100);
+    if (dto.code === 'FREE' && (priceCents !== 0 || !dto.active)) throw new BadRequestException('The free plan stays free and available');
+    const data = { name: dto.name, priceCents, currency: dto.currency, maxChildren: dto.maxChildren, active: dto.active };
+    await this.prisma.subscriptionPlan.upsert({ where: { code: dto.code }, create: { code: dto.code, features: { basicSafety: BASIC_SAFETY }, ...data }, update: data });
+    await this.audit.record({ actorUserId: actor.id, action: 'ADMIN_PLAN_EDITED', entity: 'subscription_plans', entityId: dto.code, metadata: { reason: dto.reason, plan: dto.code, ...data }, ip });
+    return { ok: true };
+  }
+
+  async recordPayment(actor: AuthUser, familyId: string, dto: PaymentDto, ip: string | null) {
+    const [family, plan] = await Promise.all([
+      this.prisma.familyAccount.findUnique({ where: { id: familyId }, select: { id: true } }),
+      this.prisma.subscriptionPlan.findFirst({ where: { code: dto.planCode, active: true } }),
+    ]);
+    if (!family) throw new NotFoundException('No such family');
+    if (!plan || plan.priceCents === 0) throw new BadRequestException('Choose an active paid plan');
+    const reference = dto.reference.trim();
+    try {
+      const paidUntil = await this.prisma.$transaction(async (tx) => {
+        await tx.payment.create({
+          data: { familyId, planCode: plan.code, amountCents: Math.round(dto.amount * 100), currency: plan.currency, months: dto.months, method: dto.method, reference, recordedBy: actor.id },
+        });
+        return extendPlan(tx, familyId, plan.id, dto.months);
+      });
+      await this.audit.record({ actorUserId: actor.id, familyId, action: 'ADMIN_PAYMENT_RECORDED', entity: 'payments', metadata: { plan: plan.code, reason: reference }, ip });
+      return { ok: true, paidUntil };
+    } catch (e) {
+      if ((e as { code?: string }).code === 'P2002') throw new ConflictException('This receipt number was already entered');
+      throw e;
+    }
+  }
+
+  async payments(page = 1) {
+    const monthStart = new Date();
+    monthStart.setUTCDate(1);
+    monthStart.setUTCHours(0, 0, 0, 0);
+    const sum = (createdAt?: { gte: Date }) => this.prisma.payment.groupBy({ by: ['currency'], where: { voidedAt: null, createdAt }, _sum: { amountCents: true } });
+    const [total, rows, month, all] = await Promise.all([
+      this.prisma.payment.count(),
+      this.prisma.payment.findMany({
+        orderBy: [{ createdAt: 'desc' }, { id: 'asc' }], skip: (page - 1) * PAGE_SIZE, take: PAGE_SIZE,
+        include: { family: { select: { name: true, owner: { select: { email: true } } } } },
+      }),
+      sum({ gte: monthStart }), sum(),
+    ]);
+    const plain = (g: { currency: string; _sum: { amountCents: number | null } }[]) => g.map((x) => ({ currency: x.currency, cents: x._sum.amountCents ?? 0 }));
+    return {
+      total, page, pageSize: PAGE_SIZE, thisMonth: plain(month), allTime: plain(all),
+      items: rows.map(({ family, recordedBy: _r, familyId: _f, ...p }) => ({ ...p, familyName: family?.name ?? 'Deleted family', ownerEmail: family?.owner.email ?? null })),
+    };
+  }
+
+  /** For a mistake. The family's plan is left as it is; staff change it on the Families page. */
+  async voidPayment(actor: AuthUser, id: string, reason: string, ip: string | null) {
+    const done = await this.prisma.payment.updateMany({ where: { id, voidedAt: null }, data: { voidedAt: new Date() } });
+    if (!done.count) throw new NotFoundException('No such payment, or it is already cancelled');
+    await this.audit.record({ actorUserId: actor.id, action: 'ADMIN_PAYMENT_VOIDED', entity: 'payments', entityId: id, metadata: { reason }, ip });
+    return { ok: true };
+  }
+}

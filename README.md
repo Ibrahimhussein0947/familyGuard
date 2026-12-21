@@ -1,6 +1,6 @@
 # familyGuard
 
-Parent-controlled screen-time app: a NestJS + PostgreSQL backend (`backend/`), a Flutter parent app (`parent-app/`) and an Android child app (`child-android/`).
+Parent-controlled screen-time app: a NestJS + PostgreSQL backend (`backend/`), a Flutter parent app (`parent-app/`), an Android child app (`child-android/`) and a staff admin panel (`admin-web/`, see its README).
 
 ## Quick start (local, development only)
 Install: Git, Node 22, Docker (running), Flutter 3.32, Google Chrome. Then from the repo root:

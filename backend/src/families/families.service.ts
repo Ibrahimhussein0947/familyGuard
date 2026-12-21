@@ -16,10 +16,19 @@ export class FamiliesService {
     return rows.map((m) => ({ id: m.familyId, name: m.family.name, role: m.role, children: m.family.children }));
   }
 
+  /** Owner only. Lets staff read screen-time reports for 24 hours, or ends that at once. */
+  async setSupportAccess(userId: string, familyId: string, enabled: boolean) {
+    await this.access.requireOwner(userId, familyId);
+    const supportAccessUntil = enabled ? new Date(Date.now() + 24 * 3600_000) : null;
+    await this.prisma.familyAccount.update({ where: { id: familyId }, data: { supportAccessUntil } });
+    await this.audit.record({ actorUserId: userId, familyId, action: enabled ? 'SUPPORT_ACCESS_ALLOWED' : 'SUPPORT_ACCESS_REMOVED', entity: 'family_accounts', entityId: familyId });
+    return { supportAccessUntil };
+  }
+
   /** Children allowed by the family's live plan (FREE = 1). Basic safety is never gated, only scale. */
   private async maxChildren(familyId: string): Promise<number> {
     const sub = await this.prisma.subscription.findFirst({
-      where: { familyId, status: { in: ['ACTIVE', 'TRIALING', 'PAST_DUE'] } }, include: { plan: true },
+      where: { familyId, status: { in: ['ACTIVE', 'TRIALING', 'PAST_DUE'] }, OR: [{ currentPeriodEnd: null }, { currentPeriodEnd: { gt: new Date() } }] }, include: { plan: true },
     });
     if (sub) return sub.plan.maxChildren;
     const free = await this.prisma.subscriptionPlan.findUnique({ where: { code: 'FREE' } });

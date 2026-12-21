@@ -25,7 +25,7 @@ npx prisma migrate deploy
 npm run build
 
 Write-Host '==> Starting backend on :3000 (log: backend\backend.log)'
-$env:CORS_ORIGINS = 'http://localhost:8081'; $env:FG_DISABLE_THROTTLE = '1'; $env:PORT = '3000'
+$env:CORS_ORIGINS = 'http://localhost:8081,http://localhost:8082'; $env:FG_DISABLE_THROTTLE = '1'; $env:PORT = '3000'
 $backend = Start-Process -FilePath node -ArgumentList 'dist/main.js' -PassThru -NoNewWindow `
   -RedirectStandardOutput backend.log -RedirectStandardError backend.err.log
 try {

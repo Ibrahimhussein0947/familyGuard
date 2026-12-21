@@ -1,6 +1,6 @@
-import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Post, Put, UseGuards } from '@nestjs/common';
 import { AuthUser, CurrentUser, UserAuthGuard } from '../common/guards';
-import { CreateChildDto } from './families.dto';
+import { CreateChildDto, SupportAccessDto } from './families.dto';
 import { FamiliesService } from './families.service';
 
 @Controller()
@@ -9,6 +9,11 @@ export class FamiliesController {
   constructor(private readonly svc: FamiliesService) {}
 
   @Get('families') list(@CurrentUser() u: AuthUser) { return this.svc.listFamilies(u.id); }
+
+  @Put('families/:familyId/support-access')
+  supportAccess(@CurrentUser() u: AuthUser, @Param('familyId', ParseUUIDPipe) f: string, @Body() dto: SupportAccessDto) {
+    return this.svc.setSupportAccess(u.id, f, dto.enabled);
+  }
 
   @Get('families/:familyId/children')
   children(@CurrentUser() u: AuthUser, @Param('familyId', ParseUUIDPipe) f: string) { return this.svc.listChildren(u.id, f); }

@@ -314,6 +314,10 @@ final mediaSaverProvider = Provider<Future<void> Function(String fileName, List<
 final usageProvider = FutureProvider.autoDispose.family<Map<String, dynamic>, Range>((ref, r) async =>
     await _get(ref, '/children/${r.childId}/usage', {'from': r.from, 'to': r.to}) as Map<String, dynamic>);
 
+/// Mobile data per app: {totalBytes, apps:[{packageName, label, bytes}]}.
+final dataUsageProvider = FutureProvider.autoDispose.family<Map<String, dynamic>, Range>((ref, r) async =>
+    await _get(ref, '/children/${r.childId}/data-usage', {'from': r.from, 'to': r.to}) as Map<String, dynamic>);
+
 final dailyReportProvider = FutureProvider.autoDispose.family<Map<String, dynamic>, ({String childId, String date})>((ref, r) async =>
     await _get(ref, '/children/${r.childId}/reports/daily', {'date': r.date}) as Map<String, dynamic>);
 

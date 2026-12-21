@@ -102,9 +102,9 @@ class PairActivity : Activity() {
     private fun show(msg: String) = runOnUiThread { error.text = msg; pairBtn.isEnabled = true }
 
     companion object {
-        const val POLICY_VERSION = "1.2"
+        const val POLICY_VERSION = "1.3"
         private const val CONSENT_SHARED =
-            "• Which apps are installed on this phone\n• How long and how often you use each app, per day\n" +
+            "• Which apps are installed on this phone\n• How long and how often you use each app, per day\n• How much mobile data each app uses (the amount only, not what was sent)\n" +
             "• Whether this phone is online, and whether FamilyGuard still has the permissions it needs\n" +
             "• Only while website rules or internet protection are on: the names of websites this phone looks up (for example example.com), counted per day. Never the pages, searches or what you type."
         private const val CONSENT_NOT_COLLECTED =

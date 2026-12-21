@@ -431,6 +431,7 @@ model Device {
   pairings    DevicePairing[]
   consents    ConsentRecord[]
   apps        InstalledApplication[]
+  dataUsage   AppDataUsage[]
   releases    DeviceRelease[]
   usage       ApplicationUsage[]
   commands    RemoteCommand[]
@@ -581,6 +582,21 @@ model ApplicationUsage {
   @@index([deviceId, usageDate])
   @@index([usageDate])
   @@map("application_usage")
+}
+
+/// Mobile data per app per day: amounts only, never where it went.
+model AppDataUsage {
+  id          BigInt   @id @default(autoincrement())
+  deviceId    String   @map("device_id") @db.Uuid
+  usageDate   DateTime @map("usage_date") @db.Date // device-local date
+  packageName String   @map("package_name") @db.VarChar(255)
+  bytes       BigInt
+
+  device Device @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@unique([deviceId, usageDate, packageName])
+  @@index([usageDate])
+  @@map("app_data_usage")
 }
 
 // ───────────── Policy ─────────────

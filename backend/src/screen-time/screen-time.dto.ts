@@ -14,6 +14,15 @@ export class UsageBatchDto {
   @IsArray() @ArrayMinSize(1) @ArrayMaxSize(500) @ValidateNested({ each: true }) @Type(() => UsageEntryDto) entries: UsageEntryDto[];
 }
 
+export class DataEntryDto {
+  @Matches(/^\d{4}-\d{2}-\d{2}$/) date: string;
+  @Matches(PKG) packageName: string;
+  @IsInt() @Min(0) @Max(1_000_000_000_000) bytes: number;
+}
+export class DataBatchDto {
+  @IsArray() @ArrayMinSize(1) @ArrayMaxSize(500) @ValidateNested({ each: true }) @Type(() => DataEntryDto) entries: DataEntryDto[];
+}
+
 export class AppEntryDto {
   @Matches(PKG) packageName: string;
   @IsString() @Length(1, 120) label: string;

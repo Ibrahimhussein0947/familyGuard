@@ -171,8 +171,19 @@ class MainActivity : Activity() {
         rules.text = (lines + blocked.map { "Blocked app: $it" } + notes).joinToString("\n").ifEmpty { "No rules right now." }
         usage.text = if (!Enforcement.hasUsageAccess(this)) "Grant usage access first." else
             Device.usageForDay(this, 0).take(10).joinToString("\n") { "${it.pkg}  ${Ui.fmtMs(it.foregroundMs)}  (${it.launches} opens)" }
-                .ifEmpty { "No usage recorded yet today." }
+                .ifEmpty { "No usage recorded yet today." } + mobileData()
         log.text = Store.logText(this)
+    }
+
+    /** The same mobile data amounts the parent can see. */
+    private fun mobileData(): String {
+        val used = DataUsage.forDay(this, 0)
+        if (used.isEmpty()) return ""
+        return "\n\nMobile data today: ${DataUsage.mb(used.sumOf { it.second })}\n" +
+            used.take(5).joinToString("\n") {
+                val name = when (it.first) { DataUsage.OTHER -> "Phone system"; DataUsage.HOTSPOT -> "Hotspot sharing"; else -> it.first }
+                "$name  ${DataUsage.mb(it.second)}"
+            }
     }
 
     /** What the guard does, said before Android's own screen is opened; nothing is switched on unless they agree there. */

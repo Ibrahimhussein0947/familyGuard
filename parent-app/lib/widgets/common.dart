@@ -94,10 +94,12 @@ StatusChip commandChip(CommandView? c, {required bool desiredBlocked}) {
 }
 
 class UsageRing extends StatelessWidget {
-  const UsageRing({required this.fraction, required this.center, required this.caption, this.size = 120, super.key});
+  const UsageRing({required this.fraction, required this.center, required this.caption, this.size = 120, this.onDark = false, super.key});
   final double fraction;
   final String center, caption;
   final double size;
+  /// Drawn in white for use on the gradient hero card.
+  final bool onDark;
 
   @override
   Widget build(BuildContext context) {
@@ -107,10 +109,15 @@ class UsageRing extends StatelessWidget {
       child: SizedBox(
         width: size, height: size,
         child: Stack(alignment: Alignment.center, children: [
-          CustomPaint(size: Size.square(size), painter: _RingPainter(fraction.clamp(0, 1).toDouble(), context.fg.border, over ? context.fg.danger : Theme.of(context).colorScheme.primary)),
+          CustomPaint(
+            size: Size.square(size),
+            painter: onDark
+                ? _RingPainter(fraction.clamp(0, 1).toDouble(), Colors.white24, over ? const Color(0xFFFFB4AB) : Colors.white)
+                : _RingPainter(fraction.clamp(0, 1).toDouble(), context.fg.border, over ? context.fg.danger : Theme.of(context).colorScheme.primary),
+          ),
           Column(mainAxisSize: MainAxisSize.min, children: [
-            Text(center, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-            Text(caption, style: TextStyle(fontSize: 11, color: context.fg.muted)),
+            Text(center, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: onDark ? Colors.white : null)),
+            Text(caption, style: TextStyle(fontSize: 11, color: onDark ? Colors.white70 : context.fg.muted)),
           ]),
         ]),
       ),
@@ -168,6 +175,21 @@ class MiniBars extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Fades a section in and lifts it a few pixels; [index] staggers a list so it settles top to bottom.
+class Reveal extends StatelessWidget {
+  const Reveal({required this.child, this.index = 0, super.key});
+  final Widget child;
+  final int index;
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: 1),
+        duration: Duration(milliseconds: 320 + 70 * index.clamp(0, 6)),
+        curve: Curves.easeOutCubic,
+        builder: (context, t, child) => Opacity(opacity: t, child: Transform.translate(offset: Offset(0, 14 * (1 - t)), child: child)),
+        child: child,
+      );
 }
 
 class SectionCard extends StatelessWidget {

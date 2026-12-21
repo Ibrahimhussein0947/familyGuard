@@ -122,8 +122,6 @@ const Map<String, String> amharic = {
       'ድረ ገጽ አግድ',
   'Block an app by package name':
       'መተግበሪያን በጥቅል ስም አግድ',
-  'Block websites, or allow only the ones you choose.':
-      'ድረ ገጾችን አግዱ፣ ወይም የመረጧቸውን ብቻ ፍቀዱ።',
   'Blocked':
       'ታግዷል',
   'Blocked apps':
@@ -1012,8 +1010,6 @@ const Map<String, String> amharic = {
       'መደበኛ ዝማኔ',
   'SOS alerts':
       'የSOS ማንቂያዎች',
-  'SOS alerts, safe zones, new apps, battery, browsing summary and trusted contacts.':
-      'የSOS ማንቂያዎች፣ አስተማማኝ ዞኖች፣ አዳዲስ መተግበሪያዎች፣ ባትሪ፣ የአሰሳ ማጠቃለያ እና የታመኑ እውቂያዎች።',
   'Safe zones':
       'አስተማማኝ ዞኖች',
   'Safety':
@@ -1042,8 +1038,6 @@ const Map<String, String> amharic = {
       'የማያ ገጽ ጊዜ',
   'See how your child uses their phone and set limits that are clear, fair and visible to them.':
       'ልጃችሁ ስልኩን እንዴት እንደሚጠቀም ተመልከቱ፣ ግልጽ፣ ፍትሐዊና ለእነሱም የሚታዩ ገደቦችን አዘጋጁ።',
-  'See where {child}\'s phone was last. Off by default.':
-      'የ{child} ስልክ መጨረሻ የት እንደነበር ይመልከቱ። በነባሪ ጠፍቷል።',
   'Seen {lastSeenAt}':
       'የታየው {lastSeenAt}',
   'Sent':
@@ -1510,8 +1504,6 @@ const Map<String, String> amharic = {
       'የራሳችሁ የቤት ደህንነት ካሜራዎች - የበረንዳ ካሜራ፣ የሕፃን መቆጣጠሪያ፣ በአውታረ መረባችሁ ላይ ያለ ማንኛውም ነገር። የልጃችሁ ስልክ አይደለም።',
   'Events appear here once the camera\'s bridge sends in a snapshot.':
       'የካሜራው ማገናኛ ፎቶ ሲልክ ክስተቶች እዚህ ይታያሉ።',
-  'Your own home security cameras, with AI alerts when a person is seen. Not your child\'s phone.':
-      'የራሳችሁ የቤት ደህንነት ካሜራዎች፣ ሰው ሲታይ በ AI ማንቂያ። የልጃችሁ ስልክ አይደለም።',
   'Support access':
       'የድጋፍ ሰጪ ፈቃድ',
   'Let support see screen-time reports':

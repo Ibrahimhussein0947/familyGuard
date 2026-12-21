@@ -60,9 +60,9 @@ ThemeData buildTheme(Brightness b) {
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(bottom: Radius.circular(24))),
     ),
     cardTheme: CardThemeData(
-      color: scheme.surface, elevation: 3, margin: EdgeInsets.zero, surfaceTintColor: Colors.transparent,
-      shadowColor: (dark ? Colors.black : const Color(0xFF16345F)).withValues(alpha: dark ? 0.5 : 0.10),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: fg.border.withValues(alpha: 0.7))),
+      color: scheme.surface, elevation: 1, margin: EdgeInsets.zero, surfaceTintColor: Colors.transparent,
+      shadowColor: (dark ? Colors.black : const Color(0xFF16345F)).withValues(alpha: dark ? 0.4 : 0.08),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: BorderSide(color: fg.border.withValues(alpha: 0.6))),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
@@ -86,7 +86,8 @@ ThemeData buildTheme(Brightness b) {
       focusedBorder: outline(accent, 1.8), errorBorder: outline(fg.danger), focusedErrorBorder: outline(fg.danger, 1.8),
     ),
     navigationBarTheme: NavigationBarThemeData(
-      backgroundColor: scheme.surface, indicatorColor: fg.accentBg, height: 68, elevation: 10,
+      backgroundColor: scheme.surface, indicatorColor: fg.accentBg, height: 72, elevation: 8,
+      indicatorShape: const StadiumBorder(),
       surfaceTintColor: Colors.transparent, shadowColor: Colors.black,
       labelTextStyle: WidgetStateProperty.resolveWith((st) => TextStyle(
           fontSize: 12, fontWeight: st.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500,

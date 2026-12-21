@@ -43,3 +43,10 @@ export class HelpSchedulesDto extends SetSchedulesDto { @IsString() @Length(3, 3
 export class HelpWebsitesDto extends SetWebsitesDto { @IsString() @Length(3, 300) why: string; }
 export class HelpWebProtectionDto extends SetWebProtectionDto { @IsString() @Length(3, 300) why: string; }
 export class HelpAppDto extends AppActionDto { @IsString() @Length(3, 300) why: string; }
+
+export class ReleaseDto {
+  /** The parent's email address the request came from. */
+  @IsEmail() @MaxLength(254) requesterEmail: string;
+  /** How the admin checked it is really them. */
+  @IsString() @Length(10, 300) checked: string;
+}

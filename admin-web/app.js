@@ -311,6 +311,30 @@ async function editPlan(plan) {
 async function showControl(family) {
   try {
     const data = await api(`/admin/families/${family.id}/control`);
+    const pending = await api(`/admin/families/${family.id}/releases`);
+    const releaseCell = (d) => {
+      const waiting = pending.find((r) => r.deviceId === d.deviceId);
+      if (waiting) {
+        return el('span', { class: 'actions' }, el('span', {}, `Releases ${date(waiting.releaseAt)}`), el('button', {
+          onclick: async () => {
+            try { await api(`/admin/releases/${waiting.id}/cancel`, {}); await showControl(family); $('#message').textContent = 'Release cancelled'; }
+            catch (e) { $('#message').textContent = e.message; }
+          },
+        }, 'Cancel release'));
+      }
+      if (d.status !== 'ACTIVE') return '-';
+      return el('button', {
+        onclick: async () => {
+          const v = await fill(`Release ${d.child}'s phone`, 'Only for a parent who cannot unpair it. It happens after 24 hours, every parent is told and can cancel. Make sure the request really came from the parent: a child may pretend.', [
+            { name: 'requesterEmail', label: "Parent's email the request came from", type: 'email' },
+            { name: 'checked', label: 'How you checked it is really them (at least 10 letters)' },
+          ]);
+          if (!v) return;
+          try { await api(`/admin/families/${family.id}/devices/${d.deviceId}/release`, v); await showControl(family); $('#message').textContent = 'The phone will be released in 24 hours'; }
+          catch (e) { $('#message').textContent = e.message; }
+        },
+      }, 'Release phone');
+    };
     $('#search').hidden = true;
     $('#pager').hidden = true;
     $('#message').textContent = '';
@@ -319,9 +343,9 @@ async function showControl(family) {
       el('h2', {}, 'People who can control'),
       table(['Email', 'Role', 'Last sign-in', 'From IP'], data.guardians.map((g) => [g.email, g.role, date(g.lastSignInAt), g.lastSignInIp || '-'])),
       el('h2', {}, "Children's phones"),
-      table(['Child', 'Phone', 'System', 'App', 'Status', 'Last seen', 'Last sync', 'Battery', 'Protection'], data.devices.map((d) => [d.child, d.model || '-',
+      table(['Child', 'Phone', 'System', 'App', 'Status', 'Last seen', 'Last sync', 'Battery', 'Protection', 'Release'], data.devices.map((d) => [d.child, d.model || '-',
         `${d.platform} ${d.osVersion || ''}`, d.appVersion || '-', d.status, date(d.lastSeenAt), date(d.lastSyncAt),
-        d.batteryPercent === null ? '-' : `${d.batteryPercent}%${d.batteryCharging ? ' charging' : ''}`, `${d.enforcementTier}, removal: ${d.removalProtection}`])),
+        d.batteryPercent === null ? '-' : `${d.batteryPercent}%${d.batteryCharging ? ' charging' : ''}`, `${d.enforcementTier}, removal: ${d.removalProtection}`, releaseCell(d)])),
       el('h2', {}, 'Device problems'),
       ...(data.devices.some((d) => d.problems.length || d.failures.length)
         ? data.devices.filter((d) => d.problems.length || d.failures.length).map((d) => el('div', { class: 'wrap' }, el('b', {}, `${d.child}: ${d.model || 'phone'}`),

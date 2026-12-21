@@ -8,7 +8,7 @@ import { inQuietHours, localMinuteOfDay } from '../common/time';
 const MAX_TOKENS_PER_USER = 10;
 
 /** Alerts that still ring during a guardian's quiet hours: a child asking for help or protection being switched off. */
-export const URGENT_KINDS = new Set(['SOS', 'PROTECTION_LOST', 'PROTECTION_STILL_OFF', 'REMOVAL_ATTEMPT', 'GUARD_OFF', 'REMOVAL_PIN_FAILED', 'REMOVED_WITH_PIN']);
+export const URGENT_KINDS = new Set(['SOS', 'PROTECTION_LOST', 'PROTECTION_STILL_OFF', 'REMOVAL_ATTEMPT', 'GUARD_OFF', 'RELEASE_PENDING', 'RELEASE_DONE', 'REMOVAL_PIN_FAILED', 'REMOVED_WITH_PIN']);
 
 @Injectable()
 export class NotificationsService {

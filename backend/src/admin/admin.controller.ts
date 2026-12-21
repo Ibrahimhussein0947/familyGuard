@@ -2,9 +2,10 @@ import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Put, Query
 import { Throttle } from '@nestjs/throttler';
 import { PrismaService } from '../common/prisma.service';
 import { AuthUser, ClientIp, CurrentUser, Roles, RolesGuard } from '../common/guards';
-import { AdminLoginDto, DomainDto, HelpAppDto, HelpLimitsDto, HelpSchedulesDto, HelpWebProtectionDto, HelpWebsitesDto, PageQueryDto, PlanDto, ReasonDto, ReportQueryDto } from './admin.dto';
+import { AdminLoginDto, DomainDto, HelpAppDto, HelpLimitsDto, HelpSchedulesDto, HelpWebProtectionDto, HelpWebsitesDto, ReleaseDto, PageQueryDto, PlanDto, ReasonDto, ReportQueryDto } from './admin.dto';
 import { AdminAuthGuard } from './admin.guard';
 import { RestrictionsService } from '../restrictions/restrictions.service';
+import { ReleaseService } from '../devices/release.service';
 import { AdminService, codeRequired } from './admin.service';
 
 @Controller('admin')
@@ -23,7 +24,7 @@ export class AdminLoginController {
 @UseGuards(AdminAuthGuard, RolesGuard)
 @Roles('ADMIN', 'SUPPORT')
 export class AdminController {
-  constructor(private readonly prisma: PrismaService, private readonly admin: AdminService, private readonly restrictions: RestrictionsService) {}
+  constructor(private readonly prisma: PrismaService, private readonly admin: AdminService, private readonly restrictions: RestrictionsService, private readonly releases: ReleaseService) {}
 
   @Get('users')
   users(@Query() q: PageQueryDto) { return this.admin.users(q.page, q.search); }
@@ -38,6 +39,18 @@ export class AdminController {
 
   @Get('families/:id/control') @Roles('ADMIN')
   control(@CurrentUser() u: AuthUser, @Param('id', ParseUUIDPipe) id: string, @ClientIp() ip: string | null) { return this.admin.control(u, id, ip); }
+
+  // ── releasing a phone for a parent who cannot (24 hour wait, the guardians can cancel) ──
+  @Get('families/:id/releases') @Roles('ADMIN')
+  pendingReleases(@Param('id', ParseUUIDPipe) id: string) { return this.releases.pending(id); }
+
+  @Post('families/:id/devices/:deviceId/release') @HttpCode(200) @Roles('ADMIN')
+  release(@CurrentUser() u: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Param('deviceId', ParseUUIDPipe) deviceId: string, @Body() dto: ReleaseDto, @ClientIp() ip: string | null) {
+    return this.releases.request(u.id, id, deviceId, dto.requesterEmail, dto.checked, ip);
+  }
+
+  @Post('releases/:releaseId/cancel') @HttpCode(200) @Roles('ADMIN')
+  cancelRelease(@CurrentUser() u: AuthUser, @Param('releaseId', ParseUUIDPipe) id: string, @ClientIp() ip: string | null) { return this.releases.cancelByAdmin(u.id, id, ip); }
 
   // ── settings help: only while the parent has turned on "Let support help me" ──
   @Get('families/:id/help')

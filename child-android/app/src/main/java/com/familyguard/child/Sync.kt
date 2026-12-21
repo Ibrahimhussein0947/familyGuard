@@ -427,6 +427,13 @@ object Sync {
         Api.call(c, "POST", "/device/time-requests", body)
     }
 
+    /** Child asks FamilyGuard support for a break, for when no parent can be reached. Runs on the caller's (background) thread. */
+    fun requestSupport(c: Context, minutes: Int, reason: String) {
+        val body = JSONObject().put("requestedMinutes", minutes).put("audience", "SUPPORT")
+        if (reason.isNotBlank()) body.put("reason", reason.take(300))
+        Api.call(c, "POST", "/device/time-requests", body)
+    }
+
     /** Tells the family about the removal password. Throws if the server cannot be reached; callers decide whether that matters. */
     fun reportRemovalPin(c: Context, event: String, attempts: Int? = null) {
         val body = JSONObject().put("event", event)

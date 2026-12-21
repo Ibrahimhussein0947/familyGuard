@@ -1,6 +1,6 @@
 import { Type } from 'class-transformer';
 import {
-  ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsInt, IsOptional, IsString, Length, Matches, Max, MaxLength, Min, ValidateNested, IsBase64 } from 'class-validator';
+  ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsIn, IsInt, IsOptional, IsString, Length, Matches, Max, MaxLength, Min, ValidateNested, IsBase64 } from 'class-validator';
 
 const PKG = /^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+$/;
 
@@ -44,6 +44,8 @@ export class AppsBatchDto {
 export class TimeRequestDto {
   @IsInt() @Min(1) @Max(240) requestedMinutes: number;
   @IsOptional() @IsString() @MaxLength(300) reason?: string;
+  /** Who should decide: a guardian (default) or staff, for a child who cannot reach a parent. */
+  @IsOptional() @IsIn(['PARENT', 'SUPPORT']) audience?: 'PARENT' | 'SUPPORT';
 }
 
 export class TimeDecisionDto {

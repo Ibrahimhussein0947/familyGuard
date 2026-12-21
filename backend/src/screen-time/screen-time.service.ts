@@ -211,12 +211,20 @@ export class ScreenTimeService {
   async createRequest(device: { id: string; childId: string; familyId: string }, dto: TimeRequestDto) {
     await this.prisma.additionalTimeRequest.updateMany({ where: { childId: device.childId, status: 'PENDING', expiresAt: { lte: new Date() } }, data: { status: 'EXPIRED' } });
     const child = await this.prisma.childProfile.findUniqueOrThrow({ where: { id: device.childId } });
+    const audience = dto.audience ?? 'PARENT';
     try {
       const r = await this.prisma.additionalTimeRequest.create({
-        data: { childId: device.childId, deviceId: device.id, requestedMinutes: dto.requestedMinutes, reason: dto.reason, expiresAt: minutesFromNow(60) },
+        // staff are not always at their desk, so a request for them stays open longer than one for a parent
+        data: { childId: device.childId, deviceId: device.id, requestedMinutes: dto.requestedMinutes, reason: dto.reason, audience, expiresAt: minutesFromNow(audience === 'SUPPORT' ? 360 : 60) },
       });
-      await this.notifications.notifyGuardians(device.familyId, 'TIME_REQUEST', `${child.displayName} asked for more time`,
-        `${child.displayName} requested ${dto.requestedMinutes} more minutes${dto.reason ? `: "${dto.reason}"` : '.'}`, { requestId: r.id, childId: child.id });
+      if (audience === 'SUPPORT') {
+        // No requestId: a guardian cannot decide this one, they are only told it was sent.
+        await this.notifications.notifyGuardians(device.familyId, 'TIME_REQUEST', `${child.displayName} asked support for a break`,
+          `${child.displayName} asked FamilyGuard support for a break${dto.reason ? `: "${dto.reason}"` : '.'} You will be told what support decides.`, { childId: child.id, kind: 'SUPPORT_REQUEST' });
+      } else {
+        await this.notifications.notifyGuardians(device.familyId, 'TIME_REQUEST', `${child.displayName} asked for more time`,
+          `${child.displayName} requested ${dto.requestedMinutes} more minutes${dto.reason ? `: "${dto.reason}"` : '.'}`, { requestId: r.id, childId: child.id });
+      }
       return r;
     } catch (e) {
       if ((e as { code?: string }).code === 'P2002') throw new ConflictException({ error: 'REQUEST_ALREADY_PENDING', message: 'A request is already waiting for your parent' });
@@ -226,13 +234,14 @@ export class ScreenTimeService {
 
   async listRequests(userId: string, childId: string) {
     await this.access.child(userId, childId);
-    return this.prisma.additionalTimeRequest.findMany({ where: { childId }, orderBy: { createdAt: 'desc' }, take: 50 });
+    return this.prisma.additionalTimeRequest.findMany({ where: { childId, audience: 'PARENT' }, orderBy: { createdAt: 'desc' }, take: 50 });
   }
 
   async decide(userId: string, requestId: string, dto: TimeDecisionDto) {
     const req = await this.prisma.additionalTimeRequest.findUnique({ where: { id: requestId }, include: { device: true, child: true } });
     if (!req) throw new NotFoundException('Not found');
     await this.access.child(userId, req.childId);
+    if (req.audience !== 'PARENT') throw new ConflictException('This request is waiting for FamilyGuard support');
     if (req.status !== 'PENDING') throw new ConflictException(`Request is already ${req.status}`);
     if (req.expiresAt <= new Date()) {
       await this.prisma.additionalTimeRequest.update({ where: { id: requestId }, data: { status: 'EXPIRED' } });

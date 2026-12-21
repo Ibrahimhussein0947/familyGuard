@@ -28,6 +28,8 @@ class PolicyEngine(policy: JSONObject?, private val deviceZone: ZoneId) {
     private val schedules = ArrayList<Sched>()
     private val policyToday: String = policy?.optString("today") ?: ""
     private val extraMinutes: Int = policy?.optInt("extraMinutesToday", 0) ?: 0
+    /** Staff gave a break: until then no schedule or limit applies. Set by the server only, inside the signed policy. */
+    private val breakUntilMs: Long = breakUntil(policy)
 
     init {
         policy?.optJSONArray("limits")?.let { a ->
@@ -61,6 +63,7 @@ class PolicyEngine(policy: JSONObject?, private val deviceZone: ZoneId) {
         categoryOf: (String) -> String?, isEssential: (String) -> Boolean,
     ): Block? {
         if (isEssential(pkg)) return null
+        if (nowMs < breakUntilMs) return null
         val cat = categoryOf(pkg)
 
         for (s in schedules) {
@@ -125,6 +128,12 @@ class PolicyEngine(policy: JSONObject?, private val deviceZone: ZoneId) {
 
     companion object {
         val ENTERTAINMENT = setOf("games", "social", "video")
+        /** When the support break in this policy ends, in epoch milliseconds; 0 when there is none. */
+        fun breakUntil(policy: JSONObject?): Long {
+            if (policy == null || policy.isNull("supportBreakUntil")) return 0L
+            return runCatching { Instant.parse(policy.getString("supportBreakUntil")).toEpochMilli() }.getOrDefault(0L)
+        }
+
         private val ENFORCED_SCHEDULES = setOf("BEDTIME", "SCHOOL", "STUDY", "ENTERTAINMENT")
 
         fun clock(minute: Int): String {

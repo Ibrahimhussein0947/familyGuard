@@ -176,6 +176,15 @@ class GuardService : Service() {
                     hide()
                 }
             })
+            // For when no parent can be reached: staff can pause schedules and limits for a short while.
+            if (block.code != "APP_BLOCKED") addView(Button(context).apply {
+                text = "Ask support for a break"
+                setOnClickListener {
+                    startActivity(Intent(context, MainActivity::class.java).putExtra(MainActivity.EXTRA_ASK_SUPPORT, true)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+                    hide()
+                }
+            })
         }
         val lp = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,

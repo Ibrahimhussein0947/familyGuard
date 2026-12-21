@@ -118,6 +118,7 @@ class PairActivity : Activity() {
             "• Ask this phone for one photo or a short video (no sound) with the front or back camera — but only if your parent turns the remote camera on later (it is off by default) AND you switch it on yourself in this app. You see every request on your screen, Android shows its camera indicator, you can press Stop, every request is listed in this app, and you can switch it off at any time (your parent is told)."
         private const val CONSENT_YOU =
             "• See everything your parent sees, on the main screen\n• Ask for more time\n" +
+            "• Ask FamilyGuard support for a break if no parent can be reached. Support can pause bedtime, school time and limits for up to 2 hours, and your parent is told what you asked and what support decided.\n" +
             "• Ask your parent to allow removing FamilyGuard. It cannot be removed without your parent's OK, and your parent is told if its protection is switched off.\n" +
             "• A notification is always shown while FamilyGuard is active. There is no hidden mode."
     }

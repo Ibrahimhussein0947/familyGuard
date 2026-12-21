@@ -19,9 +19,9 @@ function el(tag, attributes = {}, ...children) {
   return node;
 }
 
-async function api(path, body) {
+async function api(path, body, method) {
   const res = await fetch(window.API_BASE + path, {
-    method: body ? 'POST' : 'GET',
+    method: method || (body ? 'POST' : 'GET'),
     headers: { ...(body && { 'Content-Type': 'application/json' }), ...(token && { Authorization: `Bearer ${token}` }) },
     body: body && JSON.stringify(body),
   }).catch(() => { throw new Error('Cannot reach the server'); });
@@ -148,7 +148,65 @@ function familyActions(family) {
   box.append(family.reportsOpenUntil
     ? el('button', { onclick: () => showReports(family) }, 'Reports')
     : el('span', {}, 'Reports: parent has not allowed'));
+  box.append(family.helpOpenUntil
+    ? el('button', { onclick: () => showHelp(family) }, 'Help with settings')
+    : el('span', {}, 'Help: parent has not allowed'));
   return box;
+}
+
+/** Settings help, only while the parent has turned it on. Location, camera, calls and find-phone are not here at all. */
+async function showHelp(family) {
+  try {
+    const overview = await api(`/admin/families/${family.id}/help`);
+    const child = el('select', {}, ...overview.children.map((c) => el('option', { value: c.id }, c.displayName)));
+    const output = el('div');
+    const root = () => `/admin/families/${family.id}/help/children/${child.value}`;
+    const reload = async () => {
+      try {
+        const s = await api(`${root()}/settings`);
+        const dev = s.limits.find((l) => l.scope === 'DEVICE');
+        output.replaceChildren(
+          el('p', {}, `Daily limit: ${dev ? `${dev.weekdayMinutes} min on school days, ${dev.weekendMinutes} min at the weekend` : 'none'}. Other limits: ${s.limits.length - (dev ? 1 : 0)}. Bedtime and school rules: ${s.schedules.length}.`),
+          el('p', {}, `Blocked apps: ${s.blockedApps.map((a) => a.packageName).join(', ') || 'none'}.`),
+          el('p', {}, `Blocked websites by the parent: ${s.websiteRules.filter((w) => w.mode === 'BLOCK').length}.`));
+        output.settings = s;
+      } catch (e) { $('#message').textContent = e.message; }
+    };
+    const run = async (request, done) => {
+      try { await request(); $('#message').textContent = done; await reload(); } catch (e) { $('#message').textContent = e.message; }
+    };
+    const limitButton = el('button', {
+      onclick: async () => {
+        const s = output.settings || (await api(`${root()}/settings`));
+        const dev = s.limits.find((l) => l.scope === 'DEVICE');
+        const v = await fill('Change daily limit', 'The parent will see this change and your reason.', [
+          { name: 'weekday', label: 'Minutes on school days', type: 'number', value: dev ? dev.weekdayMinutes : 120 },
+          { name: 'weekend', label: 'Minutes at the weekend', type: 'number', value: dev ? dev.weekendMinutes : 180 },
+          { name: 'why', label: 'Why (the parent sees this)' },
+        ]);
+        if (!v) return;
+        const limits = [...s.limits.filter((l) => l.scope !== 'DEVICE'), { scope: 'DEVICE', weekdayMinutes: v.weekday, weekendMinutes: v.weekend, enabled: true }];
+        await run(() => api(`${root()}/limits`, { limits, why: v.why }, 'PUT'), 'Daily limit changed');
+      },
+    }, 'Change daily limit');
+    const appButton = (block) => el('button', {
+      onclick: async () => {
+        const v = await fill(block ? 'Block an app' : 'Unblock an app', 'The parent will see this change and your reason.', [
+          { name: 'packageName', label: 'App id (like com.example.game)' }, { name: 'why', label: 'Why (the parent sees this)' },
+        ]);
+        if (v) await run(() => api(`${root()}/apps/${block ? 'block' : 'unblock'}`, v), block ? 'App blocked' : 'App unblocked');
+      },
+    }, block ? 'Block app' : 'Unblock app');
+    child.addEventListener('change', reload);
+    $('#search').hidden = true;
+    $('#add').hidden = true;
+    $('#pager').hidden = true;
+    $('#message').textContent = '';
+    $('#content').replaceChildren(el('h2', {}, `Help with settings: ${family.name}`),
+      el('p', {}, `The parent allowed this until ${date(overview.until)}. They can stop it any time and see every change you make. You cannot see location, camera, calls or messages.`),
+      el('div', { class: 'actions' }, child, limitButton, appButton(true), appButton(false)), output);
+    await reload();
+  } catch (e) { $('#message').textContent = e.message; }
 }
 
 async function setDomain(domain, category) {

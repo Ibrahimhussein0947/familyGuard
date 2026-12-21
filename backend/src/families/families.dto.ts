@@ -1,7 +1,12 @@
-import { IsInt, IsString, Length, Max, Min, IsBoolean } from 'class-validator';
+import { IsIn, IsInt, IsString, Length, Max, Min, IsBoolean } from 'class-validator';
 
 export class SupportAccessDto {
   @IsBoolean() enabled: boolean;
+}
+
+export class SupportHelpDto {
+  /** 0 turns it off. */
+  @IsIn([0, 1, 24]) hours: 0 | 1 | 24;
 }
 
 export class CreateChildDto {

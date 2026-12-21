@@ -25,6 +25,31 @@ export class FamiliesService {
     return { supportAccessUntil };
   }
 
+  /** Owner only. Lets staff change settings (never see location, camera, calls or use find-phone/erase) for 1 or 24 hours, or ends that at once. */
+  async setSupportHelp(userId: string, familyId: string, hours: 0 | 1 | 24) {
+    await this.access.requireOwner(userId, familyId);
+    const supportHelpUntil = hours ? new Date(Date.now() + hours * 3600_000) : null;
+    await this.prisma.familyAccount.update({ where: { id: familyId }, data: { supportHelpUntil } });
+    await this.audit.record({ actorUserId: userId, familyId, action: hours ? 'SUPPORT_HELP_ALLOWED' : 'SUPPORT_HELP_REMOVED', entity: 'family_accounts', entityId: familyId, metadata: { hours } });
+    return { supportHelpUntil };
+  }
+
+  /** Any guardian: whether help is on, and every change support has made, newest first. */
+  async supportHelpLog(userId: string, familyId: string) {
+    const family = await this.access.family(userId, familyId);
+    const rows = await this.prisma.auditLog.findMany({
+      where: { familyId, action: 'ADMIN_HELP_CHANGE' }, orderBy: { id: 'desc' }, take: 30, select: { createdAt: true, metadata: true },
+    });
+    const until = family.supportHelpUntil && family.supportHelpUntil > new Date() ? family.supportHelpUntil : null;
+    return {
+      supportHelpUntil: until,
+      changes: rows.map((r) => {
+        const m = (r.metadata ?? {}) as { what?: string; child?: string; why?: string };
+        return { at: r.createdAt, what: m.what ?? '', child: m.child ?? '', why: m.why ?? '' };
+      }),
+    };
+  }
+
   /** Children allowed by the family's live plan (FREE = 1). Basic safety is never gated, only scale. */
   private async maxChildren(familyId: string): Promise<number> {
     const sub = await this.prisma.subscription.findFirst({

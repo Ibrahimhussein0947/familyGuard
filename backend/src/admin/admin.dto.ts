@@ -1,4 +1,6 @@
 import { Type } from 'class-transformer';
+import { AppActionDto, SetLimitsDto, SetSchedulesDto, SetWebsitesDto } from '../restrictions/restrictions.dto';
+import { SetWebProtectionDto } from '../web-protection/web-protection.dto';
 import { IsBoolean, IsEmail, IsIn, IsInt, IsOptional, IsString, Length, Matches, Max, MaxLength, Min } from 'class-validator';
 
 export class AdminLoginDto {
@@ -34,3 +36,10 @@ export class DomainDto extends ReasonDto {
   /** NONE marks the site as safe. */
   @IsIn(['ADULT', 'GAMBLING', 'HARMFUL', 'DANGEROUS', 'NONE']) category: 'ADULT' | 'GAMBLING' | 'HARMFUL' | 'DANGEROUS' | 'NONE';
 }
+
+/** Staff must say why they changed a family's settings; the parent sees it. */
+export class HelpLimitsDto extends SetLimitsDto { @IsString() @Length(3, 300) why: string; }
+export class HelpSchedulesDto extends SetSchedulesDto { @IsString() @Length(3, 300) why: string; }
+export class HelpWebsitesDto extends SetWebsitesDto { @IsString() @Length(3, 300) why: string; }
+export class HelpWebProtectionDto extends SetWebProtectionDto { @IsString() @Length(3, 300) why: string; }
+export class HelpAppDto extends AppActionDto { @IsString() @Length(3, 300) why: string; }

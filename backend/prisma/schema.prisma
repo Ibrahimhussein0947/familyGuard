@@ -285,6 +285,9 @@ model FamilyAccount {
   /** Set by the owner: until this time staff may read the children's screen-time reports. */
   supportAccessUntil DateTime? @map("support_access_until") @db.Timestamptz(6)
 
+  /** Set by the owner: until this time staff may change limits, app blocks, bedtime and website rules (never location, camera or calls). */
+  supportHelpUntil DateTime? @map("support_help_until") @db.Timestamptz(6)
+
   complaints    Complaint[]
   payments      Payment[]
   paymentOrders PaymentOrder[]

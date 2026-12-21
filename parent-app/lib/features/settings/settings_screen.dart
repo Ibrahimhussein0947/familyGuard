@@ -10,6 +10,7 @@ import '../../widgets/common.dart';
 import 'google_account_card.dart';
 import 'language_card.dart';
 import 'support_access_card.dart';
+import 'support_help_card.dart';
 
 const _zones = [
   'UTC', 'Africa/Cairo', 'Africa/Lagos', 'Africa/Johannesburg', 'Asia/Riyadh', 'Asia/Dubai', 'Asia/Karachi', 'Asia/Kolkata', 'Asia/Dhaka',
@@ -111,6 +112,7 @@ class SettingsScreen extends ConsumerWidget {
         const SizedBox(height: 12),
         GoogleAccountCard(me: me),
         SupportAccessCard(me: me),
+        SupportHelpCard(me: me),
         LinkTile(icon: Icons.payments_rounded, color: const Color(0xFF12A37F), title: tr('Plan and payment'), onTap: () => context.push('/plan')),
         const SizedBox(height: 12),
         LinkTile(icon: Icons.support_agent_rounded, color: const Color(0xFF2F6BFF), title: tr('Help and complaints'), onTap: () => context.push('/help')),

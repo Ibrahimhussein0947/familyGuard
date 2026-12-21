@@ -1504,6 +1504,20 @@ const Map<String, String> oromo = {
       'Kaameeraa nageenya manaa keessanii - kaameeraa daree, to\'ataa daa\'imaa, waan network keessan irra jiru kamiyyuu. Bilbila ijoollee keessanii miti.',
   'Events appear here once the camera\'s bridge sends in a snapshot.':
       'Riqichi kaameeraa suuraa yeroo ergu taateewwan as mul\'atu.',
+  'Let support help me':
+      'Deeggarsi na gargaaru hayyami',
+  'Support can change limits, app blocks, bedtime and website rules for you. They can never see location, camera or calls, or use find-phone or erase. You see every change below and can stop it at any time.':
+      'Deeggarsi daangaa, cufaa appii, yeroo rafuu fi seera weebsaayitii siif geeddaruu danda\'u. Iddoo, kaameraa yookaan bilbila gonkumaa arguu, yookaan bilbila barbaaduu fi haquu fayyadamuu hin danda\'an. Jijjiirama hundaa gadiitti ni argitu, yeroo kamiyyuu dhaabuu dandeessu.',
+  'Help is on until {time}':
+      'Gargaarsi hanga {time} banaadha',
+  'Allow for 1 hour':
+      'Sa\'aatii 1f hayyami',
+  'Allow for 24 hours':
+      'Sa\'aatii 24f hayyami',
+  'Changes made by support':
+      'Jijjiirama deeggarsi gaggeesse',
+  '{what} for {child}: {why}':
+      '{what} {child}f: {why}',
   'Support access':
       'Hayyama deeggarsaa',
   'Let support see screen-time reports':

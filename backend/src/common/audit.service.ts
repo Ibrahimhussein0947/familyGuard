@@ -22,6 +22,9 @@ export class AuditService {
   /** Never throws: an audit failure must not break the user action, but it is logged loudly. */
   async record(e: AuditEntry): Promise<void> {
     const from = requestContext.getStore();
+    if (from?.supportStaffId && e.actorUserId) {
+      e = { ...e, actorUserId: from.supportStaffId, metadata: { ...((typeof e.metadata === 'object' && !Array.isArray(e.metadata) ? e.metadata : {}) as object), viaSupport: true } };
+    }
     // for a person's action inside a family, also note which app or browser was used
     const metadata = e.familyId && e.actorUserId && from?.client && (e.metadata === undefined || (typeof e.metadata === 'object' && !Array.isArray(e.metadata)))
       ? { ...(e.metadata as object | undefined), client: from.client }

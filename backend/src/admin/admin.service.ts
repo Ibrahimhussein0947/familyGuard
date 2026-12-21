@@ -9,6 +9,8 @@ import { CryptoService } from '../common/crypto.service';
 import { AuthUser } from '../common/guards';
 import { PrismaService } from '../common/prisma.service';
 import { ReportsService } from '../reports/reports.service';
+import { RestrictionsService } from '../restrictions/restrictions.service';
+import { requestContext } from '../common/request-context';
 import { AdminLoginDto } from './admin.dto';
 import { matchTotp, openSecret } from './totp';
 
@@ -23,7 +25,7 @@ const LOCK_MS = 15 * 60_000;
  * to the audit log, and none of that may appear here, so this is an allow-list.
  */
 export const STAFF_VISIBLE_ACTIONS = [
-  'ADMIN_PLAN_CHANGED', 'ADMIN_REPORT_VIEWED', 'SUPPORT_ACCESS_ALLOWED', 'SUPPORT_ACCESS_REMOVED',
+  'ADMIN_PLAN_CHANGED', 'ADMIN_REPORT_VIEWED', 'SUPPORT_ACCESS_ALLOWED', 'SUPPORT_ACCESS_REMOVED', 'ADMIN_HELP_CHANGE', 'SUPPORT_HELP_ALLOWED', 'SUPPORT_HELP_REMOVED',
   'ADMIN_PLAN_EDITED', 'ADMIN_PAYMENT_RECORDED', 'ADMIN_PAYMENT_VOIDED', 'ADMIN_CONTROL_VIEWED',
   'ADMIN_COMPLAINT_ANSWERED', 'ADMIN_LOGOUT', 'ADMIN_DOMAIN_BLOCKED', 'ADMIN_DOMAIN_UNBLOCKED',
   'ADMIN_LOGIN', 'ADMIN_LOGIN_FAILED', 'ADMIN_USER_SUSPENDED', 'ADMIN_USER_RESTORED', 'ADMIN_USER_SIGNED_OUT',
@@ -63,7 +65,7 @@ export class AdminService {
   constructor(
     private readonly prisma: PrismaService, private readonly crypto: CryptoService,
     private readonly jwt: JwtService, private readonly audit: AuditService, private readonly reports: ReportsService,
-    private readonly notifications: NotificationsService,
+    private readonly notifications: NotificationsService, private readonly restrictions: RestrictionsService,
   ) {}
 
   /** Email and password, plus the authenticator code when it is switched on. One error message for every failure. */
@@ -161,7 +163,7 @@ export class AdminService {
       this.prisma.familyAccount.findMany({
         where, orderBy: [{ createdAt: 'desc' }, { id: 'asc' }], skip: (page - 1) * PAGE_SIZE, take: PAGE_SIZE,
         select: {
-          id: true, name: true, createdAt: true, supportAccessUntil: true, owner: { select: { email: true } },
+          id: true, name: true, createdAt: true, supportAccessUntil: true, supportHelpUntil: true, owner: { select: { email: true } },
           _count: { select: { members: true, children: true } },
           children: { select: { _count: { select: { devices: true } } } },
           subscriptions: { where: { status: 'ACTIVE' }, orderBy: { startedAt: 'desc' }, take: 1, select: { plan: { select: { name: true } } } },
@@ -176,6 +178,7 @@ export class AdminService {
         devices: f.children.reduce((n, c) => n + c._count.devices, 0),
         plan: f.subscriptions[0]?.plan.name ?? null,
         reportsOpenUntil: f.supportAccessUntil && f.supportAccessUntil > new Date() ? f.supportAccessUntil : null,
+        helpOpenUntil: f.supportHelpUntil && f.supportHelpUntil > new Date() ? f.supportHelpUntil : null,
       })),
     };
   }
@@ -264,6 +267,51 @@ export class AdminService {
       throw new ForbiddenException('The parent has not allowed access. Ask them to turn on "Support access" in Settings.');
     }
     return family;
+  }
+
+  /** Settings help is allowed only while the owner has turned it on. Checked on every request, so ending it takes effect at once. */
+  private async helpFamily(familyId: string) {
+    const family = await this.prisma.familyAccount.findUnique({ where: { id: familyId }, select: { ownerId: true, supportHelpUntil: true } });
+    if (!family) throw new NotFoundException('No such family');
+    if (!family.supportHelpUntil || family.supportHelpUntil <= new Date()) {
+      throw new ForbiddenException('The parent has not allowed help. Ask them to turn on "Let support help me" in Settings.');
+    }
+    return family;
+  }
+
+  async helpOverview(familyId: string) {
+    const { ownerId: _o, supportHelpUntil } = await this.helpFamily(familyId);
+    const children = await this.prisma.childProfile.findMany({ where: { familyId }, orderBy: { createdAt: 'asc' }, select: { id: true, displayName: true } });
+    return { until: supportHelpUntil, children };
+  }
+
+  /** Rules only: limits, bedtime, blocked apps, website rules. No location, camera, calls, trusted contacts or removal password. */
+  async helpSettings(familyId: string, childId: string) {
+    const { ownerId } = await this.helpFamily(familyId);
+    await this.helpChild(familyId, childId);
+    const p = await this.restrictions.parentPolicy(ownerId, childId);
+    return { limits: p.limits, schedules: p.schedules, blockedApps: p.blockedApps, websiteRules: p.websiteRules, webProtection: p.webProtection };
+  }
+
+  private async helpChild(familyId: string, childId: string) {
+    const child = await this.prisma.childProfile.findFirst({ where: { id: childId, familyId }, select: { id: true, displayName: true } });
+    if (!child) throw new NotFoundException('No such child');
+    return child;
+  }
+
+  /**
+   * Runs one settings change as the family would, but audit rows name the staff member. Only the kinds in `what` are reachable
+   * from the routes: nothing here can read or change location, camera, calls, find-phone, lost mode, erase or the removal password.
+   */
+  async helpChange<T>(actor: AuthUser, familyId: string, childId: string, what: string, why: string, ip: string | null, run: (ownerId: string) => Promise<T>): Promise<T> {
+    const { ownerId } = await this.helpFamily(familyId);
+    const child = await this.helpChild(familyId, childId);
+    const base = requestContext.getStore() ?? { ip, client: null };
+    const result = await requestContext.run({ ...base, supportStaffId: actor.id }, () => run(ownerId));
+    await this.audit.record({ actorUserId: actor.id, familyId, action: 'ADMIN_HELP_CHANGE', entity: 'child_profiles', entityId: childId, metadata: { what, child: child.displayName, why }, ip });
+    await this.notifications.create(ownerId, 'SYSTEM', 'Support changed a setting',
+      `FamilyGuard support changed ${what} for ${child.displayName}: ${why}`, { kind: 'SUPPORT_CHANGED', familyId });
+    return result;
   }
 
   async children(familyId: string) {

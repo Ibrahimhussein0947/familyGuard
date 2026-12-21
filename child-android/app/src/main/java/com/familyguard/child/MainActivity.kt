@@ -27,6 +27,8 @@ class MainActivity : Activity() {
     private lateinit var removePinButton: android.widget.Button
     private lateinit var usage: TextView
     private lateinit var rules: TextView
+    companion object { const val EXTRA_ASK_SUPPORT = "askSupport" }
+
     private lateinit var log: TextView
 
     override fun onCreate(b: Bundle?) {
@@ -57,6 +59,7 @@ class MainActivity : Activity() {
 
         col.addView(Ui.button(this, "Sync now") { syncNow() })
         col.addView(Ui.button(this, "Ask for more time") { askForTime() })
+        col.addView(Ui.button(this, "Ask support for a break", Ui.Kind.QUIET) { askSupport() })
         col.addView(Ui.button(this, "SOS: I need help", Ui.Kind.DANGER) { askSos() })
         col.addView(Ui.button(this, "Tell FamilyGuard about a problem", Ui.Kind.QUIET) { askComplaint() })
         col.addView(Ui.button(this, "My messages to FamilyGuard", Ui.Kind.QUIET) { showComplaints() })
@@ -78,12 +81,19 @@ class MainActivity : Activity() {
         setContentView(ScrollView(this).apply { addView(col); Ui.applyInsets(this) })
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+    }
+
     override fun onResume() {
         super.onResume()
         if (!Store.isPaired(this)) { startActivity(Intent(this, PairActivity::class.java)); finish(); return }
         if (!GuardService.running) GuardService.startSafely(this)
         SyncWorker.schedule(this)
         refresh()
+        // opened from the block screen's "Ask support for a break" button
+        if (intent.getBooleanExtra(EXTRA_ASK_SUPPORT, false)) { intent.removeExtra(EXTRA_ASK_SUPPORT); askSupport() }
     }
 
     private fun refresh() {
@@ -161,6 +171,7 @@ class MainActivity : Activity() {
         if (RemoteCameraPolicy.enabled(Store.policy(this))) {
             notes.add("Remote camera: your parent turned it on. " + if (RemoteCamera.consent(this)) "You allowed it, so your parent can ask this phone for a photo or a short video (no sound). You always see it happen and can press Stop." else "It does nothing until you allow it in the Remote camera section.")
         }
+        supportNote()?.let { notes.add(it) }
         notes.add("The SOS button sends your parent an alert, with your location if you allow it.")
         if (Store.policy(this)?.optBoolean("locationSharingEnabled", false) == true) {
             notes.add("While location sharing is on, your family can be told where this phone last was, as often as your parent chooses. The message names a place such as School and does not show coordinates.")
@@ -185,6 +196,46 @@ class MainActivity : Activity() {
             }
     }
 
+
+    /** What FamilyGuard support has done about a break request, in words the child can read; null when there is nothing to say. */
+    private fun supportNote(): String? {
+        val p = Store.policy(this) ?: return null
+        val until = PolicyEngine.breakUntil(p)
+        if (until > System.currentTimeMillis() + Store.clockSkewMs(this)) {
+            val clock = java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(java.util.Date(until))
+            return "FamilyGuard support gave you a break until $clock. Bedtime, school time and limits are paused until then. Your parent was told."
+        }
+        val r = p.optJSONObject("latestTimeRequest") ?: return null
+        if (r.optString("audience") != "SUPPORT") return null
+        return when (r.optString("status")) {
+            "PENDING" -> "Your request to FamilyGuard support is waiting for an answer."
+            "DECLINED" -> "FamilyGuard support could not give you a break this time. Please ask your parent."
+            else -> null
+        }
+    }
+
+    /** For when no parent can be reached. Says plainly what support can do and that the parent is told, then sends the request. */
+    private fun askSupport() {
+        val minutes = EditText(this).apply { hint = "Minutes (5-120)"; inputType = InputType.TYPE_CLASS_NUMBER; setText("30") }
+        val reason = EditText(this).apply { hint = "Why do you need it?"; setSingleLine(false); maxLines = 3 }
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; setPadding(Ui.dp(context, 20), Ui.dp(context, 8), Ui.dp(context, 20), 0)
+            addView(TextView(context).apply { text = "Use this only if no parent can be reached. FamilyGuard support can pause bedtime, school time and limits for up to 2 hours. Your parent is told that you asked and what support decides." ; setPadding(0, 0, 0, Ui.dp(context, 8)) })
+            addView(minutes); addView(reason)
+        }
+        AlertDialog.Builder(this).setTitle("Ask support for a break").setView(box)
+            .setPositiveButton("Send") { _, _ ->
+                val m = minutes.text.toString().toIntOrNull()
+                if (m == null || m !in 5..120) { Toast.makeText(this, "Enter 5 to 120 minutes", Toast.LENGTH_LONG).show(); return@setPositiveButton }
+                if (reason.text.isBlank()) { Toast.makeText(this, "Say why you need it, so support can decide", Toast.LENGTH_LONG).show(); return@setPositiveButton }
+                thread {
+                    val msg = try { Sync.requestSupport(this, m, reason.text.toString()); "Sent to FamilyGuard support. Your parent was told." }
+                    catch (e: Exception) { "Could not send the request: ${e.message?.take(80)}" }
+                    runOnUiThread { Toast.makeText(this, msg, Toast.LENGTH_LONG).show() }
+                }
+            }
+            .setNegativeButton("Cancel", null).show()
+    }
 
     /** The child's own switch for the remote camera, what it does in plain words, and every request so far. */
     private fun renderCamera() {

@@ -332,6 +332,7 @@ model ChildProfile {
   removalPinIterations Int?      @map("removal_pin_iterations")
   removalPinSetAt      DateTime? @map("removal_pin_set_at") @db.Timestamptz(6)
   trustedContactsOnly Boolean @default(false) @map("trusted_contacts_only") // young-child mode: calls and messages only with approved numbers
+  supportBreakUntil DateTime? @map("support_break_until") @db.Timestamptz(6) // staff gave this child a break from schedules and limits until then
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
@@ -678,6 +679,7 @@ model AdditionalTimeRequest {
   requestedMinutes Int           @map("requested_minutes") @db.SmallInt
   reason           String?       @db.VarChar(300)
   status           RequestStatus @default(PENDING)
+  audience         String        @default("PARENT") @db.VarChar(10) // who decides: PARENT (a guardian) or SUPPORT (staff, when a parent cannot be reached)
   decidedBy        String?       @map("decided_by") @db.Uuid
   grantedMinutes   Int?          @map("granted_minutes") @db.SmallInt
   decidedAt        DateTime?     @map("decided_at") @db.Timestamptz(6)

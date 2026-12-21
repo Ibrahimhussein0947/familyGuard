@@ -2,7 +2,7 @@ import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Put, Query
 import { Throttle } from '@nestjs/throttler';
 import { PrismaService } from '../common/prisma.service';
 import { AuthUser, ClientIp, CurrentUser, Roles, RolesGuard } from '../common/guards';
-import { AdminLoginDto, DomainDto, HelpAppDto, HelpLimitsDto, HelpSchedulesDto, HelpWebProtectionDto, HelpWebsitesDto, ReleaseDto, PageQueryDto, PlanDto, ReasonDto, ReportQueryDto } from './admin.dto';
+import { AdminLoginDto, BreakDecisionDto, DomainDto, HelpAppDto, HelpLimitsDto, HelpSchedulesDto, HelpWebProtectionDto, HelpWebsitesDto, ReleaseDto, PageQueryDto, PlanDto, ReasonDto, ReportQueryDto } from './admin.dto';
 import { AdminAuthGuard } from './admin.guard';
 import { RestrictionsService } from '../restrictions/restrictions.service';
 import { ReleaseService } from '../devices/release.service';
@@ -51,6 +51,15 @@ export class AdminController {
 
   @Post('releases/:releaseId/cancel') @HttpCode(200) @Roles('ADMIN')
   cancelRelease(@CurrentUser() u: AuthUser, @Param('releaseId', ParseUUIDPipe) id: string, @ClientIp() ip: string | null) { return this.releases.cancelByAdmin(u.id, id, ip); }
+
+  // ── breaks: a child who cannot reach a parent asks for time away from bedtime, school time and limits ──
+  @Get('break-requests')
+  breakRequests() { return this.admin.breakRequests(); }
+
+  @Post('break-requests/:requestId/decision') @HttpCode(200)
+  decideBreak(@CurrentUser() u: AuthUser, @Param('requestId', ParseUUIDPipe) id: string, @Body() dto: BreakDecisionDto, @ClientIp() ip: string | null) {
+    return this.admin.decideBreak(u, id, dto.approve, dto.minutes, dto.reason, ip);
+  }
 
   // ── settings help: only while the parent has turned on "Let support help me" ──
   @Get('families/:id/help')
@@ -129,13 +138,15 @@ export class AdminController {
 
   @Get('stats')
   async stats() {
-    const [users, families, children, devices, activeDevices, openComplaints, openSafety] = await Promise.all([
+    const [users, families, children, devices, activeDevices, openComplaints, openSafety, openBreaks] = await Promise.all([
       this.prisma.user.count(), this.prisma.familyAccount.count(), this.prisma.childProfile.count(),
       this.prisma.device.count(), this.prisma.device.count({ where: { status: 'ACTIVE' } }),
       this.prisma.complaint.count({ where: { status: 'OPEN' } }),
       this.prisma.complaint.count({ where: { status: 'OPEN', category: 'SAFETY' } }),
+      // children waiting for staff to answer a break request that has not run out
+      this.prisma.additionalTimeRequest.count({ where: { audience: 'SUPPORT', status: 'PENDING', expiresAt: { gt: new Date() } } }),
     ]);
-    return { users, families, children, devices, activeDevices, openComplaints, openSafety };
+    return { users, families, children, devices, activeDevices, openComplaints, openSafety, openBreaks };
   }
 
   /** Command success rate and latency over the last 24 h. */

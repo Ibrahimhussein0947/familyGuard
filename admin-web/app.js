@@ -388,6 +388,23 @@ const views = {
       stack(`${c.category}: ${c.message}`, c.reply ? `Answer: ${c.reply}` : 'Not answered yet'),
       el('div', {}, el('div', {}, c.status), answerButton(c))]));
   },
+  /** Children who cannot reach a parent ask here for time away from bedtime, school time and limits. */
+  async breaks() {
+    const items = await api('/admin/break-requests');
+    const decide = async (r, approve) => {
+      const fields = approve
+        ? [{ name: 'minutes', label: 'Minutes to give (5 to 120)', type: 'number', value: Math.min(120, Math.max(5, r.requestedMinutes)) }, { name: 'reason', label: 'Why (saved in the audit log and shown to the parent)' }]
+        : [{ name: 'reason', label: 'Why not (saved in the audit log and shown to the parent)' }];
+      const values = await fill(approve ? `Give ${r.child} a break?` : `Decline ${r.child}'s request?`,
+        approve ? 'Bedtime, school time and limits rest for this long. The parent is told. Check it is really the child and that no parent can be reached.' : 'The child is told no. The parent is told.', fields);
+      if (values) await change(() => api(`/admin/break-requests/${r.id}/decision`, { approve, ...values }), approve ? 'Break given' : 'Request declined');
+    };
+    const stack = (...lines) => el('div', { class: 'wrap' }, ...lines.map((line) => el('div', {}, line)));
+    return table(['Asked', 'Family and parent', 'Child and phone', 'Wants', 'Reason', 'Actions'], items.map((r) => [
+      stack(date(r.createdAt), `Open until ${date(r.expiresAt)}`), stack(r.family, r.parentEmail), stack(r.child, r.device),
+      `${r.requestedMinutes} min`, el('div', { class: 'wrap' }, r.reason || '-'),
+      el('div', {}, el('button', { onclick: () => decide(r, true) }, 'Give a break'), ' ', el('button', { onclick: () => decide(r, false) }, 'Decline'))]));
+  },
   async payments(data) {
     const totals = (label, list) => el('div', { class: 'card' }, el('b', {}, list.map((t) => money(t.cents, t.currency)).join(', ') || '0'), el('span', {}, label));
     const voidButton = (p) => el('button', {
@@ -413,7 +430,7 @@ const views = {
 
 async function load() {
   const current = view;
-  const paged = current !== 'health' && current !== 'plans';
+  const paged = current !== 'health' && current !== 'plans' && current !== 'breaks';
   $('#message').textContent = 'Loading...';
   $('#search').hidden = !['users', 'families', 'domains'].includes(current);
   $('#search').q.placeholder = current === 'domains' ? 'Search websites' : 'Search by email';
@@ -442,14 +459,16 @@ async function load() {
 async function checkAlarm() {
   if (!token) return;
   try {
-    const { openSafety } = await api('/admin/stats');
+    const { openSafety, openBreaks } = await api('/admin/stats');
     const bar = $('#alarm');
-    bar.hidden = !openSafety;
-    bar.textContent = `${openSafety} safety complaint${openSafety === 1 ? '' : 's'} waiting for an answer. Click to open.`;
+    bar.hidden = !openSafety && !openBreaks;
+    // the bar opens whichever is waiting; safety complaints come first
+    bar.dataset.open = openSafety ? 'complaints' : 'breaks';
+    bar.textContent = [openSafety && `${openSafety} safety complaint${openSafety === 1 ? '' : 's'}`, openBreaks && `${openBreaks} child${openBreaks === 1 ? '' : 'ren'} asking for a break`].filter(Boolean).join(' and ') + ' waiting for an answer. Click to open.';
   } catch { /* the next check will try again */ }
 }
 setInterval(checkAlarm, 60_000);
-$('#alarm').addEventListener('click', () => document.querySelector('[data-view=complaints]').click());
+$('#alarm').addEventListener('click', () => document.querySelector(`[data-view=${$('#alarm').dataset.open || 'complaints'}]`).click());
 
 async function start(session) {
   token = session.accessToken;

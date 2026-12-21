@@ -44,6 +44,14 @@ export class HelpWebsitesDto extends SetWebsitesDto { @IsString() @Length(3, 300
 export class HelpWebProtectionDto extends SetWebProtectionDto { @IsString() @Length(3, 300) why: string; }
 export class HelpAppDto extends AppActionDto { @IsString() @Length(3, 300) why: string; }
 
+export class BreakDecisionDto {
+  @IsBoolean() approve: boolean;
+  /** How long the break lasts, when approved. Staff can give at most 2 hours at a time. */
+  @IsOptional() @IsInt() @Min(5) @Max(120) minutes?: number;
+  /** Why staff decided this; kept in the audit log. */
+  @IsString() @Length(3, 300) reason: string;
+}
+
 export class ReleaseDto {
   /** The parent's email address the request came from. */
   @IsEmail() @MaxLength(254) requesterEmail: string;

@@ -32,6 +32,23 @@ class PolicyEngineTest {
     private fun check(p: JSONObject, pkg: String, now: Long, usage: Map<String, Long> = emptyMap()) =
         PolicyEngine(p, utc).check(pkg, now, usage, { cats[it] }, { it == "home.launcher" || it == "dialer.x" })
 
+    @Test fun aSupportBreakPausesSchedulesAndLimitsUntilItEnds() {
+        val bed = sched("BEDTIME", 127, 22 * 60, 7 * 60)
+        val p = policy(limits = listOf(limit("DEVICE", 60)), schedules = listOf(bed)).put("supportBreakUntil", "2030-01-07T23:30:00Z")
+        val tenHours = mapOf("khan.c" to 10 * 60 * MIN)
+        assertNull(check(p, "game.a", at(mon, 23), tenHours)) // bedtime and the daily limit both rest
+        assertEquals("BEDTIME", check(p, "game.a", at(mon, 23, 30), tenHours)!!.code) // the break is over
+        assertEquals("BEDTIME", check(p, "game.a", at(mon, 23, 45))!!.code)
+    }
+
+    @Test fun noBreakOrAnEmptyOneChangesNothing() {
+        val bed = sched("BEDTIME", 127, 22 * 60, 7 * 60)
+        assertEquals("BEDTIME", check(policy(schedules = listOf(bed)), "game.a", at(mon, 23))!!.code)
+        assertEquals("BEDTIME", check(policy(schedules = listOf(bed)).put("supportBreakUntil", JSONObject.NULL), "game.a", at(mon, 23))!!.code)
+        assertEquals("BEDTIME", check(policy(schedules = listOf(bed)).put("supportBreakUntil", "not a time"), "game.a", at(mon, 23))!!.code)
+        assertEquals(0L, PolicyEngine.breakUntil(null))
+    }
+
     @Test fun overnightBedtimeBlocksLateEveningAndEarlyMorning() {
         val p = policy(schedules = listOf(sched("BEDTIME", 127, 22 * 60, 7 * 60)))
         assertEquals("BEDTIME", check(p, "game.a", at(mon, 23))!!.code)

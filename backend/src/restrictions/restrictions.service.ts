@@ -71,14 +71,16 @@ export class RestrictionsService {
       trustedContacts: contacts.map((c) => ({ name: c.name, phone: c.phone })),
       extraMinutesToday: grants._sum.minutes ?? 0,
       latestTimeRequest: latestRequest
-        ? { id: latestRequest.id, status: latestRequest.status, requestedMinutes: latestRequest.requestedMinutes, grantedMinutes: latestRequest.grantedMinutes }
+        ? { id: latestRequest.id, status: latestRequest.status, requestedMinutes: latestRequest.requestedMinutes, grantedMinutes: latestRequest.grantedMinutes, audience: latestRequest.audience }
         : null,
+      // While this time is in the future the phone lets every schedule and limit rest. Staff set it; a child cannot.
+      supportBreakUntil: child.supportBreakUntil && child.supportBreakUntil > new Date() ? child.supportBreakUntil.toISOString() : null,
     };
     const shown = open ? body : {
       ...body, limits: [], schedules: [], blockedApps: [], websiteRules: [], webProtection: policyBlock(null),
       remoteCamera: { enabled: false, maxVideoSeconds: body.remoteCamera.maxVideoSeconds },
       callControls: { ...body.callControls, blockedNumbers: [], quiet: { ...body.callControls.quiet, enabled: false }, logEnabled: false },
-      locationSharingEnabled: false, trustedContactsOnly: false, removalPin: null, extraMinutesToday: 0, latestTimeRequest: null,
+      locationSharingEnabled: false, trustedContactsOnly: false, removalPin: null, extraMinutesToday: 0, latestTimeRequest: null, supportBreakUntil: null,
     };
     const final = { ...shown, controlsAllowed: open };
     return { ...final, signature: this.crypto.signJson(final) };

@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException, HttpException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, HttpException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Prisma, WebCategory } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
@@ -25,7 +25,7 @@ const LOCK_MS = 15 * 60_000;
  * to the audit log, and none of that may appear here, so this is an allow-list.
  */
 export const STAFF_VISIBLE_ACTIONS = [
-  'ADMIN_PLAN_CHANGED', 'ADMIN_REPORT_VIEWED', 'SUPPORT_ACCESS_ALLOWED', 'SUPPORT_ACCESS_REMOVED', 'ADMIN_HELP_CHANGE', 'ADMIN_RELEASE_REQUESTED', 'ADMIN_RELEASE_CANCELLED', 'ADMIN_RELEASE_DONE', 'DEVICE_RELEASE_CANCELLED', 'SUPPORT_HELP_ALLOWED', 'SUPPORT_HELP_REMOVED',
+  'ADMIN_PLAN_CHANGED', 'ADMIN_BREAK_GRANTED', 'ADMIN_BREAK_DECLINED', 'ADMIN_REPORT_VIEWED', 'SUPPORT_ACCESS_ALLOWED', 'SUPPORT_ACCESS_REMOVED', 'ADMIN_HELP_CHANGE', 'ADMIN_RELEASE_REQUESTED', 'ADMIN_RELEASE_CANCELLED', 'ADMIN_RELEASE_DONE', 'DEVICE_RELEASE_CANCELLED', 'SUPPORT_HELP_ALLOWED', 'SUPPORT_HELP_REMOVED',
   'ADMIN_PLAN_EDITED', 'ADMIN_PAYMENT_RECORDED', 'ADMIN_PAYMENT_VOIDED', 'ADMIN_CONTROL_VIEWED',
   'ADMIN_COMPLAINT_ANSWERED', 'ADMIN_LOGOUT', 'ADMIN_DOMAIN_BLOCKED', 'ADMIN_DOMAIN_UNBLOCKED',
   'ADMIN_LOGIN', 'ADMIN_LOGIN_FAILED', 'ADMIN_USER_SUSPENDED', 'ADMIN_USER_RESTORED', 'ADMIN_USER_SIGNED_OUT',
@@ -312,6 +312,57 @@ export class AdminService {
     await this.notifications.create(ownerId, 'SYSTEM', 'Support changed a setting',
       `FamilyGuard support changed ${what} for ${child.displayName}: ${why}`, { kind: 'SUPPORT_CHANGED', familyId });
     return result;
+  }
+
+  // ── breaks: a child who cannot reach a parent asks staff for time away from bedtime, school time and limits ──
+
+  /** Open requests from children. Shows who is asking and why, never anything about what the child has been doing. */
+  async breakRequests() {
+    await this.prisma.additionalTimeRequest.updateMany({ where: { audience: 'SUPPORT', status: 'PENDING', expiresAt: { lte: new Date() } }, data: { status: 'EXPIRED' } });
+    const rows = await this.prisma.additionalTimeRequest.findMany({
+      where: { audience: 'SUPPORT', status: 'PENDING' }, orderBy: { createdAt: 'asc' }, take: 100,
+      include: { child: { select: { displayName: true, familyId: true, family: { select: { name: true, owner: { select: { email: true } } } } } }, device: { select: { name: true } } },
+    });
+    return rows.map((r) => ({
+      id: r.id, familyId: r.child.familyId, family: r.child.family.name, parentEmail: r.child.family.owner.email, child: r.child.displayName,
+      device: r.device.name, requestedMinutes: r.requestedMinutes, reason: r.reason, createdAt: r.createdAt, expiresAt: r.expiresAt,
+    }));
+  }
+
+  async decideBreak(actor: AuthUser, requestId: string, approve: boolean, minutes: number | undefined, reason: string, ip: string | null) {
+    const req = await this.prisma.additionalTimeRequest.findUnique({ where: { id: requestId }, include: { child: true } });
+    if (!req || req.audience !== 'SUPPORT') throw new NotFoundException('No such request');
+    if (req.status !== 'PENDING') throw new ConflictException(`Request is already ${req.status}`);
+    if (req.expiresAt <= new Date()) {
+      await this.prisma.additionalTimeRequest.update({ where: { id: requestId }, data: { status: 'EXPIRED' } });
+      throw new ConflictException('Request has expired');
+    }
+    if (approve && !minutes) throw new BadRequestException('Say how many minutes to give (5 to 120)');
+    const now = new Date();
+    const given = approve ? minutes! : 0;
+    const claimed = await this.prisma.additionalTimeRequest.updateMany({
+      where: { id: requestId, status: 'PENDING' },
+      data: { status: approve ? 'APPROVED' : 'DECLINED', decidedBy: actor.id, decidedAt: now, grantedMinutes: given },
+    });
+    if (claimed.count !== 1) throw new ConflictException('Request was decided already');
+    const name = req.child.displayName;
+    let until: Date | null = null;
+    if (approve) {
+      // Never shorten a break that is already running.
+      const end = new Date(now.getTime() + given * 60_000);
+      until = req.child.supportBreakUntil && req.child.supportBreakUntil > end ? req.child.supportBreakUntil : end;
+      await this.prisma.childProfile.update({ where: { id: req.childId }, data: { supportBreakUntil: until } });
+    }
+    await this.audit.record({
+      actorUserId: actor.id, familyId: req.child.familyId, action: approve ? 'ADMIN_BREAK_GRANTED' : 'ADMIN_BREAK_DECLINED',
+      entity: 'additional_time_requests', entityId: requestId, metadata: { child: name, minutes: given, why: reason }, ip,
+    });
+    // The guardians always hear about it, with the reason staff gave.
+    await this.notifications.notifyGuardians(req.child.familyId, 'TIME_REQUEST',
+      approve ? `Support gave ${name} a break` : `Support declined ${name}'s request`,
+      approve ? `FamilyGuard support paused ${name}'s bedtime, school time and limits for ${given} minutes: ${reason}` : `FamilyGuard support did not give ${name} a break: ${reason}`,
+      { childId: req.childId, kind: approve ? 'SUPPORT_BREAK' : 'SUPPORT_DECLINED' });
+    return { status: approve ? 'APPROVED' : 'DECLINED', minutes: given, until };
   }
 
   async children(familyId: string) {

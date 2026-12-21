@@ -1,7 +1,7 @@
 import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Query, UseGuards } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { AuthDevice, AuthUser, CurrentDevice, CurrentUser, DeviceAuthGuard, UserAuthGuard } from '../common/guards';
-import { AppIconsDto, AppsBatchDto, TimeDecisionDto, TimeRequestDto, UsageBatchDto } from './screen-time.dto';
+import { AppIconsDto, AppsBatchDto, TimeDecisionDto, TimeRequestDto, DataBatchDto, UsageBatchDto } from './screen-time.dto';
 import { ScreenTimeService } from './screen-time.service';
 
 @Controller()
@@ -11,6 +11,9 @@ export class ScreenTimeController {
   // ── device realm ──
   @Post('device/usage') @HttpCode(200) @UseGuards(DeviceAuthGuard)
   usage(@CurrentDevice() d: AuthDevice, @Body() dto: UsageBatchDto) { return this.svc.ingestUsage(d.id, dto); }
+
+  @Post('device/data-usage') @HttpCode(200) @UseGuards(DeviceAuthGuard)
+  data(@CurrentDevice() d: AuthDevice, @Body() dto: DataBatchDto) { return this.svc.ingestData(d.id, dto); }
 
   @Post('device/apps') @HttpCode(200) @UseGuards(DeviceAuthGuard)
   apps(@CurrentDevice() d: AuthDevice, @Body() dto: AppsBatchDto) { return this.svc.syncApps(d.id, dto); }
@@ -25,6 +28,11 @@ export class ScreenTimeController {
   @Get('children/:childId/usage') @UseGuards(UserAuthGuard)
   summary(@CurrentUser() u: AuthUser, @Param('childId', ParseUUIDPipe) c: string, @Query('from') from: string, @Query('to') to: string) {
     return this.svc.usageSummary(u.id, c, from, to);
+  }
+
+  @Get('children/:childId/data-usage') @UseGuards(UserAuthGuard)
+  dataSummary(@CurrentUser() u: AuthUser, @Param('childId', ParseUUIDPipe) c: string, @Query('from') from: string, @Query('to') to: string) {
+    return this.svc.dataSummary(u.id, c, from, to);
   }
 
   @Get('children/:childId/apps') @UseGuards(UserAuthGuard)

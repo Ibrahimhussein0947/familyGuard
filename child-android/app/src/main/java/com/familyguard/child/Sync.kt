@@ -410,6 +410,18 @@ object Sync {
             }
             Store.setDayHash(c, date, entries.toString().hashCode()) // only after the server accepted it
         }
+        // Mobile data per app, on the same days. A problem here (an older server, say) must not stop screen time.
+        try {
+            for (d in 0..(if (backfill) 6 else 0)) {
+                val entries = DataUsage.entries(c, d)
+                val key = "data-" + Device.dateString(Device.dayStart(d))
+                if (entries.length() == 0 || (!force && entries.toString().hashCode() == Store.dayHash(c, key))) continue
+                Api.call(c, "POST", "/device/data-usage", JSONObject().put("entries", entries))
+                Store.setDayHash(c, key, entries.toString().hashCode())
+            }
+        } catch (e: Exception) {
+            Store.log(c, "Mobile data amounts not sent: ${e.message}")
+        }
         if (backfill) Store.setLastBackfill(c, now)
     }
 

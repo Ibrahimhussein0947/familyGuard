@@ -1528,6 +1528,14 @@ const Map<String, String> oromo = {
       '{device} ({child}) {time} irraa eegalee eegumsi isaa ni dhaabbata. Kana yoo hin gaafanne ta\'e amma haqaa.',
   'Cancel the release':
       'Gadhiisuu haqi',
+  'Mobile data':
+      'Daataa moobaayilaa',
+  'Mobile data only, not Wi-Fi. The figures are close, not exact.':
+      'Daataa moobaayilaa qofa, Wi-Fi miti. Lakkoofsonni tilmaama.',
+  'Hotspot sharing':
+      'Hotspot qooduu',
+  'Phone system':
+      'Sirna bilbilaa',
   'Support access':
       'Hayyama deeggarsaa',
   'Let support see screen-time reports':

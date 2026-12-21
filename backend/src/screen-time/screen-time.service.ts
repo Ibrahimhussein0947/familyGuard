@@ -7,7 +7,7 @@ import { isoDate, localDate, minutesFromNow } from '../common/time';
 import { CommandsService } from '../commands/commands.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { SafetyService } from '../safety/safety.service';
-import { AppIconsDto, AppsBatchDto, TimeDecisionDto, TimeRequestDto, UsageBatchDto } from './screen-time.dto';
+import { AppIconsDto, AppsBatchDto, TimeDecisionDto, TimeRequestDto, DataBatchDto, UsageBatchDto } from './screen-time.dto';
 
 const MAX_RANGE_DAYS = 62;
 
@@ -55,6 +55,36 @@ export class ScreenTimeService {
     const dev = await this.prisma.device.update({ where: { id: deviceId }, data: { lastSyncAt: now, lastSeenAt: now }, select: { id: true, childId: true } });
     await this.safety.onUsage(dev).catch(() => undefined); // an alert problem must never fail a usage upload
     return { accepted: rows.length, syncedAt: now.toISOString() };
+  }
+
+  async ingestData(deviceId: string, dto: DataBatchDto) {
+    const tomorrow = new Date(Date.now() + 24 * 3600_000).toISOString().slice(0, 10);
+    const merged = new Map<string, { date: string; pkg: string; bytes: number }>();
+    for (const e of dto.entries) {
+      if (Number.isNaN(Date.parse(e.date)) || e.date > tomorrow) throw new BadRequestException(`Invalid date ${e.date}`);
+      const k = `${e.date}|${e.packageName}`;
+      merged.set(k, { date: e.date, pkg: e.packageName, bytes: Math.max(merged.get(k)?.bytes ?? 0, e.bytes) });
+    }
+    const rows = [...merged.values()];
+    await this.prisma.$executeRaw`
+      INSERT INTO app_data_usage (device_id, usage_date, package_name, bytes)
+      SELECT ${deviceId}::uuid, t.d, t.p, t.b
+      FROM unnest(${rows.map((r) => r.date)}::date[], ${rows.map((r) => r.pkg)}::text[], ${rows.map((r) => String(r.bytes))}::bigint[]) AS t(d, p, b)
+      ON CONFLICT (device_id, usage_date, package_name) DO UPDATE SET bytes = GREATEST(app_data_usage.bytes, EXCLUDED.bytes)`;
+    return { accepted: rows.length };
+  }
+
+  /** Mobile data per app over a date range, across the child's phones. */
+  async dataSummary(userId: string, childId: string, from: string, to: string) {
+    await this.access.child(userId, childId);
+    const { f, t } = this.range(from, to);
+    const [byApp, installed] = await Promise.all([
+      this.prisma.appDataUsage.groupBy({ by: ['packageName'], where: { device: { childId }, usageDate: { gte: f, lte: t } }, _sum: { bytes: true }, orderBy: { _sum: { bytes: 'desc' } } }),
+      this.prisma.installedApplication.findMany({ where: { device: { childId } }, select: { packageName: true, label: true } }),
+    ]);
+    const labels = new Map(installed.map((a) => [a.packageName, a.label]));
+    const apps = byApp.map((a) => ({ packageName: a.packageName, label: labels.get(a.packageName) ?? null, bytes: Number(a._sum.bytes ?? 0n) }));
+    return { totalBytes: apps.reduce((sum, a) => sum + a.bytes, 0), apps: apps.slice(0, 50) };
   }
 
   async syncApps(deviceId: string, dto: AppsBatchDto) {

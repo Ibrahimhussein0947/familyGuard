@@ -8,6 +8,7 @@ import '../../state/providers.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/child_page.dart';
 import '../../widgets/common.dart';
+import 'data_usage_card.dart';
 import 'insights_card.dart';
 import 'period_report.dart';
 import '../../l10n/l10n.dart';
@@ -119,6 +120,7 @@ class _ReportsState extends ConsumerState<ReportsScreen> {
         },
       ),
       const SizedBox(height: 12),
+      DataUsageCard(childId: child.id, date: isoDay(day)),
       DayPdfButton(childId: child.id, date: isoDay(day)),
       const SizedBox(height: 12),
       Text(tr('Reports show measured usage only. Use Week or Month for comparisons over time.'), style: TextStyle(fontSize: 12, color: context.fg.muted)),

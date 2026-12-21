@@ -24,6 +24,7 @@ export class RetentionService {
     const r = RETENTION;
     const out: Record<string, number> = {};
 
+    out.dataUsage = (await this.prisma.appDataUsage.deleteMany({ where: { usageDate: { lt: ago(r.usageDays) } } })).count;
     out.usage = (await this.prisma.applicationUsage.deleteMany({ where: { usageDate: { lt: ago(r.usageDays) } } })).count;
     out.locations = (await this.prisma.deviceLocation.deleteMany({ where: { capturedAt: { lt: ago(r.locationDays) } } })).count;
     out.webUsage = (await this.prisma.webDomainUsage.deleteMany({ where: { usageDate: { lt: ago(r.webDays) } } })).count;

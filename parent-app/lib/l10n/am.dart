@@ -1528,6 +1528,14 @@ const Map<String, String> amharic = {
       '{device} ({child}) ከ{time} ጀምሮ ጥበቃው ይቆማል። ይህን ካልጠየቁ አሁን ይሰርዙት።',
   'Cancel the release':
       'መልቀቁን ሰርዝ',
+  'Mobile data':
+      'የሞባይል ዳታ',
+  'Mobile data only, not Wi-Fi. The figures are close, not exact.':
+      'የሞባይል ዳታ ብቻ፣ Wi-Fi አይደለም። ቁጥሮቹ ግምታዊ ናቸው።',
+  'Hotspot sharing':
+      'የሆትስፖት ማጋራት',
+  'Phone system':
+      'የስልኩ ሲስተም',
   'Support access':
       'የድጋፍ ሰጪ ፈቃድ',
   'Let support see screen-time reports':

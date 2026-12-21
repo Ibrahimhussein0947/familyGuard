@@ -8,6 +8,7 @@ import '../core/api_client.dart';
 import '../core/config.dart';
 import '../core/format.dart';
 import '../core/google_auth.dart';
+import '../core/push.dart';
 import '../l10n/l10n.dart';
 import '../core/token_store.dart';
 import 'models.dart';
@@ -15,6 +16,8 @@ import 'models.dart';
 final tokenStoreProvider = Provider<TokenStore>((_) => SecureTokenStore());
 
 final googleAuthProvider = Provider<GoogleAuth>((_) => PluginGoogleAuth());
+
+final pushProvider = Provider<Push>((_) => FirebasePush());
 
 final apiProvider = Provider<ApiClient>((ref) {
   final api = ApiClient(base: apiBase, store: ref.watch(tokenStoreProvider));
@@ -35,6 +38,10 @@ class AuthState {
 class AuthController extends Notifier<AuthState> {
   @override
   AuthState build() {
+    final sub = ref.read(pushProvider).tokenChanges.listen((t) {
+      if (state.status == AuthStatus.loggedIn) unawaited(_sendPushToken(t));
+    });
+    ref.onDispose(sub.cancel);
     Future.microtask(restore);
     return const AuthState(AuthStatus.unknown);
   }
@@ -50,10 +57,30 @@ class AuthController extends Notifier<AuthState> {
     await _loadMe();
   }
 
+  String? _pushToken; // what this phone registered, so logout can remove exactly that
+  bool _pushStarted = false;
+
+  Future<void> _startPush() async {
+    if (_pushStarted) return;
+    _pushStarted = true;
+    final token = await ref.read(pushProvider).start();
+    if (token != null) await _sendPushToken(token);
+  }
+
+  Future<void> _sendPushToken(String token) async {
+    try {
+      await _api.put('/notifications/push-token', body: {'token': token, 'platform': 'android'});
+      _pushToken = token;
+    } on ApiException catch (_) {
+      _pushStarted = false; // try again the next time the account is loaded
+    }
+  }
+
   Future<void> _loadMe() async {
     try {
       final me = await _api.get('/me') as Map<String, dynamic>;
       state = AuthState(AuthStatus.loggedIn, me: me);
+      unawaited(_startPush());
       unawaited(ref.read(langProvider.notifier).adoptAccountLanguage(me['locale'] as String?));
     } on ApiException catch (e) {
       state = e.isNetwork ? AuthState(AuthStatus.error, error: e.message) : const AuthState(AuthStatus.loggedOut);
@@ -78,12 +105,25 @@ class AuthController extends Notifier<AuthState> {
   Future<void> refreshMe() => _loadMe();
 
   Future<void> logout() async {
+    // an explicit logout stops alerts on this phone; a forced sign-out (below) does not, so an SOS still arrives
+    final token = _pushToken;
+    if (token != null) {
+      try {
+        await _api.delete('/notifications/push-token', body: {'token': token});
+      } on ApiException catch (_) {/* offline or already signed out: forget() still kills the token */}
+    }
+    await ref.read(pushProvider).forget();
+    _pushToken = null;
+    _pushStarted = false;
     await _api.logout();
     ref.read(selectedChildIdProvider.notifier).state = null;
     state = const AuthState(AuthStatus.loggedOut);
   }
 
-  void sessionExpired() => state = const AuthState(AuthStatus.loggedOut);
+  void sessionExpired() {
+    _pushStarted = false; // the next sign-in registers this phone again
+    state = const AuthState(AuthStatus.loggedOut);
+  }
 }
 
 final authProvider = NotifierProvider<AuthController, AuthState>(AuthController.new);
@@ -300,6 +340,13 @@ final requestsProvider = FutureProvider.autoDispose.family<List<TimeRequest>, St
   final list = await _get(ref, '/children/$childId/time-requests') as List;
   return list.map((r) => TimeRequest.fromJson(r as Map<String, dynamic>)).toList();
 });
+
+/// The plans this family owner can buy and the one they have now.
+final billingProvider = FutureProvider.autoDispose<Map<String, dynamic>>((ref) async => (await _get(ref, '/billing')) as Map<String, dynamic>);
+
+/// This parent's own complaints, newest first, with staff answers.
+final complaintsProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>(
+    (ref) async => ((await _get(ref, '/complaints')) as List).cast<Map<String, dynamic>>());
 
 final notificationsProvider = FutureProvider<List<AppNotification>>((ref) async {
   ref.watch(authProvider.select((s) => s.status == AuthStatus.loggedIn));

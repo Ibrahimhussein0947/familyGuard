@@ -1512,4 +1512,52 @@ const Map<String, String> oromo = {
       'Riqichi kaameeraa suuraa yeroo ergu taateewwan as mul\'atu.',
   'Your own home security cameras, with AI alerts when a person is seen. Not your child\'s phone.':
       'Kaameeraa nageenya manaa keessanii, akeekkachiisa AI yeroo namni argamu. Bilbila ijoollee keessanii miti.',
+  'Support access':
+      'Hayyama deeggarsaa',
+  'Let support see screen-time reports':
+      'Deeggartoonni gabaasa yeroo iskiriinii akka ilaalan hayyami',
+  'For 24 hours FamilyGuard staff can read your children\'s app names and screen time. Never location or camera. You can turn it off at any time.':
+      'Sa\'aatii 24f hojjettoonni FamilyGuard maqaa appii fi yeroo iskiriinii ijoollee keessanii dubbisuu ni danda\'u. Bakka yookiin kaameraa gonkumaa hin argan. Yeroo barbaaddanitti dhaamsuu dandeessu.',
+  'A problem with the app':
+      'Rakkoo appii',
+  'My account or plan':
+      'Herrega yookiin karoora koo',
+  'A safety concern':
+      'Yaaddoo nageenyaa',
+  'Something else':
+      'Waan biraa',
+  'Sent to support.':
+      'Deeggartootaaf ergameera.',
+  'Help and complaints':
+      'Gargaarsa fi komii',
+  'About':
+      'Waa\'ee',
+  'What happened?':
+      'Maaltu uumame?',
+  'This is not an emergency service. If someone is in danger, call the police.':
+      'Kun tajaajila balaa tasaa miti. Namni balaa keessa yoo jiraate poolisii bilbilaa.',
+  'Waiting for an answer':
+      'Deebii eegaa jira',
+  'Support:':
+      'Deeggarsa:',
+  'Plan and payment':
+      'Karoora fi kaffaltii',
+  'Could not open Telebirr.':
+      'Telebirr banuun hin danda\'amne.',
+  'Payment received.':
+      'Kaffaltiin gaheera.',
+  'Not paid yet. Finish in Telebirr, then check again.':
+      'Ammallee hin kaffalamne. Telebirr irratti xumuraatii irra deebi\'aa mirkaneessaa.',
+  'Only the family owner can pay.':
+      'Kaffaluu kan danda\'u abbaa maatii qofa.',
+  'Paid until':
+      'Hanga kanaatti kaffalameera',
+  'Payment is not available yet.':
+      'Kaffaltiin ammatti hin jiru.',
+  'Months':
+      'Ji\'oota',
+  'Pay with Telebirr':
+      'Telebirr\'n kaffali',
+  'I have paid. Check now':
+      'Kaffaleera. Amma mirkaneessi',
 };

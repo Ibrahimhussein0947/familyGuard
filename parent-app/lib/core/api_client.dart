@@ -50,7 +50,7 @@ class ApiClient {
   Future<dynamic> post(String path, {Object? body, Map<String, String>? headers}) => request('POST', path, body: body ?? {}, headers: headers);
   Future<dynamic> put(String path, {Object? body}) => request('PUT', path, body: body);
   Future<dynamic> patch(String path, {Object? body}) => request('PATCH', path, body: body);
-  Future<dynamic> delete(String path) => request('DELETE', path);
+  Future<dynamic> delete(String path, {Object? body}) => request('DELETE', path, body: body);
 
   /// Authenticated binary download (e.g. a PDF report). Same refresh-once behaviour as [request].
   Future<Uint8List> download(String path, {Map<String, String>? query}) async {

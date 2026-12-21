@@ -1512,4 +1512,52 @@ const Map<String, String> amharic = {
       'የካሜራው ማገናኛ ፎቶ ሲልክ ክስተቶች እዚህ ይታያሉ።',
   'Your own home security cameras, with AI alerts when a person is seen. Not your child\'s phone.':
       'የራሳችሁ የቤት ደህንነት ካሜራዎች፣ ሰው ሲታይ በ AI ማንቂያ። የልጃችሁ ስልክ አይደለም።',
+  'Support access':
+      'የድጋፍ ሰጪ ፈቃድ',
+  'Let support see screen-time reports':
+      'ድጋፍ ሰጪዎች የስክሪን ጊዜ ሪፖርቶችን እንዲያዩ ፍቀድ',
+  'For 24 hours FamilyGuard staff can read your children\'s app names and screen time. Never location or camera. You can turn it off at any time.':
+      'ለ24 ሰዓታት የFamilyGuard ሠራተኞች የልጆችዎን የመተግበሪያ ስሞችና የስክሪን ጊዜ ማንበብ ይችላሉ። ቦታ ወይም ካሜራ በፍጹም አይታይም። በማንኛውም ጊዜ ማጥፋት ይችላሉ።',
+  'A problem with the app':
+      'በመተግበሪያው ላይ ችግር',
+  'My account or plan':
+      'መለያዬ ወይም ዕቅዴ',
+  'A safety concern':
+      'የደህንነት ስጋት',
+  'Something else':
+      'ሌላ ጉዳይ',
+  'Sent to support.':
+      'ለድጋፍ ሰጪዎች ተልኳል።',
+  'Help and complaints':
+      'እርዳታ እና ቅሬታዎች',
+  'About':
+      'ስለ',
+  'What happened?':
+      'ምን ተፈጠረ?',
+  'This is not an emergency service. If someone is in danger, call the police.':
+      'ይህ የድንገተኛ አደጋ አገልግሎት አይደለም። ሰው አደጋ ላይ ከሆነ ለፖሊስ ይደውሉ።',
+  'Waiting for an answer':
+      'መልስ በመጠባበቅ ላይ',
+  'Support:':
+      'ድጋፍ ሰጪ፦',
+  'Plan and payment':
+      'ዕቅድ እና ክፍያ',
+  'Could not open Telebirr.':
+      'ቴሌብርን መክፈት አልተቻለም።',
+  'Payment received.':
+      'ክፍያው ደርሷል።',
+  'Not paid yet. Finish in Telebirr, then check again.':
+      'ገና አልተከፈለም። በቴሌብር ጨርሰው እንደገና ያረጋግጡ።',
+  'Only the family owner can pay.':
+      'መክፈል የሚችለው የቤተሰቡ ባለቤት ብቻ ነው።',
+  'Paid until':
+      'የተከፈለበት እስከ',
+  'Payment is not available yet.':
+      'ክፍያ ገና አልተዘጋጀም።',
+  'Months':
+      'ወራት',
+  'Pay with Telebirr':
+      'በቴሌብር ይክፈሉ',
+  'I have paid. Check now':
+      'ከፍያለሁ። አሁን አረጋግጥ',
 };

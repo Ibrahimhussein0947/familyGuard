@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/format.dart';
 import '../../core/theme.dart';
@@ -8,6 +9,7 @@ import '../../state/providers.dart';
 import '../../widgets/common.dart';
 import 'google_account_card.dart';
 import 'language_card.dart';
+import 'support_access_card.dart';
 
 const _zones = [
   'UTC', 'Africa/Cairo', 'Africa/Lagos', 'Africa/Johannesburg', 'Asia/Riyadh', 'Asia/Dubai', 'Asia/Karachi', 'Asia/Kolkata', 'Asia/Dhaka',
@@ -109,6 +111,11 @@ class SettingsScreen extends ConsumerWidget {
         const LanguageCard(),
         const SizedBox(height: 12),
         GoogleAccountCard(me: me),
+        SupportAccessCard(me: me),
+        OutlinedButton.icon(onPressed: () => context.push('/plan'), icon: const Icon(Icons.payments_outlined), label: Text(tr('Plan and payment'))),
+        const SizedBox(height: 12),
+        OutlinedButton.icon(onPressed: () => context.push('/help'), icon: const Icon(Icons.feedback_outlined), label: Text(tr('Help and complaints'))),
+        const SizedBox(height: 12),
         SectionCard(icon: Icons.visibility_rounded, title: tr('What FamilyGuard collects'), child: Text(
           tr('App names and how long each is used, daily totals, and whether the phone is online. It never collects messages, calls, photos, passwords, what is typed, or banking details. Your child sees the same information and is told about every restriction.'),
           style: TextStyle(color: context.fg.muted),

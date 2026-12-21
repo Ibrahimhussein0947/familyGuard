@@ -22,7 +22,7 @@ class _AlertsState extends ConsumerState<AlertsScreen> {
   @override
   void initState() {
     super.initState();
-    // no push channel to the parent app yet (needs Firebase): refresh while this tab is open
+    // phone alerts need a Firebase build (core/push.dart), so also refresh while this tab is open
     _t = Timer.periodic(const Duration(seconds: 15), (_) => ref.invalidate(notificationsProvider));
   }
 

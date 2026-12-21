@@ -7,11 +7,14 @@ import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import android.text.InputType
+import android.widget.ArrayAdapter
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
+import org.json.JSONObject
 import kotlin.concurrent.thread
 
 /** What the child sees: exactly what is shared, what is enforced, and the state of every permission. */
@@ -51,6 +54,8 @@ class MainActivity : Activity() {
         col.addView(Ui.button(this, "Sync now") { syncNow() })
         col.addView(Ui.button(this, "Ask for more time") { askForTime() })
         col.addView(Ui.button(this, "SOS: I need help") { askSos() })
+        col.addView(Ui.button(this, "Tell FamilyGuard about a problem") { askComplaint() })
+        col.addView(Ui.button(this, "My messages to FamilyGuard") { showComplaints() })
         col.addView(Ui.button(this, "Ask my parent to allow removing FamilyGuard") { askRemoval() })
         removePinButton = Ui.button(this, "Remove FamilyGuard with my parent's password") { removeWithPin() }
         col.addView(removePinButton)
@@ -347,6 +352,49 @@ class MainActivity : Activity() {
             runOnUiThread {
                 Toast.makeText(this, if (r == "ok") "Synced" else r, Toast.LENGTH_LONG).show()
                 if (Store.isPaired(this)) refresh() else { startActivity(Intent(this, PairActivity::class.java)); finish() }
+            }
+        }
+    }
+
+    /** Goes to FamilyGuard staff, not to the parent. Says so plainly, and that it is not the emergency button. */
+    private fun askComplaint() {
+        val categories = arrayOf("SAFETY" to "I do not feel safe", "APP_PROBLEM" to "The app has a problem", "OTHER" to "Something else")
+        val kind = Spinner(this).apply { adapter = ArrayAdapter(context, android.R.layout.simple_spinner_dropdown_item, categories.map { it.second }) }
+        val text = EditText(this).apply { hint = "What happened?"; setSingleLine(false); maxLines = 5; filters = arrayOf(android.text.InputFilter.LengthFilter(1000)) }
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; setPadding(Ui.dp(context, 20), Ui.dp(context, 8), Ui.dp(context, 20), 0)
+            addView(Ui.body(context, "People who work for FamilyGuard read this. Your parent does not see it in the app. It is not an emergency service: if you are in danger now, call the police or an adult you trust."))
+            addView(kind); addView(text)
+        }
+        AlertDialog.Builder(this).setTitle("Tell FamilyGuard").setView(box)
+            .setPositiveButton("Send") { _, _ ->
+                val message = text.text.toString().trim()
+                if (message.length < 3) { Toast.makeText(this, "Write a few words first", Toast.LENGTH_LONG).show(); return@setPositiveButton }
+                val category = categories[kind.selectedItemPosition].first
+                thread {
+                    val result = try {
+                        Api.call(this, "POST", "/device/complaints", JSONObject().put("category", category).put("message", message))
+                        "Sent. Look in \"My messages\" for the answer."
+                    } catch (e: Exception) { "Could not send it. Check the internet and try again." }
+                    runOnUiThread { Toast.makeText(this, result, Toast.LENGTH_LONG).show() }
+                }
+            }
+            .setNegativeButton("Cancel", null).show()
+    }
+
+    private fun showComplaints() {
+        thread {
+            val text = try {
+                val list = Api.arr(this, "/device/complaints")
+                (0 until list.length()).joinToString("\n\n") {
+                    val c = list.getJSONObject(it)
+                    "You: ${c.getString("message")}\n" + (if (c.isNull("reply")) "No answer yet." else "FamilyGuard: ${c.getString("reply")}")
+                }.ifEmpty { "You have not sent any messages." }
+            } catch (e: Exception) { "Could not load your messages. Check the internet and try again." }
+            runOnUiThread {
+                if (isFinishing) return@runOnUiThread
+                val body = Ui.body(this, text).apply { setPadding(Ui.dp(context, 20), Ui.dp(context, 8), Ui.dp(context, 20), 0) }
+                AlertDialog.Builder(this).setTitle("My messages").setView(ScrollView(this).apply { addView(body) }).setPositiveButton("Close", null).show()
             }
         }
     }

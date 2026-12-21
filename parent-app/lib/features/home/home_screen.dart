@@ -119,7 +119,7 @@ class _Dashboard extends ConsumerWidget {
                   Text(d.name, style: const TextStyle(fontWeight: FontWeight.w600)),
                   Text(tr('Seen {lastSeenAt}', {'lastSeenAt': ago(d.lastSeenAt)}), style: TextStyle(fontSize: 12, color: context.fg.muted)),
                 ])),
-                TierBadge(strong: d.isStrong),
+                d.controlsAllowed ? TierBadge(strong: d.isStrong) : StatusChip(tr('Waiting for {child} to allow', {'child': child.name}), ChipKind.warn, icon: Icons.hourglass_top_rounded),
               ]),
             ),
         ]),

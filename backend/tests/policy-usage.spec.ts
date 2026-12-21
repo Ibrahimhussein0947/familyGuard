@@ -56,6 +56,7 @@ describe('limits, schedules, website rules', () => {
     expect(r.body.note).toMatch(/No active device/);
     const pair = (await ctx.http().post(`/v1/children/${f.child.id}/pairings`).set(auth(f.parent.token)).send({ guardianConsent: true, policyVersion: '1' }).expect(201)).body;
     const d = (await ctx.http().post('/v1/device/pair').send({ code: pair.code, deviceName: 'New', consent: { accepted: true, policyVersion: '1' } }).expect(200)).body;
+    await ctx.http().post('/v1/device/controls/allow').set(auth(d.accessToken)).expect(200);
     const pol = (await ctx.http().get('/v1/device/policy').set(auth(d.accessToken)).expect(200)).body;
     expect(pol.blockedApps.map((a: { packageName: string }) => a.packageName)).toContain('com.zhiliaoapp.musically');
   });

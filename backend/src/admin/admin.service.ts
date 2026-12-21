@@ -297,7 +297,7 @@ export class AdminService {
             devices: {
               select: {
                 id: true, model: true, platform: true, osVersion: true, appVersion: true, status: true, lastSeenAt: true, lastSyncAt: true,
-                enforcementTier: true, removalProtection: true, batteryPercent: true, batteryCharging: true, protectionLostAt: true,
+                enforcementTier: true, removalProtection: true, controlsAllowedAt: true, batteryPercent: true, batteryCharging: true, protectionLostAt: true,
                 locationPermission: true, cameraPermission: true, callLogPermission: true, callScreeningHeld: true, lostModeUntil: true,
               },
             },
@@ -328,6 +328,7 @@ export class AdminService {
       ...(d.lastSeenAt && now - d.lastSeenAt.getTime() > 24 * 3600_000 ? ['Not seen for more than 24 hours: phone off, no internet, or app removed'] : []),
       ...(d.lastSyncAt && now - d.lastSyncAt.getTime() > 24 * 3600_000 ? ['Has not synced for more than 24 hours'] : []),
       ...(d.protectionLostAt ? ['Removal protection was lost'] : []),
+      ...(!d.controlsAllowedAt ? ['The child has not tapped Allow yet, so no limits or rules are enforced'] : []),
       ...(d.batteryPercent !== null && d.batteryPercent <= 10 && !d.batteryCharging ? ['Battery is very low'] : []),
       ...(!d.locationPermission ? ['Location permission is off on the phone'] : []),
       ...(d.platform === 'android' && d.enforcementTier === 'BASIC' ? ['Only basic protection is on (the child can work around it)'] : []),

@@ -20,6 +20,7 @@ import kotlin.concurrent.thread
 /** What the child sees: exactly what is shared, what is enforced, and the state of every permission. */
 class MainActivity : Activity() {
     private lateinit var status: TextView
+    private lateinit var allowBox: LinearLayout
     private lateinit var perms: LinearLayout
     private lateinit var cameraBox: LinearLayout
     private lateinit var callsBox: LinearLayout
@@ -38,6 +39,9 @@ class MainActivity : Activity() {
         col.addView(Ui.title(this, "FamilyGuard"))
         status = Ui.body(this, "")
         col.addView(status)
+
+        allowBox = Ui.card(this)
+        col.addView(allowBox)
 
         col.addView(Ui.heading(this, "Permissions"))
         perms = Ui.card(this)
@@ -99,6 +103,15 @@ class MainActivity : Activity() {
             "Last sync: " + (if (last == 0L) "never" else android.text.format.DateUtils.getRelativeTimeSpanString(last).toString()) +
             (Store.lastError(this)?.let { "\nLast problem: $it" } ?: "") + "\n" +
             "Blocked on this phone: " + (Store.blocked(this).takeIf { it.isNotEmpty() }?.joinToString() ?: "none")
+
+        // Until this phone's owner taps Allow, the limits and rules are not followed. An older server sends no flag: treat that as allowed.
+        allowBox.removeAllViews()
+        val allowed = Store.policy(this)?.optBoolean("controlsAllowed", true) ?: true
+        allowBox.visibility = if (allowed) android.view.View.GONE else android.view.View.VISIBLE
+        if (!allowed) {
+            allowBox.addView(Ui.body(this, "Your parent wants to set screen-time limits and rules on this phone.\n\nNothing is enforced until you allow it. Your parent can already see what you read on the first screen. Talk with your parent first if you have questions.", Ui.NAVY))
+            allowBox.addView(Ui.button(this, "Allow my parent's limits and rules") { allowControls() })
+        }
 
         perms.removeAllViews()
         permRow("Usage access (needed to measure app time)", Enforcement.hasUsageAccess(this)) {
@@ -343,6 +356,17 @@ class MainActivity : Activity() {
                 }
             }
             .setNegativeButton("Cancel", null).show()
+    }
+
+    private fun allowControls() {
+        thread {
+            val ok = try { Api.call(this, "POST", "/device/controls/allow", JSONObject()); true } catch (e: Exception) { false }
+            if (ok) Sync.runOnce(this)
+            runOnUiThread {
+                Toast.makeText(this, if (ok) "Allowed. Your parent's limits and rules now apply." else "Could not send that. Check the internet and try again.", Toast.LENGTH_LONG).show()
+                if (Store.isPaired(this)) refresh()
+            }
+        }
     }
 
     private fun syncNow() {

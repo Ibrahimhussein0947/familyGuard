@@ -84,6 +84,18 @@ export class DevicesService {
     };
   }
 
+  /** The child taps Allow on their own phone. One way: only the child's phone can do it, and it is recorded. */
+  async allowControls(deviceId: string, ip: string | null) {
+    const done = await this.prisma.device.updateMany({ where: { id: deviceId, controlsAllowedAt: null, status: 'ACTIVE' }, data: { controlsAllowedAt: new Date() } });
+    if (done.count) {
+      const d = await this.prisma.device.findUniqueOrThrow({ where: { id: deviceId }, include: { child: { select: { familyId: true, displayName: true } } } });
+      await this.audit.record({ actorDeviceId: deviceId, familyId: d.child.familyId, action: 'CONTROLS_ALLOWED', entity: 'devices', entityId: deviceId, ip });
+      await this.notifications.notifyGuardians(d.child.familyId, 'SYSTEM', 'Controls allowed',
+        `${d.child.displayName} allowed ${d.name} to follow your limits and rules.`, { deviceId, childId: d.childId, kind: 'CONTROLS_ALLOWED' });
+    }
+    return { ok: true };
+  }
+
   /** Device refresh-token rotation with reuse detection (mirrors the parent flow). */
   async refresh(token: string) {
     const row = await this.prisma.deviceCredential.findUnique({ where: { tokenHash: this.crypto.sha256(token) }, include: { device: true } });
@@ -204,7 +216,7 @@ export class DevicesService {
     await this.access.child(userId, childId);
     return this.prisma.device.findMany({
       where: { childId }, orderBy: { createdAt: 'asc' },
-      select: { id: true, name: true, model: true, osVersion: true, appVersion: true, enforcementTier: true, removalProtection: true, locationPermission: true, cameraConsent: true, batteryPercent: true, batteryCharging: true, status: true, lastSeenAt: true, lastSyncAt: true, createdAt: true },
+      select: { id: true, name: true, model: true, osVersion: true, appVersion: true, enforcementTier: true, removalProtection: true, locationPermission: true, cameraConsent: true, controlsAllowedAt: true, batteryPercent: true, batteryCharging: true, status: true, lastSeenAt: true, lastSyncAt: true, createdAt: true },
     });
   }
 

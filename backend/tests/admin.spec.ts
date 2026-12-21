@@ -172,7 +172,7 @@ describe('admin panel API', () => {
     expect((await report(f.child.id).expect(200)).body.childName).toBe('Ali');
     await report(other.child.id).expect(404);
     await report(f.child.id).expect(200);
-    expect(await ctx.prisma.notification.count({ where: { userId: f.parent.userId, type: 'SYSTEM' } })).toBe(1); // told once, not on every view
+    expect(await ctx.prisma.notification.count({ where: { userId: f.parent.userId, type: 'SYSTEM', title: { not: 'Controls allowed' } } })).toBe(1); // told once, not on every view
     expect(await ctx.prisma.auditLog.count({ where: { actorUserId: a.id, action: 'ADMIN_REPORT_VIEWED' } })).toBe(2);
 
     await ctx.prisma.familyAccount.update({ where: { id: f.parent.familyId }, data: { supportAccessUntil: new Date(Date.now() - 1000) } });
@@ -245,7 +245,7 @@ describe('admin panel API', () => {
     await ctx.http().post(`/v1/admin/complaints/${fromChild.id}/answer`).set(auth(s.token)).send({ reply: 'We are here to help', resolve: true }).expect(200);
     const childList = await ctx.http().get('/v1/device/complaints').set(f.deviceAuth).expect(200);
     expect(childList.body[0]).toMatchObject({ reply: 'We are here to help', status: 'RESOLVED' });
-    expect(await ctx.prisma.notification.count({ where: { userId: f.parent.userId, type: 'SYSTEM' } })).toBe(0); // not told about the child's
+    expect(await ctx.prisma.notification.count({ where: { userId: f.parent.userId, type: 'SYSTEM', title: { not: 'Controls allowed' } } })).toBe(0); // not told about the child's
 
     const log = await ctx.http().get('/v1/admin/audit').set(auth(s.token)).expect(200);
     expect(JSON.stringify(log.body)).not.toMatch(/secret from the child|We are here to help/);

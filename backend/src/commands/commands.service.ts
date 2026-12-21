@@ -78,6 +78,11 @@ export class CommandsService {
     const existing = await this.prisma.remoteCommand.findUnique({ where: { deviceId_idempotencyKey: { deviceId: a.device.id, idempotencyKey: key } } });
     if (existing) return { command: existing, duplicate: true };
     if (TARGETED.includes(a.type) && !a.targetPackage) throw new BadRequestException('targetPackage is required');
+    // A parent may look (usage sync) at once, but nothing is enforced on a phone until its child has allowed it.
+    if (a.type !== 'REQUEST_USAGE_SYNC') {
+      const dev = await this.prisma.device.findUnique({ where: { id: a.device.id }, select: { controlsAllowedAt: true } });
+      if (!dev?.controlsAllowedAt) throw new ConflictException('Waiting for your child to allow controls on their phone');
+    }
     const ttl = Math.min(Math.max(a.ttlMinutes ?? DEFAULT_TTL_MIN, 1), MAX_TTL_MIN);
     const now = new Date();
     const id = randomUUID();

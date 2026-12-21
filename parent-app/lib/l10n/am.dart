@@ -1552,4 +1552,6 @@ const Map<String, String> amharic = {
       'በቴሌብር ይክፈሉ',
   'I have paid. Check now':
       'ከፍያለሁ። አሁን አረጋግጥ',
+  'Waiting for {child} to allow':
+      'ለማረጋገጥ {child}ን በመጠበቅ ላይ',
 };

@@ -404,6 +404,7 @@ model Device {
   callLogConsent    Boolean @default(false) @map("call_log_consent")
   callLogPermission Boolean @default(false) @map("call_log_permission") // Android's call-log permission is granted to the app
   callScreeningHeld Boolean @default(false) @map("call_screening_held") // the phone holds Android's call-screening role, so blocking really works
+  controlsAllowedAt DateTime?     @map("controls_allowed_at") @db.Timestamptz(6) // set when the child taps Allow on the phone; until then limits and rules are not enforced
   batteryPercent  Int?            @map("battery_percent") @db.SmallInt // last value reported on a heartbeat
   batteryCharging Boolean?        @map("battery_charging")
   lowBatteryAlertedAt DateTime?   @map("low_battery_alerted_at") @db.Timestamptz(6) // set while a low-battery alert is open; cleared once recovered

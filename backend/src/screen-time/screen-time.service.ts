@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { AccessService } from '../common/access.service';
 import { AuditService } from '../common/audit.service';
@@ -6,9 +7,16 @@ import { isoDate, localDate, minutesFromNow } from '../common/time';
 import { CommandsService } from '../commands/commands.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { SafetyService } from '../safety/safety.service';
-import { AppsBatchDto, TimeDecisionDto, TimeRequestDto, UsageBatchDto } from './screen-time.dto';
+import { AppIconsDto, AppsBatchDto, TimeDecisionDto, TimeRequestDto, UsageBatchDto } from './screen-time.dto';
 
 const MAX_RANGE_DAYS = 62;
+
+/** PNG signature, then the width and height in its first header. */
+function isSmallPng(b: Buffer): boolean {
+  if (b.length < 24 || b.readUInt32BE(0) !== 0x89504e47 || b.readUInt32BE(4) !== 0x0d0a1a0a) return false;
+  const w = b.readUInt32BE(16), h = b.readUInt32BE(20);
+  return w > 0 && h > 0 && w <= 128 && h <= 128;
+}
 
 @Injectable()
 export class ScreenTimeService {
@@ -56,8 +64,8 @@ export class ScreenTimeService {
     await this.prisma.$transaction(
       dto.apps.map((a) => this.prisma.installedApplication.upsert({
         where: { deviceId_packageName: { deviceId, packageName: a.packageName } },
-        create: { deviceId, packageName: a.packageName, label: a.label, categoryId: (a.categoryKey && cats.get(a.categoryKey)) || null, isSystem: a.isSystem ?? false },
-        update: { label: a.label, lastSeenAt: now, uninstalledAt: null, ...(a.categoryKey && cats.get(a.categoryKey) ? { categoryId: cats.get(a.categoryKey) } : {}) },
+        create: { deviceId, packageName: a.packageName, label: a.label, categoryId: (a.categoryKey && cats.get(a.categoryKey)) || null, isSystem: a.isSystem ?? false, iconHash: a.iconHash },
+        update: { label: a.label, iconHash: a.iconHash, lastSeenAt: now, uninstalledAt: null, ...(a.categoryKey && cats.get(a.categoryKey) ? { categoryId: cats.get(a.categoryKey) } : {}) },
       })),
     );
     // anything not in the list is no longer installed
@@ -68,7 +76,28 @@ export class ScreenTimeService {
     const fresh = dto.apps.filter((a) => !known.has(a.packageName)).map((a) => ({ packageName: a.packageName, label: a.label, categoryKey: a.categoryKey ?? null, isSystem: a.isSystem ?? false }));
     // the very first sync is a baseline (everything is "new"), not a safety event
     await this.safety.onAppsSynced(dev, fresh, known.size === 0).catch(() => undefined);
-    return { accepted: dto.apps.length };
+    // which of these pictures the server does not have yet, so the phone sends only those
+    const hashes = [...new Set(dto.apps.flatMap((a) => (a.iconHash ? [a.iconHash] : [])))];
+    const have = new Set((await this.prisma.appIcon.findMany({ where: { hash: { in: hashes } }, select: { hash: true } })).map((i) => i.hash));
+    return { accepted: dto.apps.length, missingIcons: hashes.filter((h) => !have.has(h)) };
+  }
+
+  /** Only pictures of apps this phone has listed are kept; the hash is worked out here, never taken from the phone. */
+  async saveIcons(deviceId: string, dto: AppIconsDto) {
+    const icons = dto.icons.map((i) => Buffer.from(i.png, 'base64')).map((png) => ({ png, hash: createHash('sha256').update(png).digest('hex') }));
+    if (icons.some((i) => !isSmallPng(i.png))) throw new BadRequestException('Icons must be PNG pictures of at most 128 by 128 pixels');
+    const listed = new Set((await this.prisma.installedApplication.findMany({ where: { deviceId, iconHash: { in: icons.map((i) => i.hash) } }, select: { iconHash: true } })).map((a) => a.iconHash));
+    const rows = icons.filter((i) => listed.has(i.hash));
+    await this.prisma.appIcon.createMany({ data: rows, skipDuplicates: true });
+    return { saved: rows.length };
+  }
+
+  /** The icons of the apps on this child's phones, keyed by package name. */
+  async appIcons(userId: string, childId: string) {
+    await this.access.child(userId, childId);
+    const apps = await this.prisma.installedApplication.findMany({ where: { device: { childId }, iconHash: { not: null } }, select: { packageName: true, iconHash: true } });
+    const pngs = new Map((await this.prisma.appIcon.findMany({ where: { hash: { in: apps.map((a) => a.iconHash as string) } } })).map((i) => [i.hash, Buffer.from(i.png).toString('base64')]));
+    return { icons: Object.fromEntries(apps.flatMap((a) => (pngs.has(a.iconHash as string) ? [[a.packageName, pngs.get(a.iconHash as string)]] : []))) };
   }
 
   // ───────── parent: reading usage ─────────

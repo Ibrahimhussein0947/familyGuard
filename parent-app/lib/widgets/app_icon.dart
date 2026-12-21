@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../state/providers.dart';
 
 /// A coloured tile for a well-known app. Drawn in code (Material icon + brand colours), so no logo files are shipped.
 class AppBadge {
@@ -69,4 +72,24 @@ class AppIcon extends StatelessWidget {
               : Icon(badge.icon, size: size * 0.54, color: badge.dark ? Colors.black87 : Colors.white),
         ),
       );
+}
+
+/// The app's own icon from the selected child's phone; the drawn tile until that phone has sent one.
+class ChildAppIcon extends ConsumerWidget {
+  const ChildAppIcon({required this.packageName, required this.label, this.size = 40, super.key});
+  final String? packageName;
+  final String label;
+  final double size;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final child = ref.watch(currentChildProvider);
+    final png = child == null ? null : ref.watch(appIconsProvider(child.id)).valueOrNull?[packageName];
+    final fallback = AppIcon.forLabel(label, size: size);
+    if (png == null) return fallback;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(size * 0.22),
+      child: Image.memory(png, width: size, height: size, gaplessPlayback: true, filterQuality: FilterQuality.medium, errorBuilder: (_, __, ___) => fallback),
+    );
+  }
 }

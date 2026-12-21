@@ -104,6 +104,13 @@ class DevicesScreen extends ConsumerWidget {
                             style: TextStyle(fontSize: 12, color: context.fg.muted),
                           ),
                         ],
+                        if (d.isActive && d.removalProtection != 'LOCKED') ...[
+                          const SizedBox(height: 6),
+                          Text(
+                            d.uninstallGuard ? tr('Uninstall guard is on.') : tr('Uninstall guard is off. Ask {child} to turn it on in the FamilyGuard app.', {'child': child.name}),
+                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: d.uninstallGuard ? null : context.fg.danger),
+                          ),
+                        ],
                         if (d.isActive)
                           Wrap(alignment: WrapAlignment.end, spacing: 4, children: [
                             TextButton.icon(onPressed: () => context.push('/find/${d.id}'), icon: const Icon(Icons.search), label: Text(tr('Find this phone'))),

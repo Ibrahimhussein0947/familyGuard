@@ -49,6 +49,7 @@ object Sync {
             .put("osVersion", Build.VERSION.RELEASE)
             .put("permissionsOk", Enforcement.permissionsOk(c))
             .put("removalProtection", RemovalProtection.level(c))
+            .put("uninstallGuard", UninstallGuard.isOn(c))
             .put("locationPermission", LocationReporter.isReady(c))
         RemoteCamera.heartbeat(c, hb)
         CallControls.heartbeat(c, hb)
@@ -68,6 +69,11 @@ object Sync {
     fun reportProtection(c: Context) {
         if (!Store.isPaired(c)) return
         Api.call(c, "POST", "/device/heartbeat", JSONObject().put("removalProtection", RemovalProtection.level(c)))
+    }
+
+    fun reportGuard(c: Context) {
+        if (!Store.isPaired(c)) return
+        Api.call(c, "POST", "/device/heartbeat", JSONObject().put("uninstallGuard", UninstallGuard.isOn(c)))
     }
 
     /** The child changed the remote-camera switch: tell the server straight away instead of at the next pass. */
@@ -355,12 +361,31 @@ object Sync {
         handleUnpaired(c)
     }
 
+    /** Only the pictures the server asked for, a few at a time to keep each request small. An older server asks for none. */
+    private fun sendIcons(c: Context, missing: JSONArray?, icons: Map<String, String>) {
+        if (missing == null) return
+        var chunk = JSONArray()
+        var size = 0
+        fun flush() {
+            if (chunk.length() > 0) Api.call(c, "POST", "/device/app-icons", JSONObject().put("icons", chunk))
+            chunk = JSONArray(); size = 0
+        }
+        for (i in 0 until missing.length()) {
+            val png = icons[missing.getString(i)] ?: continue
+            if (size + png.length > 60_000 || chunk.length() >= 50) flush()
+            chunk.put(JSONObject().put("png", png)); size += png.length
+        }
+        flush()
+    }
+
     fun uploadUsage(c: Context, force: Boolean) {
         if (!Enforcement.hasUsageAccess(c)) return
-        val apps = Device.appsBatch(c)
+        val icons = HashMap<String, String>()
+        val apps = Device.appsBatch(c, icons)
         val h = apps.toString().hashCode()
         if (apps.length() > 0 && (force || h != Store.appsHash(c))) {
-            Api.call(c, "POST", "/device/apps", JSONObject().put("apps", apps))
+            val r = JSONObject(Api.call(c, "POST", "/device/apps", JSONObject().put("apps", apps)))
+            sendIcons(c, r.optJSONArray("missingIcons"), icons) // before the hash is saved, so a failed upload is tried again
             Store.setAppsHash(c, h)
         }
         // Today every pass; the previous six days only every 30 min (or on demand). A day is sent only when it

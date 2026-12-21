@@ -173,7 +173,7 @@ class _Daily extends StatelessWidget {
       if (apps.isNotEmpty) ...[
         const SizedBox(height: 12),
         SectionCard(icon: Icons.apps_rounded, title: tr('Apps'), child: Column(children: [
-          for (final a in apps) Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Row(children: [AppIcon.forLabel(a['label'] as String, size: 36), const SizedBox(width: 12), Expanded(child: Text(a['label'] as String, style: const TextStyle(fontWeight: FontWeight.w600))), Text(fmtMs(a['ms'] as num), style: TextStyle(color: context.fg.muted, fontWeight: FontWeight.w600))])),
+          for (final a in apps) Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Row(children: [ChildAppIcon(packageName: a['packageName'] as String?, label: a['label'] as String, size: 36), const SizedBox(width: 12), Expanded(child: Text(a['label'] as String, style: const TextStyle(fontWeight: FontWeight.w600))), Text(fmtMs(a['ms'] as num), style: TextStyle(color: context.fg.muted, fontWeight: FontWeight.w600))])),
         ])),
       ],
       if (cats.isNotEmpty) ...[

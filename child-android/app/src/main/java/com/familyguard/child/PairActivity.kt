@@ -119,6 +119,7 @@ class PairActivity : Activity() {
         private const val CONSENT_YOU =
             "• See everything your parent sees, on the main screen\n• Ask for more time\n" +
             "• Ask your parent to allow removing FamilyGuard. It cannot be removed without your parent's OK, and your parent is told if its protection is switched off.\n" +
+            "• If you switch on the uninstall guard, the phone closes the screens where FamilyGuard could be removed or switched off, and your parent is told you tried.\n" +
             "• A notification is always shown while FamilyGuard is active. There is no hidden mode."
     }
 }

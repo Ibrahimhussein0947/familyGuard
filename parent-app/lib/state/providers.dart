@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -209,6 +210,12 @@ final webProtectionProvider = FutureProvider.autoDispose.family<Map<String, dyna
 final restrictionsProvider = FutureProvider.autoDispose.family<Set<String>, String>((ref, childId) async {
   final j = await _get(ref, '/children/$childId/restrictions') as Map<String, dynamic>;
   return (j['apps'] as List).where((a) => a['state'] == 'BLOCKED').map((a) => a['packageName'] as String).toSet();
+});
+
+/// The real icons of the child's apps (small PNGs by package name), as their phone sent them.
+final appIconsProvider = FutureProvider.autoDispose.family<Map<String, Uint8List>, String>((ref, childId) async {
+  final j = await _get(ref, '/children/$childId/app-icons') as Map<String, dynamic>;
+  return {for (final e in (j['icons'] as Map).entries) e.key as String: base64Decode(e.value as String)};
 });
 
 final appsProvider = FutureProvider.autoDispose.family<List<AppEntry>, String>((ref, childId) async {

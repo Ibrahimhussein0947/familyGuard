@@ -1,7 +1,9 @@
 DateTime? _dt(dynamic v) => v == null ? null : DateTime.tryParse(v as String);
 
 class DeviceInfo {
-  DeviceInfo({required this.id, required this.name, required this.status, required this.tier, this.lastSeenAt, this.lastSyncAt, this.removalProtection = 'NONE', this.batteryPercent, this.batteryCharging, this.controlsAllowed = true});
+  DeviceInfo({required this.id, required this.name, required this.status, required this.tier, this.lastSeenAt, this.lastSyncAt, this.removalProtection = 'NONE', this.batteryPercent, this.batteryCharging, this.controlsAllowed = true, this.uninstallGuard = false});
+  /// The child switched the uninstall guard on: the phone closes the screens where the app could be removed.
+  final bool uninstallGuard;
   final String id, name, status, tier;
   /// False until the child taps Allow on their own phone. Rules can be set meanwhile, but the phone does not follow them yet.
   final bool controlsAllowed;
@@ -20,6 +22,7 @@ class DeviceInfo {
         removalProtection: (j['removalProtection'] ?? 'NONE') as String,
         // an older server sends no such field: treat the phone as allowed
         controlsAllowed: !j.containsKey('controlsAllowedAt') || j['controlsAllowedAt'] != null,
+        uninstallGuard: j['uninstallGuard'] == true,
         batteryPercent: (j['batteryPercent'] as num?)?.toInt(), batteryCharging: j['batteryCharging'] as bool?,
       );
 }

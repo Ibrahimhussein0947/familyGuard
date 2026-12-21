@@ -1,7 +1,7 @@
 import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Query, UseGuards } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { AuthDevice, AuthUser, CurrentDevice, CurrentUser, DeviceAuthGuard, UserAuthGuard } from '../common/guards';
-import { AppsBatchDto, TimeDecisionDto, TimeRequestDto, UsageBatchDto } from './screen-time.dto';
+import { AppIconsDto, AppsBatchDto, TimeDecisionDto, TimeRequestDto, UsageBatchDto } from './screen-time.dto';
 import { ScreenTimeService } from './screen-time.service';
 
 @Controller()
@@ -15,6 +15,9 @@ export class ScreenTimeController {
   @Post('device/apps') @HttpCode(200) @UseGuards(DeviceAuthGuard)
   apps(@CurrentDevice() d: AuthDevice, @Body() dto: AppsBatchDto) { return this.svc.syncApps(d.id, dto); }
 
+  @Post('device/app-icons') @HttpCode(200) @UseGuards(DeviceAuthGuard)
+  icons(@CurrentDevice() d: AuthDevice, @Body() dto: AppIconsDto) { return this.svc.saveIcons(d.id, dto); }
+
   @Post('device/time-requests') @UseGuards(DeviceAuthGuard) @Throttle({ default: { limit: 10, ttl: 60_000 } })
   request(@CurrentDevice() d: AuthDevice, @Body() dto: TimeRequestDto) { return this.svc.createRequest(d, dto); }
 
@@ -26,6 +29,9 @@ export class ScreenTimeController {
 
   @Get('children/:childId/apps') @UseGuards(UserAuthGuard)
   installed(@CurrentUser() u: AuthUser, @Param('childId', ParseUUIDPipe) c: string) { return this.svc.installedApps(u.id, c); }
+
+  @Get('children/:childId/app-icons') @UseGuards(UserAuthGuard)
+  appIcons(@CurrentUser() u: AuthUser, @Param('childId', ParseUUIDPipe) c: string) { return this.svc.appIcons(u.id, c); }
 
   @Get('children/:childId/reports/daily') @UseGuards(UserAuthGuard)
   daily(@CurrentUser() u: AuthUser, @Param('childId', ParseUUIDPipe) c: string, @Query('date') date: string) { return this.svc.dailyReport(u.id, c, date); }

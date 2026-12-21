@@ -65,6 +65,7 @@ object RemovalProtection {
      * Call after the pairing has been cleared so the resulting admin-disabled callback does not raise an alert.
      */
     fun release(c: Context) {
+        UninstallGuard.stop()
         val d = dpm(c)
         val admin = Enforcement.admin(c)
         try {

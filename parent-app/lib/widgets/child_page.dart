@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../core/theme.dart';
 import '../state/models.dart';
 import '../state/providers.dart';
 import 'common.dart';
@@ -71,12 +70,7 @@ class ChildPage extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: 72,
-        flexibleSpace: DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [context.fg.navy700, context.fg.navy900]),
-            borderRadius: const BorderRadius.vertical(bottom: Radius.circular(24)),
-          ),
-        ),
+        flexibleSpace: const BarBackground(),
         title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(title, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
           if (child != null && subtitle != null) Text(subtitle!(child), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w400)),

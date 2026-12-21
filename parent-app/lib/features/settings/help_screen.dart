@@ -50,7 +50,7 @@ class _HelpScreenState extends ConsumerState<HelpScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(tr('Help and complaints'))),
+      appBar: AppBar(flexibleSpace: const BarBackground(), title: Text(tr('Help and complaints'))),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         DropdownButtonFormField<String>(
           value: _category,

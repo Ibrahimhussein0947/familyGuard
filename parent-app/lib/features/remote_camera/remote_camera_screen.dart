@@ -68,7 +68,7 @@ class _RemoteCameraScreenState extends ConsumerState<RemoteCameraScreen> {
     // While a request is on its way, keep refreshing so "Waiting" turns into "Done" without a pull-to-refresh.
     _p.ensure(d != null && (d['recent'] as List).isNotEmpty && _open((d['recent'] as List).first as Map<String, dynamic>), every: const Duration(seconds: 2));
     return Scaffold(
-      appBar: AppBar(title: Text(d == null ? tr('Remote camera') : tr('Remote camera: {name}', {'name': (d['device'] as Map)['name']}))),
+      appBar: AppBar(flexibleSpace: const BarBackground(), title: Text(d == null ? tr('Remote camera') : tr('Remote camera: {name}', {'name': (d['device'] as Map)['name']}))),
       body: AsyncBody<Map<String, dynamic>>(
         value: async,
         onRetry: _refresh,
@@ -440,7 +440,7 @@ class _MediaViewerScreenState extends ConsumerState<MediaViewerScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(widget.kind == 'PHOTO' ? tr('Photo') : tr('Video')), actions: [
+      appBar: AppBar(flexibleSpace: const BarBackground(), title: Text(widget.kind == 'PHOTO' ? tr('Photo') : tr('Video')), actions: [
         FutureBuilder<Uint8List>(
           future: _bytes,
           builder: (_, s) => IconButton(tooltip: tr('Save or share'), icon: const Icon(Icons.download_outlined), onPressed: s.hasData ? () => _save(s.data!) : null),

@@ -138,6 +138,7 @@ class _AlertsState extends ConsumerState<AlertsScreen> {
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: 72,
+        flexibleSpace: const BarBackground(),
         title: Text(tr('Alerts'), style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
         actions: [
           TextButton(
@@ -161,7 +162,10 @@ class _AlertsState extends ConsumerState<AlertsScreen> {
                   itemBuilder: (context, i) {
                     final a = list[i];
                     final (icon, kind) = _style(a.type, a.kind);
-                    return SectionCard(
+                    return Reveal(
+                      index: i,
+                      child: SectionCard(
+                      highlight: !a.read,
                       onTap: () async {
                         if (!a.read) {
                           await ref.read(apiProvider).post('/notifications/${a.id}/read');
@@ -197,7 +201,7 @@ class _AlertsState extends ConsumerState<AlertsScreen> {
                         ])),
                         if (!a.read) Padding(padding: const EdgeInsets.only(left: 8, top: 4), child: Icon(Icons.circle, size: 10, color: Theme.of(context).colorScheme.primary, semanticLabel: tr('Unread'))),
                       ]),
-                    );
+                    ));
                   },
                 ),
         ),
@@ -222,9 +226,9 @@ class _AlertAvatar extends StatelessWidget {
       ChipKind.info => (fg.accentBg, Theme.of(context).colorScheme.primary),
     };
     return Container(
-      width: 42, height: 42,
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(14)),
-      child: Icon(icon, size: 22, color: color),
+      width: 46, height: 46,
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(16)),
+      child: Icon(icon, size: 24, color: color),
     );
   }
 }

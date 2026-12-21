@@ -49,7 +49,7 @@ class _FindScreenState extends ConsumerState<FindScreen> {
     // While a request to the phone is in flight, keep refreshing so "Queued" turns into "Answered" without a pull-to-refresh.
     _p.ensure(data != null && (_open(data['locate'] as Map<String, dynamic>?) || _open(data['ring'] as Map<String, dynamic>?) || _open((data['erase'] as Map?)?['command'] as Map<String, dynamic>?)), every: const Duration(seconds: 3));
     return Scaffold(
-      appBar: AppBar(title: Text(data == null ? tr('Find this phone') : tr('Find {name}', {'name': (data['device'] as Map)['name']}))),
+      appBar: AppBar(flexibleSpace: const BarBackground(), title: Text(data == null ? tr('Find this phone') : tr('Find {name}', {'name': (data['device'] as Map)['name']}))),
       body: AsyncBody<Map<String, dynamic>>(
         value: async,
         onRetry: () => ref.invalidate(findProvider(widget.deviceId)),

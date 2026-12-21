@@ -60,7 +60,7 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
     final current = data?['current'] as Map<String, dynamic>?;
     final until = DateTime.tryParse('${current?['until'] ?? ''}')?.toLocal();
     return Scaffold(
-      appBar: AppBar(title: Text(tr('Plan and payment'))),
+      appBar: AppBar(flexibleSpace: const BarBackground(), title: Text(tr('Plan and payment'))),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         if (billing.isLoading && data == null) const Center(child: CircularProgressIndicator()),
         if (billing.hasError) Text(tr('Only the family owner can pay.')),

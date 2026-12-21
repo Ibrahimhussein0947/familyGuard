@@ -77,7 +77,7 @@ class DevicesScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final child = ref.watch(currentChildProvider);
     return Scaffold(
-      appBar: AppBar(title: Text(child == null ? tr('Devices') : tr('{child}\'s devices', {'child': child.name}))),
+      appBar: AppBar(flexibleSpace: const BarBackground(), title: Text(child == null ? tr('Devices') : tr('{child}\'s devices', {'child': child.name}))),
       body: child == null
           ? EmptyState(icon: Icons.child_care, title: tr('Add a child first'), message: tr('Devices are paired to a child profile.'), action: FilledButton(onPressed: () => showAddChildDialog(context, ref), child: Text(tr('Add a child'))))
           : AsyncBody<List<DeviceInfo>>(

@@ -177,6 +177,47 @@ class MiniBars extends StatelessWidget {
   }
 }
 
+/// The gradient behind a top bar, used as its flexibleSpace so every main screen shares one look.
+class BarBackground extends StatelessWidget {
+  const BarBackground({super.key});
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [context.fg.navy700, context.fg.navy900]),
+          borderRadius: const BorderRadius.vertical(bottom: Radius.circular(24)),
+        ),
+      );
+}
+
+/// A row in a list of links: a coloured icon, a title and an arrow.
+class LinkTile extends StatelessWidget {
+  const LinkTile({required this.icon, required this.color, required this.title, required this.onTap, super.key});
+  final IconData icon;
+  final Color color;
+  final String title;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => Card(
+        child: InkWell(
+          borderRadius: BorderRadius.circular(22),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            child: Row(children: [
+              Container(
+                width: 42, height: 42,
+                decoration: BoxDecoration(color: color.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(14)),
+                child: Icon(icon, color: color, size: 23),
+              ),
+              const SizedBox(width: 14),
+              Expanded(child: Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
+              Icon(Icons.arrow_forward_rounded, size: 20, color: context.fg.muted),
+            ]),
+          ),
+        ),
+      );
+}
+
 /// Fades a section in and lifts it a few pixels; [index] staggers a list so it settles top to bottom.
 class Reveal extends StatelessWidget {
   const Reveal({required this.child, this.index = 0, super.key});
@@ -193,7 +234,9 @@ class Reveal extends StatelessWidget {
 }
 
 class SectionCard extends StatelessWidget {
-  const SectionCard({this.title, required this.child, this.trailing, this.onTap, this.icon, super.key});
+  const SectionCard({this.title, required this.child, this.trailing, this.onTap, this.icon, this.highlight = false, super.key});
+  /// An outlined, lightly tinted card for something new that needs a look (an unread alert).
+  final bool highlight;
   final String? title;
   final IconData? icon;
   final Widget child;
@@ -201,8 +244,10 @@ class SectionCard extends StatelessWidget {
   final VoidCallback? onTap;
   @override
   Widget build(BuildContext context) => Card(
+        color: highlight ? Color.alphaBlend(Theme.of(context).colorScheme.primary.withValues(alpha: 0.07), Theme.of(context).colorScheme.surface) : null,
+        shape: highlight ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: BorderSide(color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.45), width: 1.4)) : null,
         child: InkWell(
-          borderRadius: BorderRadius.circular(20), onTap: onTap,
+          borderRadius: BorderRadius.circular(22), onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

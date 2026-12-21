@@ -37,6 +37,14 @@ object Ui {
         setPadding(dp(c, 20), dp(c, 28), dp(c, 20), dp(c, 28))
     }
 
+    /** A white rounded box with a thin border that groups related lines. */
+    fun card(c: Context) = LinearLayout(c).apply {
+        orientation = LinearLayout.VERTICAL
+        background = rounded(c, Color.WHITE, BORDER)
+        setPadding(dp(c, 16), dp(c, 14), dp(c, 16), dp(c, 14))
+        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+    }
+
     fun title(c: Context, t: String) = TextView(c).apply {
         text = t; textSize = 30f; setTextColor(NAVY); setTypeface(typeface, Typeface.BOLD)
         setPadding(0, 0, 0, dp(c, 4))

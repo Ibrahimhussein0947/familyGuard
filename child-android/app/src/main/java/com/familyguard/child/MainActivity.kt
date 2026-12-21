@@ -40,15 +40,15 @@ class MainActivity : Activity() {
         col.addView(status)
 
         col.addView(Ui.heading(this, "Permissions"))
-        perms = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        perms = Ui.card(this)
         col.addView(perms)
 
         col.addView(Ui.heading(this, "Remote camera"))
-        cameraBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        cameraBox = Ui.card(this)
         col.addView(cameraBox)
 
         col.addView(Ui.heading(this, "Calls"))
-        callsBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        callsBox = Ui.card(this)
         col.addView(callsBox)
 
         col.addView(Ui.button(this, "Sync now") { syncNow() })
@@ -62,15 +62,15 @@ class MainActivity : Activity() {
 
         col.addView(Ui.heading(this, "Rules from your parent"))
         rules = Ui.body(this, "")
-        col.addView(rules)
+        col.addView(Ui.card(this).apply { addView(rules) })
 
         col.addView(Ui.heading(this, "Your parent can see this (today)"))
         usage = Ui.body(this, "")
-        col.addView(usage)
+        col.addView(Ui.card(this).apply { addView(usage) })
 
         col.addView(Ui.heading(this, "Activity log"))
         log = Ui.body(this, "", Ui.MUTED)
-        col.addView(log)
+        col.addView(Ui.card(this).apply { addView(log) })
         setContentView(ScrollView(this).apply { addView(col); Ui.applyInsets(this) })
     }
 
@@ -274,7 +274,7 @@ class MainActivity : Activity() {
     }
 
     private fun permRow(label: String, ok: Boolean, fix: () -> Unit) {
-        perms.addView(Ui.body(this, (if (ok) "✓ " else "✗ ") + label, if (ok) Ui.NAVY else android.graphics.Color.rgb(176, 0, 32)))
+        perms.addView(Ui.body(this, (if (ok) "✓ " else "✗ ") + label, if (ok) android.graphics.Color.rgb(18, 128, 92) else android.graphics.Color.rgb(176, 0, 32)).apply { setPadding(0, Ui.dp(context, 4), 0, Ui.dp(context, 4)) })
         if (!ok) perms.addView(Ui.button(this, "Grant") { fix() })
     }
 

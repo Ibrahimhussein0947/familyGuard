@@ -2,6 +2,7 @@
 body { margin: 0; }
 [hidden] { display: none !important; }
 textarea { font: inherit; padding: .4rem .7rem; border: 1px solid #8886; border-radius: 6px; }
+#alarm { display: block; width: 100%; margin-bottom: 1rem; padding: .8rem 1rem; background: #b3261e; color: #fff; font-weight: 700; text-align: left; border: 0; }
 .wrap { white-space: pre-wrap; max-width: 420px; min-width: 150px; }
 button, input { font: inherit; padding: .4rem .7rem; border: 1px solid #8886; border-radius: 6px; }
 button { cursor: pointer; }

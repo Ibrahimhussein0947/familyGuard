@@ -5,6 +5,7 @@ import { AuthDevice, AuthUser } from '../common/guards';
 import { PrismaService } from '../common/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { AnswerDto, ComplaintDto } from './complaints.dto';
+import { StaffAlertService } from './staff-alert.service';
 
 const MAX_OPEN = 5;
 const PAGE_SIZE = 25;
@@ -16,7 +17,11 @@ const OWN = { id: true, category: true, message: true, status: true, reply: true
  */
 @Injectable()
 export class ComplaintsService {
-  constructor(private readonly prisma: PrismaService, private readonly audit: AuditService, private readonly notifications: NotificationsService) {}
+  constructor(private readonly prisma: PrismaService, private readonly audit: AuditService, private readonly notifications: NotificationsService, private readonly staff: StaffAlertService) {}
+
+  private flag(category: string, who: string) {
+    if (category === 'SAFETY') void this.staff.send(`FamilyGuard: a safety complaint was just sent by a ${who}. Open the admin panel.`);
+  }
 
   private async limit(where: Prisma.ComplaintWhereInput) {
     if ((await this.prisma.complaint.count({ where: { ...where, status: 'OPEN' } })) >= MAX_OPEN) {
@@ -28,12 +33,16 @@ export class ComplaintsService {
     const membership = await this.prisma.familyMember.findFirst({ where: { userId }, orderBy: { createdAt: 'asc' } });
     if (!membership) throw new BadRequestException('This account has no family');
     await this.limit({ userId });
-    return this.prisma.complaint.create({ data: { familyId: membership.familyId, userId, category: dto.category, message: dto.message.trim() }, select: OWN });
+    const made = await this.prisma.complaint.create({ data: { familyId: membership.familyId, userId, category: dto.category, message: dto.message.trim() }, select: OWN });
+    this.flag(dto.category, 'parent');
+    return made;
   }
 
   async fromChild(device: AuthDevice, dto: ComplaintDto) {
     await this.limit({ childId: device.childId });
-    return this.prisma.complaint.create({ data: { familyId: device.familyId, childId: device.childId, category: dto.category, message: dto.message.trim() }, select: OWN });
+    const made = await this.prisma.complaint.create({ data: { familyId: device.familyId, childId: device.childId, category: dto.category, message: dto.message.trim() }, select: OWN });
+    this.flag(dto.category, 'child');
+    return made;
   }
 
   mine(where: { userId: string } | { childId: string }) {

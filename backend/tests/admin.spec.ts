@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { hash } from '@node-rs/argon2';
 import { totpMasterKey } from '../src/admin/admin.service';
 import { base32Encode, currentStep, matchTotp, newTotpSecret, openSecret, sealSecret, totpCode } from '../src/admin/totp';
+import { StaffAlertService } from '../src/complaints/staff-alert.service';
 import { NotificationsService } from '../src/notifications/notifications.service';
 import { RetentionService } from '../src/retention/retention.service';
 import { auth, createCtx, Ctx, destroyCtx, familyWithDevice, PASSWORD, registerParent, waitFor } from './helpers';
@@ -304,5 +305,35 @@ describe('admin panel API', () => {
     expect(r.actions[0]).toMatchObject({ action: 'DEVICE_RING_REQUESTED', by: f.parent.email, from: 'Parent app' });
     expect(r.actions[0].ip).toBeTruthy();
     expect(JSON.stringify(r)).not.toMatch(/\bAli\b/);
+  });
+
+  it('alerts staff outside the panel for a safety complaint, without its text, and reminds while it waits', async () => {
+    process.env.SAFETY_ALERT_WEBHOOK_URL = 'https://alerts.test/hook';
+    const sent: string[] = [];
+    const real = global.fetch;
+    jest.spyOn(global, 'fetch').mockImplementation(async (url, init) => {
+      if (String(url) !== 'https://alerts.test/hook') return real(url, init);
+      sent.push(JSON.parse(String(init!.body)).text);
+      return new Response('{}');
+    });
+    try {
+      const f = await familyWithDevice(ctx);
+      await ctx.http().post('/v1/device/complaints').set(f.deviceAuth).send({ category: 'OTHER', message: 'just a question' }).expect(201);
+      await ctx.http().post('/v1/device/complaints').set(f.deviceAuth).send({ category: 'SAFETY', message: 'private words about home' }).expect(201);
+      expect(await waitFor(() => sent.length === 1)).toBe(true);
+      expect(sent[0]).toMatch(/safety complaint.*child/);
+      expect(sent[0]).not.toMatch(/private words|Ali/);
+
+      const support = await token('SUPPORT');
+      const stats = (await ctx.http().get('/v1/admin/stats').set(auth(support.token)).expect(200)).body;
+      expect(stats.openSafety).toBeGreaterThanOrEqual(1);
+
+      await ctx.prisma.complaint.updateMany({ where: { childId: { not: null }, category: 'SAFETY', status: 'OPEN' }, data: { createdAt: new Date(Date.now() - 3 * 3600_000) } });
+      await ctx.app.get(StaffAlertService).remind();
+      expect(sent.at(-1)).toMatch(/still waiting/);
+    } finally {
+      jest.restoreAllMocks();
+      delete process.env.SAFETY_ALERT_WEBHOOK_URL;
+    }
   });
 });

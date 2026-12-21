@@ -33,6 +33,7 @@ async function api(path, body) {
 
 function signOut(message = '') {
   token = null;
+  $('#alarm').hidden = true;
   sessionStorage.removeItem('session');
   $('#content').replaceChildren();
   $('#panel').hidden = true;
@@ -172,6 +173,7 @@ function answerButton(complaint) {
         await api(`/admin/complaints/${complaint.id}/answer`, { reply: answer.reason, resolve: answer.resolve });
         await load();
         $('#message').textContent = answer.resolve ? 'Answered and solved' : 'Answered';
+        checkAlarm();
       } catch (e) { $('#message').textContent = e.message; }
     },
   }, 'Answer');
@@ -354,6 +356,19 @@ async function load() {
   }
 }
 
+/** A red bar while any safety complaint is waiting; checked every minute. */
+async function checkAlarm() {
+  if (!token) return;
+  try {
+    const { openSafety } = await api('/admin/stats');
+    const bar = $('#alarm');
+    bar.hidden = !openSafety;
+    bar.textContent = `${openSafety} safety complaint${openSafety === 1 ? '' : 's'} waiting for an answer. Click to open.`;
+  } catch { /* the next check will try again */ }
+}
+setInterval(checkAlarm, 60_000);
+$('#alarm').addEventListener('click', () => document.querySelector('[data-view=complaints]').click());
+
 async function start(session) {
   token = session.accessToken;
   role = session.role;
@@ -363,6 +378,7 @@ async function start(session) {
   $('#panel').hidden = false;
   view = 'health';
   await load();
+  checkAlarm();
 }
 
 $('#login').addEventListener('submit', async (event) => {

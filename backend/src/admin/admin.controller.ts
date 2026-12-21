@@ -78,12 +78,13 @@ export class AdminController {
 
   @Get('stats')
   async stats() {
-    const [users, families, children, devices, activeDevices, openComplaints] = await Promise.all([
+    const [users, families, children, devices, activeDevices, openComplaints, openSafety] = await Promise.all([
       this.prisma.user.count(), this.prisma.familyAccount.count(), this.prisma.childProfile.count(),
       this.prisma.device.count(), this.prisma.device.count({ where: { status: 'ACTIVE' } }),
       this.prisma.complaint.count({ where: { status: 'OPEN' } }),
+      this.prisma.complaint.count({ where: { status: 'OPEN', category: 'SAFETY' } }),
     ]);
-    return { users, families, children, devices, activeDevices, openComplaints };
+    return { users, families, children, devices, activeDevices, openComplaints, openSafety };
   }
 
   /** Command success rate and latency over the last 24 h. */

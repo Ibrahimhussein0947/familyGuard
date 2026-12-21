@@ -66,7 +66,7 @@ export async function registerParent(ctx: Ctx, name = 'Parent') {
 export const auth = (token: string) => ({ Authorization: `Bearer ${token}` });
 
 /** parent registers, adds a child, pairs one device; returns everything a test needs */
-export async function familyWithDevice(ctx: Ctx, opts: { fcmToken?: string; tier?: 'BASIC' | 'STRONG' } = {}) {
+export async function familyWithDevice(ctx: Ctx, opts: { fcmToken?: string; tier?: 'BASIC' | 'STRONG'; allow?: boolean } = {}) {
   const p = await registerParent(ctx);
   const child = (await ctx.http().post(`/v1/families/${p.familyId}/children`).set(auth(p.token)).send({ displayName: 'Ali', birthYear: 2012 }).expect(201)).body;
   const pair = (await ctx.http().post(`/v1/children/${child.id}/pairings`).set(auth(p.token)).send({ guardianConsent: true, policyVersion: '2026-01' }).expect(201)).body;
@@ -74,5 +74,7 @@ export async function familyWithDevice(ctx: Ctx, opts: { fcmToken?: string; tier
     code: pair.code, deviceName: "Ali's phone", model: 'Pixel', osVersion: '15', appVersion: '0.1.0',
     fcmToken: opts.fcmToken, enforcementTier: opts.tier ?? 'STRONG', consent: { accepted: true, policyVersion: '2026-01' },
   }).expect(200)).body;
+  // most tests are about what happens once the child has allowed the controls; the consent step has its own spec
+  if (opts.allow !== false) await ctx.http().post('/v1/device/controls/allow').set(auth(dev.accessToken)).expect(200);
   return { parent: p, child, device: dev as { deviceId: string; accessToken: string; refreshToken: string; serverPublicKey: string }, deviceAuth: auth(dev.accessToken) };
 }

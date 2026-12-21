@@ -23,7 +23,8 @@ export class RestrictionsService {
   ) {}
 
   /** Full policy for a child; served to devices (offline enforcement) and embedded in update commands. */
-  async snapshot(childId: string) {
+  /** [open] false = the child's phone has not allowed controls yet: it gets a policy with nothing to enforce. */
+  async snapshot(childId: string, open = true) {
     const child = await this.prisma.childProfile.findUniqueOrThrow({ where: { id: childId } });
     const tz = await this.access.familyTimezone(child.familyId);
     const today = localDate(tz);
@@ -73,7 +74,20 @@ export class RestrictionsService {
         ? { id: latestRequest.id, status: latestRequest.status, requestedMinutes: latestRequest.requestedMinutes, grantedMinutes: latestRequest.grantedMinutes }
         : null,
     };
-    return { ...body, signature: this.crypto.signJson(body) };
+    const shown = open ? body : {
+      ...body, limits: [], schedules: [], blockedApps: [], websiteRules: [], webProtection: policyBlock(null),
+      remoteCamera: { enabled: false, maxVideoSeconds: body.remoteCamera.maxVideoSeconds },
+      callControls: { ...body.callControls, blockedNumbers: [], quiet: { ...body.callControls.quiet, enabled: false }, logEnabled: false },
+      locationSharingEnabled: false, trustedContactsOnly: false, removalPin: null, extraMinutesToday: 0, latestTimeRequest: null,
+    };
+    const final = { ...shown, controlsAllowed: open };
+    return { ...final, signature: this.crypto.signJson(final) };
+  }
+
+  /** What a phone is given: nothing to enforce until its child has tapped Allow. */
+  async deviceSnapshot(deviceId: string, childId: string) {
+    const d = await this.prisma.device.findUnique({ where: { id: deviceId }, select: { controlsAllowedAt: true } });
+    return this.snapshot(childId, !!d?.controlsAllowedAt);
   }
 
   async parentPolicy(userId: string, childId: string) {
@@ -273,7 +287,9 @@ export class RestrictionsService {
 
   /** One command per active device; `commands` is empty if the child has no paired device yet. */
   private async fanOut(userId: string, childId: string, type: CommandType, targetPackage: string | undefined, payload: Prisma.InputJsonObject, idemKey?: string) {
-    const devices = await this.prisma.device.findMany({ where: { childId, status: 'ACTIVE' } });
+    const active = await this.prisma.device.findMany({ where: { childId, status: 'ACTIVE' } });
+    // A phone whose child has not tapped Allow yet is not sent anything: the rule is saved and reaches it in its policy once allowed.
+    const devices = active.filter((d) => d.controlsAllowedAt);
     const commands = [];
     for (const d of devices) {
       const { command } = await this.commands.issue({
@@ -281,6 +297,6 @@ export class RestrictionsService {
       });
       commands.push(this.commands.view(command));
     }
-    return { commands, note: devices.length ? undefined : 'No active device yet; the rule will apply when a device pairs.' };
+    return { commands, note: devices.length ? undefined : active.length ? 'Saved. It will apply when your child allows controls on their phone.' : 'No active device yet; the rule will apply when a device pairs.' };
   }
 }

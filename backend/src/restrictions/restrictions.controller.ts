@@ -14,7 +14,7 @@ export class RestrictionsController {
 
   // ── device realm ──
   @Get('device/policy') @UseGuards(DeviceAuthGuard)
-  devicePolicy(@CurrentDevice() d: AuthDevice) { return this.svc.snapshot(d.childId); }
+  devicePolicy(@CurrentDevice() d: AuthDevice) { return this.svc.deviceSnapshot(d.id, d.childId); }
 
   // ── parent realm ──
   @Get('children/:childId/policy') @UseGuards(UserAuthGuard)

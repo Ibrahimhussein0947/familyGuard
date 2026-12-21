@@ -1552,4 +1552,6 @@ const Map<String, String> oromo = {
       'Telebirr\'n kaffali',
   'I have paid. Check now':
       'Kaffaleera. Amma mirkaneessi',
+  'Waiting for {child} to allow':
+      '{child} akka eeyyamu eegaa jira',
 };

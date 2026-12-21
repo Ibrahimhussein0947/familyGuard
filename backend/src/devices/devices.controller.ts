@@ -22,6 +22,9 @@ export class DevicesController {
 
   // ── device realm ──
   /** 6-digit codes expire in 10 minutes and are single-use; this strict limit makes guessing impractical. */
+  @Post('device/controls/allow') @HttpCode(200) @UseGuards(DeviceAuthGuard)
+  allowControls(@CurrentDevice() d: AuthDevice, @ClientIp() ip: string | null) { return this.svc.allowControls(d.id, ip); }
+
   @Post('device/pair') @HttpCode(200) @Throttle({ default: { limit: 5, ttl: 60_000 } })
   pair(@Body() dto: PairDeviceDto, @ClientIp() ip: string | null) { return this.svc.pair(dto, ip); }
 

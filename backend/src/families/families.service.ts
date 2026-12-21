@@ -11,7 +11,7 @@ export class FamiliesService {
   async listFamilies(userId: string) {
     const rows = await this.prisma.familyMember.findMany({
       where: { userId },
-      include: { family: { include: { children: { include: { devices: { select: { id: true, name: true, status: true, enforcementTier: true, lastSeenAt: true } } } } } } },
+      include: { family: { include: { children: { include: { devices: { select: { id: true, name: true, status: true, enforcementTier: true, lastSeenAt: true, controlsAllowedAt: true } } } } } } },
     });
     return rows.map((m) => ({ id: m.familyId, name: m.family.name, role: m.role, children: m.family.children }));
   }

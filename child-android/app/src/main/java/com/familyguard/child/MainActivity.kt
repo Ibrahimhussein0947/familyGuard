@@ -123,7 +123,6 @@ class MainActivity : Activity() {
         if (!owner) permRow("Removal protection (FamilyGuard cannot be removed without your parent's OK)", RemovalProtection.isAdminActive(this)) {
             startActivityForResult(RemovalProtection.adminRequestIntent(this), 78)
         }
-        permRow("Uninstall guard (FamilyGuard cannot be uninstalled or switched off without your parent)", UninstallGuard.isOn(this)) { askGuard() }
         if (Store.policy(this)?.optBoolean("locationSharingEnabled", false) == true) {
             permRow("Location (your parent turned sharing on; lets your parent see this phone's last known location)", LocationReporter.hasFineLocation(this)) {
                 requestPermissions(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION), 79)
@@ -186,14 +185,6 @@ class MainActivity : Activity() {
             }
     }
 
-    /** What the guard does, said before Android's own screen is opened; nothing is switched on unless they agree there. */
-    private fun askGuard() {
-        AlertDialog.Builder(this).setTitle("Turn on the uninstall guard?")
-            .setMessage(getString(R.string.uninstall_guard_description) + "\n\nOn the next screen choose \"FamilyGuard uninstall guard\" and switch it on. If Android says the setting is restricted, open FamilyGuard in Settings > Apps, tap the three dots and choose \"Allow restricted settings\", then come back.")
-            .setPositiveButton("I agree, continue") { _, _ -> startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
-            .setNegativeButton("Not now", null)
-            .show()
-    }
 
     /** The child's own switch for the remote camera, what it does in plain words, and every request so far. */
     private fun renderCamera() {

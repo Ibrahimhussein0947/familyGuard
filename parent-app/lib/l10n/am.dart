@@ -1518,10 +1518,6 @@ const Map<String, String> amharic = {
       'በድጋፍ ሰጪ የተደረጉ ለውጦች',
   '{what} for {child}: {why}':
       '{what} ለ{child}፡ {why}',
-  'Uninstall guard is on.':
-      'የማራገፍ መከላከያው በርቷል።',
-  'Uninstall guard is off. Ask {child} to turn it on in the FamilyGuard app.':
-      'የማራገፍ መከላከያው ጠፍቷል። {child} በFamilyGuard መተግበሪያ ውስጥ እንዲያበራው ይጠይቁ።',
   'Support will release a phone':
       'ድጋፍ ሰጪ አንድ ስልክ ሊለቅ ነው',
   '{device} ({child}) stops being protected on {time}. If you did not ask for this, cancel it now.':

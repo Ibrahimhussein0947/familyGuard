@@ -49,7 +49,6 @@ object Sync {
             .put("osVersion", Build.VERSION.RELEASE)
             .put("permissionsOk", Enforcement.permissionsOk(c))
             .put("removalProtection", RemovalProtection.level(c))
-            .put("uninstallGuard", UninstallGuard.isOn(c))
             .put("locationPermission", LocationReporter.isReady(c))
         RemoteCamera.heartbeat(c, hb)
         CallControls.heartbeat(c, hb)
@@ -71,10 +70,6 @@ object Sync {
         Api.call(c, "POST", "/device/heartbeat", JSONObject().put("removalProtection", RemovalProtection.level(c)))
     }
 
-    fun reportGuard(c: Context) {
-        if (!Store.isPaired(c)) return
-        Api.call(c, "POST", "/device/heartbeat", JSONObject().put("uninstallGuard", UninstallGuard.isOn(c)))
-    }
 
     /** The child changed the remote-camera switch: tell the server straight away instead of at the next pass. */
     fun reportCamera(c: Context) {

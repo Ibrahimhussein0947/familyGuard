@@ -81,17 +81,6 @@
             </intent-filter>
         </service>
 
-        <!-- Uninstall guard: off until the child switches it on in Android's Accessibility settings after the disclosure in the app. -->
-        <service
-            android:name=".UninstallGuard"
-            android:exported="true"
-            android:label="@string/uninstall_guard_name"
-            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
-            <intent-filter>
-                <action android:name="android.accessibilityservice.AccessibilityService" />
-            </intent-filter>
-            <meta-data android:name="android.accessibilityservice" android:resource="@xml/uninstall_guard" />
-        </service>
 
         <receiver android:name=".StopRingReceiver" android:exported="false" />
 

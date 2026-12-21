@@ -53,11 +53,11 @@ class MainActivity : Activity() {
 
         col.addView(Ui.button(this, "Sync now") { syncNow() })
         col.addView(Ui.button(this, "Ask for more time") { askForTime() })
-        col.addView(Ui.button(this, "SOS: I need help") { askSos() })
-        col.addView(Ui.button(this, "Tell FamilyGuard about a problem") { askComplaint() })
-        col.addView(Ui.button(this, "My messages to FamilyGuard") { showComplaints() })
-        col.addView(Ui.button(this, "Ask my parent to allow removing FamilyGuard") { askRemoval() })
-        removePinButton = Ui.button(this, "Remove FamilyGuard with my parent's password") { removeWithPin() }
+        col.addView(Ui.button(this, "SOS: I need help", Ui.Kind.DANGER) { askSos() })
+        col.addView(Ui.button(this, "Tell FamilyGuard about a problem", Ui.Kind.QUIET) { askComplaint() })
+        col.addView(Ui.button(this, "My messages to FamilyGuard", Ui.Kind.QUIET) { showComplaints() })
+        col.addView(Ui.button(this, "Ask my parent to allow removing FamilyGuard", Ui.Kind.QUIET) { askRemoval() })
+        removePinButton = Ui.button(this, "Remove FamilyGuard with my parent's password", Ui.Kind.QUIET) { removeWithPin() }
         col.addView(removePinButton)
 
         col.addView(Ui.heading(this, "Rules from your parent"))

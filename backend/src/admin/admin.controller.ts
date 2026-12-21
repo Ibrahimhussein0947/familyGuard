@@ -1,9 +1,10 @@
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Put, Query, UseGuards } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { PrismaService } from '../common/prisma.service';
 import { AuthUser, ClientIp, CurrentUser, Roles, RolesGuard } from '../common/guards';
-import { AdminLoginDto, DomainDto, PageQueryDto, PlanDto, ReasonDto, ReportQueryDto } from './admin.dto';
+import { AdminLoginDto, DomainDto, HelpAppDto, HelpLimitsDto, HelpSchedulesDto, HelpWebProtectionDto, HelpWebsitesDto, PageQueryDto, PlanDto, ReasonDto, ReportQueryDto } from './admin.dto';
 import { AdminAuthGuard } from './admin.guard';
+import { RestrictionsService } from '../restrictions/restrictions.service';
 import { AdminService, codeRequired } from './admin.service';
 
 @Controller('admin')
@@ -22,7 +23,7 @@ export class AdminLoginController {
 @UseGuards(AdminAuthGuard, RolesGuard)
 @Roles('ADMIN', 'SUPPORT')
 export class AdminController {
-  constructor(private readonly prisma: PrismaService, private readonly admin: AdminService) {}
+  constructor(private readonly prisma: PrismaService, private readonly admin: AdminService, private readonly restrictions: RestrictionsService) {}
 
   @Get('users')
   users(@Query() q: PageQueryDto) { return this.admin.users(q.page, q.search); }
@@ -37,6 +38,43 @@ export class AdminController {
 
   @Get('families/:id/control') @Roles('ADMIN')
   control(@CurrentUser() u: AuthUser, @Param('id', ParseUUIDPipe) id: string, @ClientIp() ip: string | null) { return this.admin.control(u, id, ip); }
+
+  // ── settings help: only while the parent has turned on "Let support help me" ──
+  @Get('families/:id/help')
+  help(@Param('id', ParseUUIDPipe) id: string) { return this.admin.helpOverview(id); }
+
+  @Get('families/:id/help/children/:childId/settings')
+  helpSettings(@Param('id', ParseUUIDPipe) id: string, @Param('childId', ParseUUIDPipe) childId: string) { return this.admin.helpSettings(id, childId); }
+
+  @Put('families/:id/help/children/:childId/limits')
+  helpLimits(@CurrentUser() u: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Param('childId', ParseUUIDPipe) childId: string, @Body() dto: HelpLimitsDto, @ClientIp() ip: string | null) {
+    return this.admin.helpChange(u, id, childId, 'screen-time limits', dto.why, ip, (o) => this.restrictions.setLimits(o, childId, dto));
+  }
+
+  @Put('families/:id/help/children/:childId/schedules')
+  helpSchedules(@CurrentUser() u: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Param('childId', ParseUUIDPipe) childId: string, @Body() dto: HelpSchedulesDto, @ClientIp() ip: string | null) {
+    return this.admin.helpChange(u, id, childId, 'bedtime and school schedules', dto.why, ip, (o) => this.restrictions.setSchedules(o, childId, dto));
+  }
+
+  @Put('families/:id/help/children/:childId/websites')
+  helpWebsites(@CurrentUser() u: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Param('childId', ParseUUIDPipe) childId: string, @Body() dto: HelpWebsitesDto, @ClientIp() ip: string | null) {
+    return this.admin.helpChange(u, id, childId, 'website rules', dto.why, ip, (o) => this.restrictions.setWebsites(o, childId, dto));
+  }
+
+  @Put('families/:id/help/children/:childId/web-protection')
+  helpWebProtection(@CurrentUser() u: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Param('childId', ParseUUIDPipe) childId: string, @Body() dto: HelpWebProtectionDto, @ClientIp() ip: string | null) {
+    return this.admin.helpChange(u, id, childId, 'web protection', dto.why, ip, (o) => this.restrictions.setWebProtection(o, childId, dto));
+  }
+
+  @Post('families/:id/help/children/:childId/apps/block') @HttpCode(200)
+  helpBlock(@CurrentUser() u: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Param('childId', ParseUUIDPipe) childId: string, @Body() dto: HelpAppDto, @ClientIp() ip: string | null) {
+    return this.admin.helpChange(u, id, childId, 'an app block', dto.why, ip, (o) => this.restrictions.blockApp(o, childId, dto));
+  }
+
+  @Post('families/:id/help/children/:childId/apps/unblock') @HttpCode(200)
+  helpUnblock(@CurrentUser() u: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Param('childId', ParseUUIDPipe) childId: string, @Body() dto: HelpAppDto, @ClientIp() ip: string | null) {
+    return this.admin.helpChange(u, id, childId, 'an app unblock', dto.why, ip, (o) => this.restrictions.unblockApp(o, childId, dto));
+  }
 
   @Get('families/:id/children')
   children(@Param('id', ParseUUIDPipe) id: string) { return this.admin.children(id); }

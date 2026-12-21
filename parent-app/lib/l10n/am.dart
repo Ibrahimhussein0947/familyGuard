@@ -1504,6 +1504,20 @@ const Map<String, String> amharic = {
       'የራሳችሁ የቤት ደህንነት ካሜራዎች - የበረንዳ ካሜራ፣ የሕፃን መቆጣጠሪያ፣ በአውታረ መረባችሁ ላይ ያለ ማንኛውም ነገር። የልጃችሁ ስልክ አይደለም።',
   'Events appear here once the camera\'s bridge sends in a snapshot.':
       'የካሜራው ማገናኛ ፎቶ ሲልክ ክስተቶች እዚህ ይታያሉ።',
+  'Let support help me':
+      'ድጋፍ ሰጪ እንዲረዳኝ ፍቀድ',
+  'Support can change limits, app blocks, bedtime and website rules for you. They can never see location, camera or calls, or use find-phone or erase. You see every change below and can stop it at any time.':
+      'ድጋፍ ሰጪዎች ገደቦችን፣ የመተግበሪያ እገዳዎችን፣ የመኝታ ሰዓትንና የድር ጣቢያ ደንቦችን ሊቀይሩልዎ ይችላሉ። ቦታን፣ ካሜራን ወይም ጥሪዎችን በፍጹም ማየት ወይም ስልክ ፈልግና ማጥፋትን መጠቀም አይችሉም። ሁሉንም ለውጦች ከታች ያያሉ፣ በማንኛውም ጊዜ ማቆም ይችላሉ።',
+  'Help is on until {time}':
+      'እገዛ እስከ {time} ድረስ በርቷል',
+  'Allow for 1 hour':
+      'ለ1 ሰዓት ፍቀድ',
+  'Allow for 24 hours':
+      'ለ24 ሰዓታት ፍቀድ',
+  'Changes made by support':
+      'በድጋፍ ሰጪ የተደረጉ ለውጦች',
+  '{what} for {child}: {why}':
+      '{what} ለ{child}፡ {why}',
   'Support access':
       'የድጋፍ ሰጪ ፈቃድ',
   'Let support see screen-time reports':

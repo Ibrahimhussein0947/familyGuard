@@ -2,7 +2,9 @@ import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { ScheduleModule } from '@nestjs/schedule';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
-import { AdminController } from './admin/admin.controller';
+import { AdminController, AdminLoginController } from './admin/admin.controller';
+import { AdminAuthGuard } from './admin/admin.guard';
+import { AdminService } from './admin/admin.service';
 import { PlansController } from './admin/plans.controller';
 import { AuthModule } from './auth/auth.module';
 import { CommandsModule } from './commands/commands.module';
@@ -22,6 +24,14 @@ import { CamerasModule } from './cameras/cameras.module';
 import { WebProtectionModule } from './web-protection/web-protection.module';
 import { RemoteCameraModule } from './remote-camera/remote-camera.module';
 import { CallsModule } from './calls/calls.module';
+import { BillingController } from './billing/billing.controller';
+import { BillingService } from './billing/billing.service';
+import { CheckoutController } from './billing/checkout.controller';
+import { CheckoutService } from './billing/checkout.service';
+import { TelebirrClient } from './billing/telebirr.client';
+import { AdminComplaintsController, ChildComplaintsController, ParentComplaintsController } from './complaints/complaints.controller';
+import { ComplaintsService } from './complaints/complaints.service';
+import { StaffAlertService } from './complaints/staff-alert.service';
 
 @Module({
   imports: [
@@ -32,7 +42,7 @@ import { CallsModule } from './calls/calls.module';
     ScheduleModule.forRoot(),
     CommonModule, RetentionModule, AuthModule, FamiliesModule, DevicesModule, CommandsModule, RestrictionsModule, ScreenTimeModule, ReportsModule, InsightsModule, LocationModule, SafetyModule, FindModule, AiModule, CamerasModule, WebProtectionModule, RemoteCameraModule, CallsModule,
   ],
-  controllers: [AdminController, PlansController],
-  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
+  controllers: [AdminController, AdminLoginController, PlansController, ParentComplaintsController, ChildComplaintsController, AdminComplaintsController, BillingController, CheckoutController],
+  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }, AdminService, AdminAuthGuard, ComplaintsService, StaffAlertService, BillingService, CheckoutService, TelebirrClient],
 })
 export class AppModule {}

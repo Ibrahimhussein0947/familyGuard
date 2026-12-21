@@ -122,8 +122,6 @@ const Map<String, String> oromo = {
       'Marsariitii dhorki',
   'Block an app by package name':
       'Appii maqaa paakeejiitiin dhorki',
-  'Block websites, or allow only the ones you choose.':
-      'Marsariiwwan dhorkaa, ykn kan filattan qofa hayyamaa.',
   'Blocked':
       'Dhorkameera',
   'Blocked apps':
@@ -1012,8 +1010,6 @@ const Map<String, String> oromo = {
       'Haaromsa idileetti',
   'SOS alerts':
       'Beeksisa SOS',
-  'SOS alerts, safe zones, new apps, battery, browsing summary and trusted contacts.':
-      'Beeksisa SOS, naannoo nageenyaa, appiiwwan haaraa, baatarii, cuunfaa daawwannaa fi namoota amanamoo.',
   'Safe zones':
       'Naannoo nageenyaa',
   'Safety':
@@ -1042,8 +1038,6 @@ const Map<String, String> oromo = {
       'Yeroo fuula',
   'See how your child uses their phone and set limits that are clear, fair and visible to them.':
       'Ijoolleen keessan bilbila isaanii akkamitti akka fayyadaman ilaalaa, daangaa ifa, haqa qabeessa fi isaaniif mul\'atu kaa\'aa.',
-  'See where {child}\'s phone was last. Off by default.':
-      'Bilbilli {child} dhumarratti eessa akka ture ilaalaa. Duraan dursa cufameera.',
   'Seen {lastSeenAt}':
       'Argame {lastSeenAt}',
   'Sent':
@@ -1510,6 +1504,52 @@ const Map<String, String> oromo = {
       'Kaameeraa nageenya manaa keessanii - kaameeraa daree, to\'ataa daa\'imaa, waan network keessan irra jiru kamiyyuu. Bilbila ijoollee keessanii miti.',
   'Events appear here once the camera\'s bridge sends in a snapshot.':
       'Riqichi kaameeraa suuraa yeroo ergu taateewwan as mul\'atu.',
-  'Your own home security cameras, with AI alerts when a person is seen. Not your child\'s phone.':
-      'Kaameeraa nageenya manaa keessanii, akeekkachiisa AI yeroo namni argamu. Bilbila ijoollee keessanii miti.',
+  'Support access':
+      'Hayyama deeggarsaa',
+  'Let support see screen-time reports':
+      'Deeggartoonni gabaasa yeroo iskiriinii akka ilaalan hayyami',
+  'For 24 hours FamilyGuard staff can read your children\'s app names and screen time. Never location or camera. You can turn it off at any time.':
+      'Sa\'aatii 24f hojjettoonni FamilyGuard maqaa appii fi yeroo iskiriinii ijoollee keessanii dubbisuu ni danda\'u. Bakka yookiin kaameraa gonkumaa hin argan. Yeroo barbaaddanitti dhaamsuu dandeessu.',
+  'A problem with the app':
+      'Rakkoo appii',
+  'My account or plan':
+      'Herrega yookiin karoora koo',
+  'A safety concern':
+      'Yaaddoo nageenyaa',
+  'Something else':
+      'Waan biraa',
+  'Sent to support.':
+      'Deeggartootaaf ergameera.',
+  'Help and complaints':
+      'Gargaarsa fi komii',
+  'About':
+      'Waa\'ee',
+  'What happened?':
+      'Maaltu uumame?',
+  'This is not an emergency service. If someone is in danger, call the police.':
+      'Kun tajaajila balaa tasaa miti. Namni balaa keessa yoo jiraate poolisii bilbilaa.',
+  'Waiting for an answer':
+      'Deebii eegaa jira',
+  'Support:':
+      'Deeggarsa:',
+  'Plan and payment':
+      'Karoora fi kaffaltii',
+  'Could not open Telebirr.':
+      'Telebirr banuun hin danda\'amne.',
+  'Payment received.':
+      'Kaffaltiin gaheera.',
+  'Not paid yet. Finish in Telebirr, then check again.':
+      'Ammallee hin kaffalamne. Telebirr irratti xumuraatii irra deebi\'aa mirkaneessaa.',
+  'Only the family owner can pay.':
+      'Kaffaluu kan danda\'u abbaa maatii qofa.',
+  'Paid until':
+      'Hanga kanaatti kaffalameera',
+  'Payment is not available yet.':
+      'Kaffaltiin ammatti hin jiru.',
+  'Months':
+      'Ji\'oota',
+  'Pay with Telebirr':
+      'Telebirr\'n kaffali',
+  'I have paid. Check now':
+      'Kaffaleera. Amma mirkaneessi',
 };

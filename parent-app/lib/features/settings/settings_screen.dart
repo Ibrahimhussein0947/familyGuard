@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/format.dart';
 import '../../core/theme.dart';
@@ -8,6 +9,7 @@ import '../../state/providers.dart';
 import '../../widgets/common.dart';
 import 'google_account_card.dart';
 import 'language_card.dart';
+import 'support_access_card.dart';
 
 const _zones = [
   'UTC', 'Africa/Cairo', 'Africa/Lagos', 'Africa/Johannesburg', 'Asia/Riyadh', 'Asia/Dubai', 'Asia/Karachi', 'Asia/Kolkata', 'Asia/Dhaka',
@@ -74,12 +76,11 @@ class SettingsScreen extends ConsumerWidget {
     final tz = (me?['timezone'] as String?) ?? 'UTC';
     final zones = {..._zones, tz}.toList();
     return Scaffold(
-      appBar: AppBar(title: Text(tr('Settings'))),
+      appBar: AppBar(title: Text(tr('Settings')), flexibleSpace: const BarBackground()),
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        SectionCard(icon: Icons.person_rounded, title: tr('Account'), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('${me?['displayName'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w700)),
-          Text('${me?['email'] ?? ''}', style: TextStyle(color: context.fg.muted)),
-          const SizedBox(height: 14),
+        Reveal(child: _ProfileHeader(name: '${me?['displayName'] ?? ''}', email: '${me?['email'] ?? ''}')),
+        const SizedBox(height: 12),
+        Reveal(index: 1, child: SectionCard(icon: Icons.person_rounded, title: tr('Account'), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           DropdownButtonFormField<String>(
             value: tz, decoration: InputDecoration(labelText: tr('Timezone'), helperText: tr('Defines "today" for reports and bedtime')),
             items: [for (final z in zones) DropdownMenuItem(value: z, child: Text(z))],
@@ -93,22 +94,27 @@ class SettingsScreen extends ConsumerWidget {
               }
             },
           ),
-        ])),
+        ]))),
         const SizedBox(height: 12),
-        SectionCard(icon: Icons.notifications_rounded, title: tr('Notifications'), child: Column(children: [
+        Reveal(index: 2, child: SectionCard(icon: Icons.notifications_rounded, title: tr('Notifications'), child: Column(children: [
           _summarySwitch(context, ref, me, field: 'dailySummary', fallback: false,
               title: tr('Daily summary'), subtitle: tr('Every evening at 8 pm: screen time for each child today (off unless you turn it on)')),
           _summarySwitch(context, ref, me, field: 'weeklySummary', fallback: true,
               title: tr('Weekly summary'), subtitle: tr('Every Monday morning: screen time for each child over the past week')),
           _summarySwitch(context, ref, me, field: 'monthlySummary', fallback: true,
               title: tr('Monthly report'), subtitle: tr('On the 1st of the month: screen time for each child over the past month')),
-        ])),
+        ]))),
         const SizedBox(height: 12),
         SectionCard(icon: Icons.nightlight_round, title: tr('Quiet hours'), child: _QuietHours(me: me)),
         const SizedBox(height: 12),
         const LanguageCard(),
         const SizedBox(height: 12),
         GoogleAccountCard(me: me),
+        SupportAccessCard(me: me),
+        LinkTile(icon: Icons.payments_rounded, color: const Color(0xFF12A37F), title: tr('Plan and payment'), onTap: () => context.push('/plan')),
+        const SizedBox(height: 12),
+        LinkTile(icon: Icons.support_agent_rounded, color: const Color(0xFF2F6BFF), title: tr('Help and complaints'), onTap: () => context.push('/help')),
+        const SizedBox(height: 12),
         SectionCard(icon: Icons.visibility_rounded, title: tr('What FamilyGuard collects'), child: Text(
           tr('App names and how long each is used, daily totals, and whether the phone is online. It never collects messages, calls, photos, passwords, what is typed, or banking details. Your child sees the same information and is told about every restriction.'),
           style: TextStyle(color: context.fg.muted),
@@ -125,6 +131,33 @@ class SettingsScreen extends ConsumerWidget {
       ]),
     );
   }
+}
+
+/// Who is signed in, on the same blue gradient as the home screen.
+class _ProfileHeader extends StatelessWidget {
+  const _ProfileHeader({required this.name, required this.email});
+  final String name, email;
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(28),
+          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF3B74FF), Color(0xFF16345F)]),
+          boxShadow: [BoxShadow(color: const Color(0xFF2F6BFF).withValues(alpha: 0.28), blurRadius: 24, offset: const Offset(0, 10))],
+        ),
+        child: Row(children: [
+          CircleAvatar(
+            radius: 30, backgroundColor: Colors.white24,
+            child: Text(name.isEmpty ? '?' : name.characters.first.toUpperCase(), style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800)),
+          ),
+          const SizedBox(width: 16),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 2),
+            Text(email, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70)),
+          ])),
+        ]),
+      );
 }
 
 /// Hold back phone alerts at night. The alerts are still listed in the app, and an SOS or removal of protection always rings.

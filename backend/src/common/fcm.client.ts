@@ -12,6 +12,12 @@ export interface FcmMessage {
 
 type Fetch = (url: string, init: { method: string; headers: Record<string, string>; body: string }) => Promise<{ ok: boolean; status: number; json(): Promise<any> }>;
 
+/** A child's SOS rings on its own loud channel; the parent app creates both channels (MainActivity.kt). */
+function androidOptions(msg: FcmMessage) {
+  if (!msg.notification) return { priority: 'HIGH' };
+  return { priority: 'HIGH', notification: { channel_id: msg.data?.kind === 'SOS' ? 'sos' : 'alerts' } };
+}
+
 /**
  * Minimal Firebase Cloud Messaging HTTP v1 client (no firebase-admin dependency):
  * service-account JWT -> OAuth access token (cached) -> messages:send.
@@ -64,7 +70,7 @@ export class FcmClient {
       const bearer = await this.accessToken();
       const res = await this.http(`https://fcm.googleapis.com/v1/projects/${this.account.project_id}/messages:send`, {
         method: 'POST', headers: { Authorization: `Bearer ${bearer}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: { token: deviceToken, data: msg.data, notification: msg.notification, android: { priority: 'HIGH' } } }),
+        body: JSON.stringify({ message: { token: deviceToken, data: msg.data, notification: msg.notification, android: androidOptions(msg) } }),
       });
       if (res.ok) return 'ACCEPTED';
       if (res.status === 401) this.token = null; // expired or revoked: fetch a new one next time

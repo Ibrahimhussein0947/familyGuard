@@ -19,7 +19,7 @@ class CamerasScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final familyId = ref.watch(familyIdProvider);
     return Scaffold(
-      appBar: AppBar(title: Text(tr('Cameras'))),
+      appBar: AppBar(flexibleSpace: const BarBackground(), title: Text(tr('Cameras'))),
       body: familyId == null
           ? const Center(child: CircularProgressIndicator())
           : RefreshIndicator(

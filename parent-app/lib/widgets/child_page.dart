@@ -70,6 +70,7 @@ class ChildPage extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: 72,
+        flexibleSpace: const BarBackground(),
         title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(title, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
           if (child != null && subtitle != null) Text(subtitle!(child), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w400)),

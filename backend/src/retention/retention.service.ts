@@ -31,6 +31,9 @@ export class RetentionService {
     out.aiSummaries = (await this.prisma.aiWeeklySummary.deleteMany({ where: { createdAt: { lt: ago(90) } } })).count; // summaries are regenerated from usage if still wanted
     out.safetySignals = (await this.prisma.safetySignal.deleteMany({ where: { createdAt: { lt: ago(r.safetyDays) } } })).count;
     out.cameraImages = (await this.prisma.cameraEvent.updateMany({ where: { createdAt: { lt: ago(r.cameraImageDays) }, imageData: { not: null } }, data: { imageData: null, imageType: null } })).count;
+    out.complaints = (await this.prisma.complaint.deleteMany({ where: { createdAt: { lt: ago(r.safetyDays) } } })).count;
+    // a paid period that has run out; basic safety carries on, only the plan's extra child places end
+    out.expiredPlans = (await this.prisma.subscription.updateMany({ where: { status: 'ACTIVE', currentPeriodEnd: { lt: now } }, data: { status: 'EXPIRED' } })).count;
     out.callLog = (await this.prisma.callLogEntry.deleteMany({ where: { startedAt: { lt: ago(r.callLogDays) } } })).count;
     out.remoteMedia = (await this.prisma.remoteMedia.deleteMany({ where: { expiresAt: { lte: ago(r.remoteMediaGraceDays) } } })).count;
     out.cameraEvents = (await this.prisma.cameraEvent.deleteMany({ where: { createdAt: { lt: ago(r.cameraEventDays) } } })).count;
@@ -45,7 +48,8 @@ export class RetentionService {
 
     // account deletion after the grace period: owned families first (cascade), then the user
     const doomed = await this.prisma.user.findMany({
-      where: { status: 'PENDING_DELETION', deletionRequestedAt: { lt: ago(r.deletionGraceDays) } }, select: { id: true },
+      // a suspension must not cancel a deletion the person already asked for
+      where: { status: { in: ['PENDING_DELETION', 'SUSPENDED'] }, deletionRequestedAt: { lt: ago(r.deletionGraceDays) } }, select: { id: true },
     });
     for (const u of doomed) {
       await this.prisma.familyAccount.deleteMany({ where: { ownerId: u.id } });

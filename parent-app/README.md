@@ -56,3 +56,20 @@ The chip on an app shows exactly the server's state: **Queued → Sent → Recei
 4. **Pairing tested with a simulated device** (curl). The real child app is Phase 6.
 5. Timezone choices are a fixed list of common zones plus the saved one.
 6. Dark/light follow the system; no in-app toggle.
+
+## Phone alerts (Android)
+
+The app rings for alerts, and a child's SOS uses the alarm sound. This needs your own Firebase project (free). Without it
+the app builds and runs, and alerts appear only while it is open. Web never gets phone alerts.
+
+1. In the [Firebase console](https://console.firebase.google.com) create a project.
+2. Add an **Android app** with package name `com.familyguard.familyguard_parent`.
+3. Download `google-services.json` and put it in `parent-app/android/app/`.
+4. In Project settings, open **Service accounts** and choose **Generate new private key**.
+5. Give that file's contents to the API as `FCM_SERVICE_ACCOUNT_JSON` (raw JSON, or base64 of it) and restart the API.
+6. Run the app on a real phone, sign in and allow notifications. The phone must be able to reach your API
+   (`--dart-define=API_BASE=...`).
+
+Both files are secrets for this project: do not commit them or send them to anyone.
+
+Logging out stops alerts on that phone. A suspended account is signed out but still receives a child's SOS.

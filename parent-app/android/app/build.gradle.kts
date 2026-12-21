@@ -5,6 +5,11 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Phone alerts need your own Firebase project (see the README). Without the file the app still builds; alerts stay off.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 android {
     namespace = "com.familyguard.familyguard_parent"
     compileSdk = flutter.compileSdkVersion
@@ -24,7 +29,7 @@ android {
         applicationId = "com.familyguard.familyguard_parent"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = flutter.minSdkVersion
+        minSdk = maxOf(flutter.minSdkVersion, 24) // Firebase Messaging needs Android 7.0
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName

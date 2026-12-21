@@ -20,9 +20,12 @@ import 'features/home/home_screen.dart';
 import 'features/location/location_screen.dart';
 import 'features/reports/reports_screen.dart';
 import 'features/schedules/schedules_screen.dart';
+import 'features/settings/help_screen.dart';
+import 'features/settings/plan_screen.dart';
 import 'features/settings/settings_screen.dart';
 import 'state/providers.dart';
 import 'widgets/common.dart';
+import 'widgets/push_listener.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier<int>(0);
@@ -61,6 +64,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/find/:deviceId', builder: (_, s) => FindScreen(deviceId: s.pathParameters['deviceId']!)),
       GoRoute(path: '/remote-camera/:deviceId', builder: (_, s) => RemoteCameraScreen(deviceId: s.pathParameters['deviceId']!)),
       GoRoute(path: '/requests', builder: (_, __) => const RequestsScreen()),
+      GoRoute(path: '/plan', builder: (_, __) => const PlanScreen()),
+      GoRoute(path: '/help', builder: (_, __) => const HelpScreen()),
       GoRoute(path: '/settings', builder: (_, __) => const SettingsScreen()),
       ShellRoute(
         builder: (context, state, child) => _Shell(location: state.matchedLocation, child: child),
@@ -76,23 +81,32 @@ final routerProvider = Provider<GoRouter>((ref) {
   );
 });
 
+final _messengerKey = Provider((_) => GlobalKey<ScaffoldMessengerState>());
+
 class FamilyGuardApp extends ConsumerWidget {
   const FamilyGuardApp({super.key});
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final lang = ref.watch(langProvider);
+    final router = ref.watch(routerProvider);
+    final messenger = ref.watch(_messengerKey);
     return MaterialApp.router(
+      scaffoldMessengerKey: messenger,
       title: 'FamilyGuard',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(Brightness.light),
       darkTheme: buildTheme(Brightness.dark),
-      routerConfig: ref.watch(routerProvider),
+      routerConfig: router,
       // Flutter's own widgets (date and time pickers, "OK") speak Amharic but not Afaan Oromoo, which uses English for them.
       locale: Locale(lang == AppLang.am ? 'am' : 'en'),
       supportedLocales: const [Locale('en'), Locale('am')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       // Everything below is rebuilt when the language changes, so every tr() is looked up again.
-      builder: (context, child) => KeyedSubtree(key: ValueKey(lang), child: child ?? const SizedBox.shrink()),
+      builder: (context, child) => PushListener(
+        messenger: messenger,
+        onOpen: router.push,
+        child: KeyedSubtree(key: ValueKey(lang), child: child ?? const SizedBox.shrink()),
+      ),
     );
   }
 }

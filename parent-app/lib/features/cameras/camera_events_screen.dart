@@ -17,7 +17,7 @@ class CameraEventsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => Scaffold(
-        appBar: AppBar(title: Text(tr('History'))),
+        appBar: AppBar(flexibleSpace: const BarBackground(), title: Text(tr('History'))),
         body: RefreshIndicator(
           onRefresh: () async => ref.invalidate(cameraEventsProvider(cameraId)),
           child: AsyncBody<List<Map<String, dynamic>>>(

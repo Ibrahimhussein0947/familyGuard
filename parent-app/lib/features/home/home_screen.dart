@@ -74,39 +74,33 @@ class _Dashboard extends ConsumerWidget {
         data: (u) => _UsageSection(child: child, usage: u, policy: policy, restrictedCount: restricted.length, today: today),
       ),
       const SizedBox(height: 12),
-      Consumer(builder: (context, ref, _) {
-        final n = ref.watch(safetyAttentionProvider(child.id));
-        return SectionCard(
-          onTap: () => context.push('/safety'),
-          icon: Icons.health_and_safety_rounded,
-          title: tr('Safety'),
-          trailing: n > 0 ? StatusChip(tr('{n} to review', {'n': n}), ChipKind.warn, icon: Icons.shield_outlined) : const Icon(Icons.chevron_right),
-          child: Text(tr('SOS alerts, safe zones, new apps, battery, browsing summary and trusted contacts.'), style: TextStyle(color: context.fg.muted)),
-        );
-      }),
-      const SizedBox(height: 12),
-      SectionCard(
-        onTap: () => context.push('/websites'),
-        icon: Icons.language_rounded,
-        title: tr('Websites'),
-        trailing: const Icon(Icons.chevron_right),
-        child: Text(tr('Block websites, or allow only the ones you choose.'), style: TextStyle(color: context.fg.muted)),
-      ),
-      const SizedBox(height: 12),
-      SectionCard(
-        onTap: () => context.push('/location'),
-        icon: Icons.location_on_rounded,
-        title: tr('Location'),
-        trailing: const Icon(Icons.chevron_right),
-        child: Text(tr('See where {child}\'s phone was last. Off by default.', {'child': child.name}), style: TextStyle(color: context.fg.muted)),
-      ),
-      const SizedBox(height: 12),
-      SectionCard(
-        onTap: () => context.push('/cameras'),
-        icon: Icons.videocam_rounded,
-        title: tr('Cameras'),
-        trailing: const Icon(Icons.chevron_right),
-        child: Text(tr('Your own home security cameras, with AI alerts when a person is seen. Not your child\'s phone.'), style: TextStyle(color: context.fg.muted)),
+      Reveal(
+        index: 3,
+        child: Consumer(builder: (context, ref, _) {
+          final n = ref.watch(safetyAttentionProvider(child.id));
+          return Column(children: [
+            IntrinsicHeight(
+              child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Expanded(
+                  child: _Tile(
+                    icon: Icons.health_and_safety_rounded, color: const Color(0xFFE5484D), title: tr('Safety'), onTap: () => context.push('/safety'),
+                    badge: n > 0 ? StatusChip(tr('{n} to review', {'n': n}), ChipKind.warn, icon: Icons.shield_outlined) : null,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(child: _Tile(icon: Icons.language_rounded, color: const Color(0xFF2F6BFF), title: tr('Websites'), onTap: () => context.push('/websites'))),
+              ]),
+            ),
+            const SizedBox(height: 12),
+            IntrinsicHeight(
+              child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Expanded(child: _Tile(icon: Icons.location_on_rounded, color: const Color(0xFF12A37F), title: tr('Location'), onTap: () => context.push('/location'))),
+                const SizedBox(width: 12),
+                Expanded(child: _Tile(icon: Icons.videocam_rounded, color: const Color(0xFF8E4EC6), title: tr('Cameras'), onTap: () => context.push('/cameras'))),
+              ]),
+            ),
+          ]);
+        }),
       ),
       const SizedBox(height: 12),
       SectionCard(
@@ -136,6 +130,41 @@ class _Dashboard extends ConsumerWidget {
   }
 }
 
+/// A square shortcut on the home screen: a coloured icon, a title and, when something needs you, a status chip.
+class _Tile extends StatelessWidget {
+  const _Tile({required this.icon, required this.color, required this.title, required this.onTap, this.badge});
+  final IconData icon;
+  final Color color;
+  final String title;
+  final VoidCallback onTap;
+  final Widget? badge;
+
+  @override
+  Widget build(BuildContext context) => Card(
+        child: InkWell(
+          borderRadius: BorderRadius.circular(22),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Container(
+                  width: 46, height: 46,
+                  decoration: BoxDecoration(color: color.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(15)),
+                  child: Icon(icon, color: color, size: 25),
+                ),
+                const Spacer(),
+                Icon(Icons.arrow_forward_rounded, size: 20, color: context.fg.muted),
+              ]),
+              const SizedBox(height: 14),
+              Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+              if (badge != null) ...[const SizedBox(height: 8), badge!],
+            ]),
+          ),
+        ),
+      );
+}
+
 class _UsageSection extends StatelessWidget {
   const _UsageSection({required this.child, required this.usage, required this.policy, required this.restrictedCount, required this.today});
   final Child child;
@@ -162,24 +191,41 @@ class _UsageSection extends StatelessWidget {
     final apps = (usage['apps'] as List).take(3).toList();
 
     return Column(children: [
-      SectionCard(
-        child: Row(children: [
-          UsageRing(fraction: frac, center: fmtMs(todayMs), caption: limitMinutes == null ? tr('no limit set') : 'of ${fmtMinutes(limitMinutes)}'),
-          const SizedBox(width: 16),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(tr('{child} · today', {'child': child.name}), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-            const SizedBox(height: 4),
-            Text(limitMinutes == null ? tr('Set a daily limit in Schedules.') : (frac >= 1 ? tr('Daily limit reached') : tr('{todayMs} left', {'todayMs': fmtMs(((limitMinutes * 60000) - todayMs).clamp(0, double.infinity))})),
-                style: TextStyle(color: frac >= 1 ? context.fg.danger : context.fg.muted)),
-            const SizedBox(height: 8),
-            StatusChip(restrictedCount == 1 ? tr('1 app restricted') : tr('{n} apps restricted', {'n': restrictedCount}), ChipKind.neutral, icon: Icons.block),
-          ])),
-        ]),
+      Reveal(
+        child: Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(28),
+            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF3B74FF), Color(0xFF16345F)]),
+            boxShadow: [BoxShadow(color: const Color(0xFF2F6BFF).withValues(alpha: 0.28), blurRadius: 24, offset: const Offset(0, 10))],
+          ),
+          child: Row(children: [
+            UsageRing(onDark: true, fraction: frac, center: fmtMs(todayMs), caption: limitMinutes == null ? tr('no limit set') : 'of ${fmtMinutes(limitMinutes)}'),
+            const SizedBox(width: 18),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                CircleAvatar(
+                  radius: 16, backgroundColor: Colors.white24,
+                  child: Text(child.name.isEmpty ? '?' : child.name.characters.first.toUpperCase(), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+                ),
+                const SizedBox(width: 10),
+                Expanded(child: Text(tr('{child} · today', {'child': child.name}), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 16))),
+              ]),
+              const SizedBox(height: 10),
+              Text(limitMinutes == null ? tr('Set a daily limit in Schedules.') : (frac >= 1 ? tr('Daily limit reached') : tr('{todayMs} left', {'todayMs': fmtMs(((limitMinutes * 60000) - todayMs).clamp(0, double.infinity))})),
+                  style: TextStyle(color: frac >= 1 ? const Color(0xFFFFB4AB) : Colors.white70, fontWeight: frac >= 1 ? FontWeight.w700 : FontWeight.w500)),
+              const SizedBox(height: 10),
+              StatusChip(restrictedCount == 1 ? tr('1 app restricted') : tr('{n} apps restricted', {'n': restrictedCount}), ChipKind.neutral, icon: Icons.block),
+            ])),
+          ]),
+        ),
       ),
       const SizedBox(height: 12),
-      SectionCard(icon: Icons.insights_rounded, title: tr('This week'), child: MiniBars(values: series, labels: labels, highlight: 6, valueLabel: (v) => v == 0 ? '' : fmtMs(v))),
+      Reveal(index: 1, child: SectionCard(icon: Icons.insights_rounded, title: tr('This week'), child: MiniBars(values: series, labels: labels, highlight: 6, valueLabel: (v) => v == 0 ? '' : fmtMs(v)))),
       const SizedBox(height: 12),
-      SectionCard(
+      Reveal(
+        index: 2,
+        child: SectionCard(
         icon: Icons.apps_rounded,
         title: tr('Most used this week'),
         child: apps.isEmpty
@@ -196,7 +242,7 @@ class _UsageSection extends StatelessWidget {
                     ]),
                   ),
               ]),
-      ),
+      )),
     ]);
   }
 

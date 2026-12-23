@@ -16,6 +16,7 @@ import 'features/alerts/alerts_screen.dart';
 import 'features/apps/apps_screen.dart';
 import 'features/auth/auth_screens.dart';
 import 'features/devices/devices_screen.dart';
+import 'features/home/extras_screen.dart';
 import 'features/home/home_screen.dart';
 import 'features/location/location_screen.dart';
 import 'features/reports/reports_screen.dart';
@@ -54,6 +55,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/welcome', builder: (_, __) => const WelcomeScreen()),
       GoRoute(path: '/login', builder: (_, __) => const LoginScreen()),
       GoRoute(path: '/register', builder: (_, __) => const RegisterScreen()),
+      GoRoute(path: '/extras', builder: (_, __) => const ExtrasScreen()),
       GoRoute(path: '/devices', builder: (_, __) => const DevicesScreen()),
       GoRoute(path: '/location', builder: (_, __) => const LocationScreen()),
       GoRoute(path: '/safety', builder: (_, __) => const SafetyScreen()),

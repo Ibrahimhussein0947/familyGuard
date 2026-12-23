@@ -25,9 +25,11 @@ class MainActivity : Activity() {
     private lateinit var cameraBox: LinearLayout
     private lateinit var callsBox: LinearLayout
     private lateinit var removePinButton: android.widget.Button
+    private lateinit var quizButton: android.widget.Button
+    private lateinit var contactButton: android.widget.Button
     private lateinit var usage: TextView
     private lateinit var rules: TextView
-    companion object { const val EXTRA_ASK_SUPPORT = "askSupport" }
+    companion object { const val EXTRA_ASK_SUPPORT = "askSupport"; const val EXTRA_QUIZ = "quiz" }
 
     private lateinit var log: TextView
 
@@ -59,6 +61,10 @@ class MainActivity : Activity() {
 
         col.addView(Ui.button(this, "Sync now") { syncNow() })
         col.addView(Ui.button(this, "Ask for more time") { askForTime() })
+        quizButton = Ui.button(this, "Answer questions for extra time") { startQuiz() }
+        col.addView(quizButton)
+        contactButton = Ui.button(this, "Please add this number", Ui.Kind.QUIET) { askContact() }
+        col.addView(contactButton)
         col.addView(Ui.button(this, "Ask support for a break", Ui.Kind.QUIET) { askSupport() })
         col.addView(Ui.button(this, "SOS: I need help", Ui.Kind.DANGER) { askSos() })
         col.addView(Ui.button(this, "Tell FamilyGuard about a problem", Ui.Kind.QUIET) { askComplaint() })
@@ -94,6 +100,7 @@ class MainActivity : Activity() {
         refresh()
         // opened from the block screen's "Ask support for a break" button
         if (intent.getBooleanExtra(EXTRA_ASK_SUPPORT, false)) { intent.removeExtra(EXTRA_ASK_SUPPORT); askSupport() }
+        if (intent.getBooleanExtra(EXTRA_QUIZ, false)) { intent.removeExtra(EXTRA_QUIZ); startQuiz() }
     }
 
     private fun refresh() {
@@ -143,6 +150,11 @@ class MainActivity : Activity() {
                 }
             }
         }
+        if (ExtrasRules.sosPhone(Store.policy(this)) != null) {
+            permRow("Text messages (for danger help: your location is texted to your parent only when you press the power button 4 times)", DangerSms.allowed(this)) {
+                requestPermissions(arrayOf(android.Manifest.permission.SEND_SMS), 84)
+            }
+        }
         if (CallControls.policy(this).needsScreening && CallScreening.available()) {
             permRow("Call screening (needed so FamilyGuard can apply your parent's call rules: approved numbers, blocked numbers and quiet hours)", CallScreening.held(this)) {
                 CallScreening.requestIntent(this)?.let { startActivityForResult(it, 81) }
@@ -172,6 +184,10 @@ class MainActivity : Activity() {
             notes.add("Remote camera: your parent turned it on. " + if (RemoteCamera.consent(this)) "You allowed it, so your parent can ask this phone for a photo or a short video (no sound). You always see it happen and can press Stop." else "It does nothing until you allow it in the Remote camera section.")
         }
         supportNote()?.let { notes.add(it) }
+        ExtrasRules.phoneFreeLine(Store.policy(this))?.let { notes.add(it) }
+        if (ExtrasRules.sosPhone(Store.policy(this)) != null) notes.add("Danger help: press the power button 4 times quickly and your location is texted to your parent. Nothing shows on the screen.")
+        contactButton.visibility = if (Store.policy(this)?.optBoolean("trustedContactsOnly", false) == true) android.view.View.VISIBLE else android.view.View.GONE
+        quizButton.visibility = if (ExtrasRules.quizEnabled(Store.policy(this))) android.view.View.VISIBLE else android.view.View.GONE
         notes.add("The SOS button sends your parent an alert, with your location if you allow it.")
         if (Store.policy(this)?.optBoolean("locationSharingEnabled", false) == true) {
             notes.add("While location sharing is on, your family can be told where this phone last was, as often as your parent chooses. The message names a place such as School and does not show coordinates.")
@@ -203,6 +219,7 @@ class MainActivity : Activity() {
         val until = PolicyEngine.breakUntil(p)
         if (until > System.currentTimeMillis() + Store.clockSkewMs(this)) {
             val clock = java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(java.util.Date(until))
+            if (PolicyEngine.breakUntil(p, "parentUnlockUntil") == until) return "Your parent unlocked this phone until $clock. Bedtime, school time and limits are paused until then."
             return "FamilyGuard support gave you a break until $clock. Bedtime, school time and limits are paused until then. Your parent was told."
         }
         val r = p.optJSONObject("latestTimeRequest") ?: return null
@@ -212,6 +229,67 @@ class MainActivity : Activity() {
             "DECLINED" -> "FamilyGuard support could not give you a break this time. Please ask your parent."
             else -> null
         }
+    }
+
+    /** Trusted contacts is on and someone is missing from the list: the child asks, the parent decides. */
+    private fun askContact() {
+        val name = EditText(this).apply { hint = "Name"; setSingleLine(true) }
+        val phone = EditText(this).apply { hint = "Phone number, for example +251911234567"; inputType = InputType.TYPE_CLASS_PHONE }
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; setPadding(Ui.dp(context, 20), Ui.dp(context, 8), Ui.dp(context, 20), 0)
+            addView(name); addView(phone)
+        }
+        AlertDialog.Builder(this).setTitle("Please add this number").setView(box)
+            .setPositiveButton("Ask my parent") { _, _ ->
+                val n = name.text.toString().trim()
+                val number = phone.text.toString().replace(" ", "")
+                if (n.isEmpty() || !number.matches(Regex("\\+[1-9][0-9]{6,14}"))) {
+                    Toast.makeText(this, "Enter a name and a number that starts with +", Toast.LENGTH_LONG).show(); return@setPositiveButton
+                }
+                thread {
+                    val msg = try { Api.call(this, "POST", "/device/contact-requests", org.json.JSONObject().put("name", n).put("phone", number)); "Your parent was asked." }
+                    catch (e: Exception) { "Could not send: ${e.message?.take(100)}" }
+                    runOnUiThread { Toast.makeText(this, msg, Toast.LENGTH_LONG).show() }
+                }
+            }
+            .setNegativeButton("Cancel", null).show()
+    }
+
+    /** "Answer to unlock": the questions come from the server, which keeps the answers and gives the minutes. */
+    private fun startQuiz() {
+        thread {
+            try {
+                val quiz = Api.obj(this, "POST", "/device/quiz", org.json.JSONObject())
+                runOnUiThread { showQuiz(quiz) }
+            } catch (e: Exception) {
+                runOnUiThread { Toast.makeText(this, "No questions right now: ${e.message?.take(100)}", Toast.LENGTH_LONG).show() }
+            }
+        }
+    }
+
+    private fun showQuiz(quiz: org.json.JSONObject) {
+        val questions = quiz.getJSONArray("questions")
+        val inputs = ArrayList<EditText>()
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(Ui.dp(context, 20), Ui.dp(context, 8), Ui.dp(context, 20), 0) }
+        for (i in 0 until questions.length()) {
+            box.addView(TextView(this).apply { text = "${questions.getString(i)} ="; textSize = 18f })
+            val input = EditText(this).apply { inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_SIGNED }
+            inputs.add(input); box.addView(input)
+        }
+        AlertDialog.Builder(this).setTitle("All 5 right = ${quiz.getInt("minutes")} minutes").setView(ScrollView(this).apply { addView(box) })
+            .setPositiveButton("Check") { _, _ ->
+                val answers = org.json.JSONArray()
+                for (input in inputs) answers.put(input.text.toString().toIntOrNull() ?: -999999)
+                thread {
+                    val msg = try {
+                        val r = Api.obj(this, "POST", "/device/quiz/${quiz.getString("id")}/answers", org.json.JSONObject().put("answers", answers))
+                        if (r.getBoolean("passed")) { Sync.runOnce(this); "Well done! You earned ${r.getInt("minutes")} minutes." }
+                        else "${r.getInt("right")} of ${r.getInt("of")} right. Try a new set."
+                    } catch (e: Exception) { "Could not check the answers: ${e.message?.take(80)}" }
+                    runOnUiThread { Toast.makeText(this, msg, Toast.LENGTH_LONG).show(); refresh() }
+                }
+            }
+            .setNegativeButton("Cancel", null).show()
     }
 
     /** For when no parent can be reached. Says plainly what support can do and that the parent is told, then sends the request. */

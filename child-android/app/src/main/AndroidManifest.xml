@@ -12,6 +12,9 @@
     <!-- Remote camera: only after the child switches it on in the app. The camera opens on screen and Android shows its indicator. No microphone. -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.READ_CALL_LOG" />
+    <!-- Danger text message: only to the number the parent chose, only after the child allows it, only on the power-button pattern. -->
+    <uses-permission android:name="android.permission.SEND_SMS" />
+    <uses-feature android:name="android.hardware.telephony" android:required="false" />
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.camera.front" android:required="false" />

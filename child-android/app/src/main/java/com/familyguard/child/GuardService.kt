@@ -63,6 +63,7 @@ class GuardService : Service() {
     override fun onBind(i: Intent?): IBinder? = null
 
     private val shutdownReceiver = ShutdownReceiver()
+    private val dangerReceiver = DangerSms.Receiver()
 
     override fun onCreate() {
         super.onCreate()
@@ -80,6 +81,7 @@ class GuardService : Service() {
         running = true
         // Not declared in the manifest: Android only delivers the shutdown broadcast to a receiver that is registered while the app runs.
         runCatching { registerReceiver(shutdownReceiver, IntentFilter(Intent.ACTION_SHUTDOWN).apply { addAction("android.intent.action.QUICKBOOT_POWEROFF") }) }
+        runCatching { registerReceiver(dangerReceiver, IntentFilter(Intent.ACTION_SCREEN_ON).apply { addAction(Intent.ACTION_SCREEN_OFF) }) }
         Push.refreshToken(this)
         bgThread = HandlerThread("fg-guard").also { it.start() }
         bg = Handler(bgThread.looper)
@@ -176,6 +178,15 @@ class GuardService : Service() {
                     hide()
                 }
             })
+            // Extra minutes only lift daily limits, so the questions are not offered at bedtime or school time.
+            if (block.code.endsWith("LIMIT") && ExtrasRules.quizEnabled(Store.policy(context))) addView(Button(context).apply {
+                text = "Answer 5 questions for 10 minutes"
+                setOnClickListener {
+                    startActivity(Intent(context, MainActivity::class.java).putExtra(MainActivity.EXTRA_QUIZ, true)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+                    hide()
+                }
+            })
             // For when no parent can be reached: staff can pause schedules and limits for a short while.
             if (block.code != "APP_BLOCKED") addView(Button(context).apply {
                 text = "Ask support for a break"
@@ -205,6 +216,7 @@ class GuardService : Service() {
 
     override fun onDestroy() {
         runCatching { unregisterReceiver(shutdownReceiver) }
+        runCatching { unregisterReceiver(dangerReceiver) }
         bg.removeCallbacksAndMessages(null)
         bgThread.quitSafely()
         net?.shutdownNow()

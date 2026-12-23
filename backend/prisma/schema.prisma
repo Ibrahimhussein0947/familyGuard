@@ -278,6 +278,11 @@ model FamilyAccount {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
+  /** Family phone-free time the parents promise to keep too (minutes after midnight); null = none. */
+  phoneFreeStart Int? @map("phone_free_start") @db.SmallInt
+  phoneFreeEnd   Int? @map("phone_free_end") @db.SmallInt
+  pledgeChecks   PledgeCheck[]
+
   /** Off by default. When on, anonymised weekly totals (no names, apps, messages or places) are sent to an AI service to be written up in words. */
   aiSummariesEnabled   Boolean   @default(false) @map("ai_summaries_enabled")
   aiSummariesEnabledAt DateTime? @map("ai_summaries_enabled_at") @db.Timestamptz(6)
@@ -333,6 +338,11 @@ model ChildProfile {
   removalPinSetAt      DateTime? @map("removal_pin_set_at") @db.Timestamptz(6)
   trustedContactsOnly Boolean @default(false) @map("trusted_contacts_only") // young-child mode: calls and messages only with approved numbers
   supportBreakUntil DateTime? @map("support_break_until") @db.Timestamptz(6) // staff gave this child a break from schedules and limits until then
+  quizEnabled  Boolean      @default(false) @map("quiz_enabled") // "Answer to unlock": questions can earn extra minutes
+  sosSmsPhone  String?      @map("sos_sms_phone") @db.VarChar(20) // where the phone texts its location when the child signals danger
+  quizAttempts QuizAttempt[]
+  contactRequests ContactRequest[]
+  parentUnlockUntil DateTime? @map("parent_unlock_until") @db.Timestamptz(6) // a parent tapped "Unlock now": the same pause, ended early by them if they wish
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
@@ -1281,4 +1291,47 @@ model PaymentOrder {
 
   @@index([familyId])
   @@map("payment_orders")
+}
+
+/// A parent's own word on whether they kept the family phone-free time that day.
+model PledgeCheck {
+  familyId String   @map("family_id") @db.Uuid
+  userId   String   @map("user_id") @db.Uuid
+  day      DateTime @db.Date
+  kept     Boolean
+
+  family FamilyAccount @relation(fields: [familyId], references: [id], onDelete: Cascade)
+
+  @@id([familyId, userId, day])
+  @@map("pledge_checks")
+}
+
+model QuizAttempt {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  childId   String    @map("child_id") @db.Uuid
+  answers   Int[]
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(6)
+  passed    Boolean   @default(false)
+  day       DateTime  @db.Date
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  child ChildProfile @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@index([childId, day])
+  @@map("quiz_attempts")
+}
+
+/// "Please add this number": a child asks for a trusted contact, a parent decides.
+model ContactRequest {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  childId   String   @map("child_id") @db.Uuid
+  name      String   @db.VarChar(60)
+  phone     String   @db.VarChar(20)
+  status    String   @default("PENDING") @db.VarChar(10) // PENDING, APPROVED, DECLINED
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  child ChildProfile @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@index([childId, status])
+  @@map("contact_requests")
 }

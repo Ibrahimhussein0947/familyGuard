@@ -12,6 +12,7 @@ import '../../widgets/common.dart';
 import '../../widgets/pending_releases.dart';
 import '../ai/ai_summary_card.dart';
 import 'protection_health.dart';
+import 'unlock_card.dart';
 import '../../l10n/l10n.dart';
 
 class HomeScreen extends ConsumerWidget {
@@ -30,6 +31,9 @@ class HomeScreen extends ConsumerWidget {
         builder: (context, child) => _Dashboard(child: child),
       );
 }
+
+bool _hasTimeRules(Map<String, dynamic> policy) =>
+    [...(policy['schedules'] as List? ?? const []), ...(policy['limits'] as List? ?? const [])].any((r) => (r as Map)['enabled'] != false);
 
 class _Dashboard extends ConsumerWidget {
   const _Dashboard({required this.child});
@@ -59,6 +63,7 @@ class _Dashboard extends ConsumerWidget {
           ]),
         ),
       if (child.activeDevices.isNotEmpty) ...[const SizedBox(height: 12), ProtectionHealthCard(child: child, policy: policy)],
+      if (child.activeDevices.isNotEmpty && policy != null && _hasTimeRules(policy)) ...[const SizedBox(height: 12), UnlockCard(child: child, policy: policy)],
       if (pending.isNotEmpty) ...[
         const SizedBox(height: 12),
         SectionCard(
@@ -126,6 +131,8 @@ class _Dashboard extends ConsumerWidget {
             ),
         ]),
       ),
+      const SizedBox(height: 12),
+      LinkTile(icon: Icons.family_restroom_rounded, color: const Color(0xFFE5793A), title: tr('Family extras'), onTap: () => context.push('/extras')),
       const SizedBox(height: 12),
       AiSummaryCard(child: child),
     ]);

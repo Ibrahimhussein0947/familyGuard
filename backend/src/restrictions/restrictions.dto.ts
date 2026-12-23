@@ -1,6 +1,6 @@
 import { Type } from 'class-transformer';
 import {
-  ArrayMaxSize, IsArray, IsBoolean, IsEnum, IsInt, IsOptional, IsString, Length, Matches, Max, MaxLength, Min, ValidateNested,
+  ArrayMaxSize, IsArray, IsBoolean, IsEnum, IsIn, IsInt, IsOptional, IsString, Length, Matches, Max, MaxLength, Min, ValidateNested,
 } from 'class-validator';
 import { LimitScope, ScheduleType, WebsiteRuleMode } from '@prisma/client';
 
@@ -48,6 +48,10 @@ export class SetWebsitesDto {
 
 export class SetLocationSharingDto {
   @IsBoolean() enabled: boolean;
+}
+
+export class UnlockDto {
+  @IsIn([15, 30, 60]) minutes: number;
 }
 
 export class AppActionDto {

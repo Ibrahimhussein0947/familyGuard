@@ -27,6 +27,7 @@ class SafetyScreen extends ConsumerWidget {
           ref.invalidate(safetySignalsProvider(c.id));
           ref.invalidate(webSummaryProvider);
           ref.invalidate(trustedContactsProvider(c.id));
+          ref.invalidate(contactRequestsProvider(c.id));
         },
         builder: (context, child) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           _SosSection(child: child),
@@ -39,6 +40,7 @@ class SafetyScreen extends ConsumerWidget {
           const SizedBox(height: 12),
           _WebSection(child: child),
           const SizedBox(height: 12),
+          _ContactRequests(child: child),
           _TrustedSection(child: child),
           const SizedBox(height: 12),
           SectionCard(
@@ -360,6 +362,47 @@ class _WebSectionState extends ConsumerState<_WebSection> {
 }
 
 // ───────── trusted contacts ─────────
+final contactRequestsProvider = FutureProvider.autoDispose.family<List<dynamic>, String>(
+    (ref, childId) async => await ref.watch(apiProvider).get('/children/$childId/contact-requests') as List<dynamic>);
+
+/// "Please add this number": what the child has asked for. Nothing shows while there is nothing to answer.
+class _ContactRequests extends ConsumerWidget {
+  const _ContactRequests({required this.child});
+  final Child child;
+
+  Future<void> _decide(BuildContext context, WidgetRef ref, String id, bool approve) async {
+    try {
+      await ref.read(apiProvider).post('/contact-requests/$id/decision', body: {'approve': approve});
+      ref.invalidate(contactRequestsProvider(child.id));
+      ref.invalidate(trustedContactsProvider(child.id));
+    } catch (e) {
+      if (context.mounted) showError(context, e);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final list = ref.watch(contactRequestsProvider(child.id)).valueOrNull ?? const [];
+    if (list.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: SectionCard(
+        icon: Icons.person_add_alt_1_rounded,
+        title: tr('Numbers {child} asked for', {'child': child.name}),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          for (final r in list.cast<Map>()) ...[
+            Text('${r['name']}  ${r['phone']}', style: const TextStyle(fontWeight: FontWeight.w600)),
+            Wrap(spacing: 8, children: [
+              OutlinedButton(onPressed: () => _decide(context, ref, r['id'] as String, true), child: Text(tr('Approve'))),
+              TextButton(onPressed: () => _decide(context, ref, r['id'] as String, false), child: Text(tr('Decline'))),
+            ]),
+          ],
+        ]),
+      ),
+    );
+  }
+}
+
 class _TrustedSection extends ConsumerWidget {
   const _TrustedSection({required this.child});
   final Child child;

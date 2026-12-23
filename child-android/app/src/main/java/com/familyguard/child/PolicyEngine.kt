@@ -129,9 +129,9 @@ class PolicyEngine(policy: JSONObject?, private val deviceZone: ZoneId) {
     companion object {
         val ENTERTAINMENT = setOf("games", "social", "video")
         /** When the support break in this policy ends, in epoch milliseconds; 0 when there is none. */
-        fun breakUntil(policy: JSONObject?): Long {
-            if (policy == null || policy.isNull("supportBreakUntil")) return 0L
-            return runCatching { Instant.parse(policy.getString("supportBreakUntil")).toEpochMilli() }.getOrDefault(0L)
+        fun breakUntil(policy: JSONObject?, key: String = "supportBreakUntil"): Long {
+            if (policy == null || policy.isNull(key)) return 0L
+            return runCatching { Instant.parse(policy.getString(key)).toEpochMilli() }.getOrDefault(0L)
         }
 
         private val ENFORCED_SCHEDULES = setOf("BEDTIME", "SCHOOL", "STUDY", "ENTERTAINMENT")

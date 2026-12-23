@@ -7,6 +7,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../core/api_client.dart';
 import '../core/config.dart';
+import '../core/device_zone.dart';
 import '../core/format.dart';
 import '../core/google_auth.dart';
 import '../core/push.dart';
@@ -25,6 +26,9 @@ final apiProvider = Provider<ApiClient>((ref) {
   api.onSessionExpired = () => ref.read(authProvider.notifier).sessionExpired();
   return api;
 });
+
+/// Replaced in tests.
+final deviceZoneProvider = Provider<Future<String?> Function()>((_) => readDeviceZone);
 
 // ───────── auth ─────────
 enum AuthStatus { unknown, loggedOut, loggedIn, error }
@@ -82,10 +86,34 @@ class AuthController extends Notifier<AuthState> {
       final me = await _api.get('/me') as Map<String, dynamic>;
       state = AuthState(AuthStatus.loggedIn, me: me);
       unawaited(_startPush());
+      unawaited(_adoptDeviceZone(me));
       unawaited(ref.read(langProvider.notifier).adoptAccountLanguage(me['locale'] as String?));
     } on ApiException catch (e) {
       state = e.isNetwork ? AuthState(AuthStatus.error, error: e.message) : const AuthState(AuthStatus.loggedOut);
     }
+  }
+
+  /// A new account starts on UTC, which would run bedtime hours early or late. Take this device's timezone instead.
+  /// A timezone the parent already has (other than UTC) is never changed.
+  Future<void> _adoptDeviceZone(Map<String, dynamic> me) async {
+    if (me['timezone'] != 'UTC' || _adoptingZone) return;
+    _adoptingZone = true; // the account can be loaded twice at once; send it only once
+    try {
+      await _sendDeviceZone();
+    } finally {
+      _adoptingZone = false;
+    }
+  }
+
+  bool _adoptingZone = false;
+
+  Future<void> _sendDeviceZone() async {
+    final zone = await ref.read(deviceZoneProvider)();
+    if (zone == null || zone == 'UTC' || zone == 'Etc/UTC') return;
+    try {
+      await _api.patch('/me', body: {'timezone': zone});
+      await _loadMe();
+    } on ApiException catch (_) {/* offline, or a name the server does not know: tried again next time */}
   }
 
   Future<void> login(String email, String password) async {

@@ -28,3 +28,12 @@ th, td { text-align: left; padding: .45rem .6rem; border-bottom: 1px solid #8883
 dialog { border: 1px solid #8886; border-radius: 10px; max-width: 360px; }
 dialog form { display: grid; gap: .8rem; }
 menu { display: flex; justify-content: flex-end; gap: .5rem; padding: 0; margin: 0; }
+.passage { white-space: pre-wrap; max-width: 40rem; max-height: 10rem; overflow: auto; }
+.actions button.on { outline: 2px solid currentColor; }
+.actions { flex-wrap: wrap; align-items: center; }
+.stack > * { margin: .8rem 0; }
+.note { border-left: 4px solid #d97706; padding: .4rem .8rem; }
+.level { padding-left: calc(var(--depth, 0) * 1rem); }
+dialog { max-height: 90vh; }
+.preview { display: block; max-width: 100%; max-height: 24rem; }
+pre { white-space: pre-wrap; max-height: 24rem; overflow: auto; border: 1px solid #8884; border-radius: 6px; padding: .6rem; }

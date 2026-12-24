@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src http: https:; form-action 'none'; base-uri 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src http: https:; img-src blob:; media-src blob:; form-action 'none'; base-uri 'none'">
   <title>FamilyGuard Admin</title>
   <link rel="stylesheet" href="style.css">
 </head>
@@ -26,6 +26,8 @@
         <button data-view="users">Accounts</button>
         <button data-view="families">Families</button>
         <button data-view="domains">Blocked websites</button>
+        <button data-view="learning">Lessons</button>
+        <button data-view="dataset">AI Educational Dataset Manager</button>
         <button data-view="complaints">Complaints</button>
         <button data-view="breaks">Break requests</button>
         <button data-view="payments" data-admin>Payments</button>
@@ -62,5 +64,6 @@
 
   <script src="config.js"></script>
   <script src="app.js"></script>
+  <script src="dataset.js"></script>
 </body>
 </html>

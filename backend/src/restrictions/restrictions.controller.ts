@@ -1,7 +1,7 @@
 import { Body, Controller, Delete, Get, Headers, HttpCode, Param, ParseUUIDPipe, Post, Put, UseGuards } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { AuthDevice, AuthUser, CurrentDevice, CurrentUser, DeviceAuthGuard, UserAuthGuard } from '../common/guards';
-import { AppActionDto, SetLimitsDto, SetLocationSharingDto, SetRemovalPinDto, SetSchedulesDto, SetWebsitesDto } from './restrictions.dto';
+import { AppActionDto, SetLimitsDto, SetLocationSharingDto, SetRemovalPinDto, SetSchedulesDto, SetWebsitesDto, UnlockDto } from './restrictions.dto';
 import { SetTrustedContactsDto } from '../safety/safety.dto';
 import { SetWebProtectionDto } from '../web-protection/web-protection.dto';
 import { SetRemoteCameraDto } from '../remote-camera/remote-camera.dto';
@@ -28,6 +28,12 @@ export class RestrictionsController {
 
   @Put('children/:childId/schedules') @UseGuards(UserAuthGuard)
   schedules(@CurrentUser() u: AuthUser, @Param('childId', ParseUUIDPipe) c: string, @Body() dto: SetSchedulesDto) { return this.svc.setSchedules(u.id, c, dto); }
+
+  @Post('children/:childId/unlock') @HttpCode(200) @UseGuards(UserAuthGuard) @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  unlock(@CurrentUser() u: AuthUser, @Param('childId', ParseUUIDPipe) c: string, @Body() dto: UnlockDto) { return this.svc.unlock(u.id, c, dto); }
+
+  @Delete('children/:childId/unlock') @UseGuards(UserAuthGuard)
+  lockAgain(@CurrentUser() u: AuthUser, @Param('childId', ParseUUIDPipe) c: string) { return this.svc.lockAgain(u.id, c); }
 
   @Put('children/:childId/websites') @UseGuards(UserAuthGuard)
   websites(@CurrentUser() u: AuthUser, @Param('childId', ParseUUIDPipe) c: string, @Body() dto: SetWebsitesDto) { return this.svc.setWebsites(u.id, c, dto); }

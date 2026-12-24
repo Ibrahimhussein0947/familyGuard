@@ -13,7 +13,8 @@ import { SetRemoteCameraDto } from '../remote-camera/remote-camera.dto';
 import { SetBlockedDto, SetCallControlsDto } from '../calls/calls.dto';
 import { CALL_DEFAULTS } from '../calls/calls-rules';
 import { policyBlock } from '../web-protection/web-rules';
-import { AppActionDto, SetLimitsDto, SetLocationSharingDto, SetRemovalPinDto, SetSchedulesDto, SetWebsitesDto } from './restrictions.dto';
+import { pledgeSummary } from '../extras/pledge';
+import { AppActionDto, SetLimitsDto, SetLocationSharingDto, SetRemovalPinDto, SetSchedulesDto, SetWebsitesDto, UnlockDto } from './restrictions.dto';
 
 @Injectable()
 export class RestrictionsService {
@@ -42,6 +43,12 @@ export class RestrictionsService {
       this.prisma.blockedNumber.findMany({ where: { childId }, orderBy: { createdAt: 'asc' } }),
     ]);
     const cc = { ...CALL_DEFAULTS, ...(callCtl ?? {}) };
+    const running = (t: Date | null) => (t && t > new Date() ? t : null);
+    const parentUnlock = running(child.parentUnlockUntil);
+    // The phone knows one pause: whichever of the parent's and support's ends later.
+    const pause = [running(child.supportBreakUntil), parentUnlock].reduce<Date | null>((a, b) => (b && (!a || b > a) ? b : a), null);
+    const family = await this.prisma.familyAccount.findUniqueOrThrow({ where: { id: child.familyId } });
+    const phoneFree = family.phoneFreeStart === null ? null : await pledgeSummary(this.prisma, family, today);
     const body = {
       childId, serverTime: new Date().toISOString(), today: isoDate(today),
       limits: limits.map((l) => ({
@@ -73,14 +80,22 @@ export class RestrictionsService {
       latestTimeRequest: latestRequest
         ? { id: latestRequest.id, status: latestRequest.status, requestedMinutes: latestRequest.requestedMinutes, grantedMinutes: latestRequest.grantedMinutes, audience: latestRequest.audience }
         : null,
-      // While this time is in the future the phone lets every schedule and limit rest. Staff set it; a child cannot.
-      supportBreakUntil: child.supportBreakUntil && child.supportBreakUntil > new Date() ? child.supportBreakUntil.toISOString() : null,
+      // While this time is in the future the phone lets every schedule and limit rest. A parent or staff set it; a child cannot.
+      supportBreakUntil: pause?.toISOString() ?? null,
+      // The parent's own "Unlock now", so both apps can say who paused the rules.
+      parentUnlockUntil: parentUnlock?.toISOString() ?? null,
+      quizEnabled: child.quizEnabled,
+      learnEnabled: child.learnEnabled,
+      sosSmsPhone: child.sosSmsPhone,
+      // The phone cuts mobile internet once today's use reaches this. An unlock or a break does not lift it: data costs money.
+      dataLimitMb: child.dataLimitMb,
+      phoneFree,
     };
     const shown = open ? body : {
       ...body, limits: [], schedules: [], blockedApps: [], websiteRules: [], webProtection: policyBlock(null),
       remoteCamera: { enabled: false, maxVideoSeconds: body.remoteCamera.maxVideoSeconds },
       callControls: { ...body.callControls, blockedNumbers: [], quiet: { ...body.callControls.quiet, enabled: false }, logEnabled: false },
-      locationSharingEnabled: false, trustedContactsOnly: false, removalPin: null, extraMinutesToday: 0, latestTimeRequest: null, supportBreakUntil: null,
+      locationSharingEnabled: false, trustedContactsOnly: false, removalPin: null, extraMinutesToday: 0, latestTimeRequest: null, supportBreakUntil: null, parentUnlockUntil: null, quizEnabled: false, learnEnabled: false, sosSmsPhone: null, phoneFree: null, dataLimitMb: null,
     };
     const final = { ...shown, controlsAllowed: open };
     return { ...final, signature: this.crypto.signJson(final) };
@@ -131,6 +146,22 @@ export class RestrictionsService {
       this.prisma.schedule.createMany({ data: dto.schedules.map((s) => ({ ...s, childId, enabled: s.enabled ?? true })) }),
     ]);
     return this.afterPolicyChange(userId, child, 'SCHEDULES_UPDATED', 'UPDATE_BEDTIME');
+  }
+
+  /** Bedtime, school time, study time and limits rest for a short while. Blocked apps and websites stay blocked. */
+  async unlock(userId: string, childId: string, dto: UnlockDto) {
+    return this.setUnlock(userId, childId, new Date(Date.now() + dto.minutes * 60_000), 'PHONE_UNLOCKED');
+  }
+
+  /** Ends the parent's own unlock early. A break given by support is not touched. */
+  async lockAgain(userId: string, childId: string) {
+    return this.setUnlock(userId, childId, null, 'PHONE_LOCKED_AGAIN');
+  }
+
+  private async setUnlock(userId: string, childId: string, until: Date | null, action: string) {
+    const child = await this.access.child(userId, childId);
+    await this.prisma.childProfile.update({ where: { id: childId }, data: { parentUnlockUntil: until } });
+    return { ...(await this.afterPolicyChange(userId, child, action, 'UPDATE_BEDTIME')), until };
   }
 
   /** On by nothing but a guardian's own action; off again if they change their mind. Either way the device is told. */

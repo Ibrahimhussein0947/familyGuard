@@ -4,6 +4,7 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 
 const files = { '/': ['index.html', 'text/html'], '/index.html': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'],
+  '/dataset.js': ['dataset.js', 'text/javascript'],
   '/config.js': ['config.js', 'text/javascript'], '/style.css': ['style.css', 'text/css'] };
 
 createServer(async (req, res) => {

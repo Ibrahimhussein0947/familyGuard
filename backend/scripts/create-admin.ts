@@ -20,7 +20,8 @@ function askHidden(question: string): Promise<string> {
 async function main() {
   const email = process.argv[2]?.trim().toLowerCase();
   const role = (process.argv[3] ?? 'ADMIN').toUpperCase();
-  if (!email?.includes('@') || (role !== 'ADMIN' && role !== 'SUPPORT')) throw new Error('Usage: npm run admin:create -- <email> [ADMIN|SUPPORT]');
+  const roles = ['ADMIN', 'SUPPORT', 'EDUCATION_ADMIN', 'CONTENT_REVIEWER'] as const;
+  if (!email?.includes('@') || !roles.includes(role as (typeof roles)[number])) throw new Error(`Usage: npm run admin:create -- <email> [${roles.join('|')}]`);
   const password = process.env.ADMIN_PASSWORD ?? (await askHidden('New password (12+ characters, not shown): '));
   if (password.length < 12) throw new Error('The password must be at least 12 characters');
 
@@ -32,7 +33,7 @@ async function main() {
     }
     const secret = newTotpSecret();
     const data = {
-      role: role as 'ADMIN' | 'SUPPORT', status: 'ACTIVE' as const, totpLastStep: null, adminSessionId: null,
+      role: role as (typeof roles)[number], status: 'ACTIVE' as const, totpLastStep: null, adminSessionId: null,
       passwordHash: await hash(password, { algorithm: 2 /* Argon2id */ }), totpSecret: sealSecret(secret, totpMasterKey()),
     };
     await prisma.user.upsert({ where: { email }, create: { email, ...data }, update: data });

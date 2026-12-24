@@ -39,19 +39,20 @@ object Api {
     }
 
     /** Multipart upload of one file over HTTPS. Refreshes the access token once on 401, like every other call. */
-    fun uploadFile(c: Context, path: String, field: String, fileName: String, bytes: ByteArray): String {
+    fun uploadFile(c: Context, path: String, field: String, fileName: String, bytes: ByteArray, fields: Map<String, String> = emptyMap()): String {
         var access = SecretStore.get(c, "access") ?: refresh(c, null)
-        return try { rawUpload(path, field, fileName, bytes, access) }
+        return try { rawUpload(path, field, fileName, bytes, access, fields) }
         catch (e: ApiException) {
             if (e.status != 401) throw e
             access = refresh(c, access)
-            rawUpload(path, field, fileName, bytes, access)
+            rawUpload(path, field, fileName, bytes, access, fields)
         }
     }
 
-    private fun rawUpload(path: String, field: String, fileName: String, bytes: ByteArray, bearer: String): String {
+    private fun rawUpload(path: String, field: String, fileName: String, bytes: ByteArray, bearer: String, fields: Map<String, String>): String {
         val boundary = "fg" + java.util.UUID.randomUUID().toString().replace("-", "")
-        val head = ("--$boundary\r\nContent-Disposition: form-data; name=\"$field\"; filename=\"$fileName\"\r\nContent-Type: application/octet-stream\r\n\r\n").toByteArray(Charsets.UTF_8)
+        val text = fields.entries.joinToString("") { "--$boundary\r\nContent-Disposition: form-data; name=\"${it.key}\"\r\n\r\n${it.value}\r\n" }
+        val head = (text + "--$boundary\r\nContent-Disposition: form-data; name=\"$field\"; filename=\"$fileName\"\r\nContent-Type: application/octet-stream\r\n\r\n").toByteArray(Charsets.UTF_8)
         val tail = ("\r\n--$boundary--\r\n").toByteArray(Charsets.UTF_8)
         val conn = URL(BuildConfig.API_BASE + path).openConnection() as HttpURLConnection
         try {

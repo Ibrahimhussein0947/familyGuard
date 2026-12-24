@@ -151,8 +151,22 @@ export class AuthService {
     if ((dto.quietFromMinute === undefined) !== (dto.quietToMinute === undefined) || ((dto.quietFromMinute === null) !== (dto.quietToMinute === null))) {
       throw new BadRequestException('Send both quiet-hours times, or both as null to turn them off.');
     }
+    const oldZone = dto.timezone ? (await this.prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { timezone: true } })).timezone : null;
     await this.prisma.user.update({ where: { id: userId }, data: { timezone: dto.timezone, locale: dto.locale, weeklySummary: dto.weeklySummary, dailySummary: dto.dailySummary, monthlySummary: dto.monthlySummary, quietFromMinute: dto.quietFromMinute, quietToMinute: dto.quietToMinute } });
+    if (dto.timezone && oldZone && dto.timezone !== oldZone) await this.moveRuleTimes(userId, oldZone, dto.timezone);
     return this.me(userId);
+  }
+
+  /**
+   * Bedtime and the other rules are saved with a timezone of their own. When the owner corrects theirs, rules still on the
+   * old one follow, so 6:00 AM stays 6:00 AM where the family is. Phones pick this up with their next policy check.
+   */
+  private async moveRuleTimes(userId: string, from: string, to: string) {
+    const child = { family: { ownerId: userId } };
+    await this.prisma.$transaction([
+      this.prisma.schedule.updateMany({ where: { timezone: from, child }, data: { timezone: to } }),
+      this.prisma.callControlSettings.updateMany({ where: { quietTimezone: from, child }, data: { quietTimezone: to } }),
+    ]);
   }
 
   /** Starts the deletion grace period; data is purged by the retention job after DELETION_GRACE_DAYS. */

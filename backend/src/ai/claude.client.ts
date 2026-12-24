@@ -6,7 +6,9 @@ export const AI_CLIENT = 'AI_CLIENT';
 export interface TextWriter {
   readonly model: string;
   /** The text the model wrote, or null when the call failed for any reason (never throws). */
-  write(system: string, user: string, maxTokens: number): Promise<string | null>;
+  write(system: string, user: string, maxTokens: number, timeoutMs?: number): Promise<string | null>;
+  /** The same about one picture (JPEG or PNG) or PDF. Absent when the writer cannot read pictures. */
+  see?(system: string, imageBase64: string, mediaType: string, user: string, maxTokens: number): Promise<string | null>;
 }
 
 /**
@@ -26,14 +28,23 @@ export class ClaudeClient implements TextWriter {
     return k ? new ClaudeClient(k, model?.trim() || 'claude-haiku-5-5') : null;
   }
 
-  async write(system: string, user: string, maxTokens: number): Promise<string | null> {
+  write(system: string, user: string, maxTokens: number, timeoutMs = this.timeoutMs): Promise<string | null> {
+    return this.send(system, user, maxTokens, timeoutMs);
+  }
+
+  see(system: string, imageBase64: string, mediaType: string, user: string, maxTokens: number): Promise<string | null> {
+    const block = mediaType === 'application/pdf' ? 'document' : 'image';
+    return this.send(system, [{ type: block, source: { type: 'base64', media_type: mediaType, data: imageBase64 } }, { type: 'text', text: user }], maxTokens, block === 'document' ? 120_000 : 60_000);
+  }
+
+  private async send(system: string, content: string | object[], maxTokens: number, timeoutMs: number): Promise<string | null> {
     const ctl = new AbortController();
-    const timer = setTimeout(() => ctl.abort(), this.timeoutMs);
+    const timer = setTimeout(() => ctl.abort(), timeoutMs);
     try {
       const res = await this.http('https://api.anthropic.com/v1/messages', {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-api-key': this.apiKey, 'anthropic-version': '2023-06-01' },
-        body: JSON.stringify({ model: this.model, max_tokens: maxTokens, system, messages: [{ role: 'user', content: user }] }),
+        body: JSON.stringify({ model: this.model, max_tokens: maxTokens, system, messages: [{ role: 'user', content }] }),
         signal: ctl.signal,
       });
       if (!res.ok) return null;

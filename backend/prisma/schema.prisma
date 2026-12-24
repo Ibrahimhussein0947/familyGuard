@@ -19,6 +19,8 @@ enum UserRole {
   PARENT
   ADMIN
   SUPPORT
+  EDUCATION_ADMIN // adds lesson material and questions
+  CONTENT_REVIEWER // approves them
 }
 
 enum AccountStatus {
@@ -182,52 +184,52 @@ enum SubscriptionStatus {
 // ───────────── Identity ─────────────
 
 model User {
-  id           String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  email        String        @unique @db.VarChar(254)
-  passwordHash String?       @map("password_hash") @db.VarChar(255) // null for an account that only signs in with Google
-  googleSub    String?       @unique @map("google_sub") @db.VarChar(64) // Google's stable id for the person; never the email
-  role         UserRole      @default(PARENT)
-  status       AccountStatus @default(ACTIVE)
-  locale       String        @default("en") @db.VarChar(10)
-  timezone     String        @default("UTC") @db.VarChar(64)
-  weeklySummary Boolean      @default(true) @map("weekly_summary") // weekly report push/notification; the guardian can turn it off
-  quietFromMinute Int?       @map("quiet_from_minute") // quiet hours for phone alerts (family-local minute of day); null = none
-  quietToMinute   Int?       @map("quiet_to_minute")
-  dailySummary  Boolean      @default(false) @map("daily_summary") // evening summary of today; off unless the guardian asks for it
-  monthlySummary Boolean     @default(true) @map("monthly_summary") // monthly report on the 1st; the guardian can turn it off
-  emailVerifiedAt DateTime?  @map("email_verified_at") @db.Timestamptz(6)
-  deletionRequestedAt DateTime? @map("deletion_requested_at") @db.Timestamptz(6)
-  totpSecret   String?       @map("totp_secret") @db.VarChar(255) // staff two-step login, encrypted
-  adminSessionId String?     @map("admin_session_id") @db.Uuid // the one live admin session; cleared by sign-out
-  totpLastStep Int?          @map("totp_last_step") // last accepted code, so one code cannot be used twice
-  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt    DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id                  String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email               String        @unique @db.VarChar(254)
+  passwordHash        String?       @map("password_hash") @db.VarChar(255) // null for an account that only signs in with Google
+  googleSub           String?       @unique @map("google_sub") @db.VarChar(64) // Google's stable id for the person; never the email
+  role                UserRole      @default(PARENT)
+  status              AccountStatus @default(ACTIVE)
+  locale              String        @default("en") @db.VarChar(10)
+  timezone            String        @default("UTC") @db.VarChar(64)
+  weeklySummary       Boolean       @default(true) @map("weekly_summary") // weekly report push/notification; the guardian can turn it off
+  quietFromMinute     Int?          @map("quiet_from_minute") // quiet hours for phone alerts (family-local minute of day); null = none
+  quietToMinute       Int?          @map("quiet_to_minute")
+  dailySummary        Boolean       @default(false) @map("daily_summary") // evening summary of today; off unless the guardian asks for it
+  monthlySummary      Boolean       @default(true) @map("monthly_summary") // monthly report on the 1st; the guardian can turn it off
+  emailVerifiedAt     DateTime?     @map("email_verified_at") @db.Timestamptz(6)
+  deletionRequestedAt DateTime?     @map("deletion_requested_at") @db.Timestamptz(6)
+  totpSecret          String?       @map("totp_secret") @db.VarChar(255) // staff two-step login, encrypted
+  adminSessionId      String?       @map("admin_session_id") @db.Uuid // the one live admin session; cleared by sign-out
+  totpLastStep        Int?          @map("totp_last_step") // last accepted code, so one code cannot be used twice
+  createdAt           DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  parentProfile ParentProfile?
-  ownedFamilies FamilyAccount[]  @relation("FamilyOwner")
-  memberships   FamilyMember[]
-  refreshTokens RefreshToken[]
-  pushTokens    ParentPushToken[]
-  notifications Notification[]
-  consents      ConsentRecord[]
-  pairingsMade  DevicePairing[]
-  camerasAdded  Camera[]
+  parentProfile    ParentProfile?
+  ownedFamilies    FamilyAccount[]          @relation("FamilyOwner")
+  memberships      FamilyMember[]
+  refreshTokens    RefreshToken[]
+  pushTokens       ParentPushToken[]
+  notifications    Notification[]
+  consents         ConsentRecord[]
+  pairingsMade     DevicePairing[]
+  camerasAdded     Camera[]
   restrictionsMade ApplicationRestriction[]
   websiteRulesMade WebsiteRestriction[]
-  commandsIssued RemoteCommand[]
-  requestsDecided AdditionalTimeRequest[]
-  grantsMade    TimeGrant[]
-  auditLogs     AuditLog[]
-  complaints    Complaint[]
+  commandsIssued   RemoteCommand[]
+  requestsDecided  AdditionalTimeRequest[]
+  grantsMade       TimeGrant[]
+  auditLogs        AuditLog[]
+  complaints       Complaint[]
 
   @@map("users")
 }
 
 model ParentProfile {
-  userId      String   @id @map("user_id") @db.Uuid
-  displayName String   @map("display_name") @db.VarChar(80)
+  userId              String    @id @map("user_id") @db.Uuid
+  displayName         String    @map("display_name") @db.VarChar(80)
   guardianConfirmedAt DateTime? @map("guardian_confirmed_at") @db.Timestamptz(6)
-  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -235,15 +237,15 @@ model ParentProfile {
 }
 
 model RefreshToken {
-  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  userId     String    @map("user_id") @db.Uuid
-  tokenHash  String    @unique @map("token_hash") @db.VarChar(128)
-  familyId   String    @map("family_id") @db.Uuid // rotation chain; reuse of a revoked token revokes the chain
-  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(6)
-  revokedAt  DateTime? @map("revoked_at") @db.Timestamptz(6)
-  replacedById String? @map("replaced_by_id") @db.Uuid
-  userAgent  String?   @map("user_agent") @db.VarChar(255)
-  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId       String    @map("user_id") @db.Uuid
+  tokenHash    String    @unique @map("token_hash") @db.VarChar(128)
+  familyId     String    @map("family_id") @db.Uuid // rotation chain; reuse of a revoked token revokes the chain
+  expiresAt    DateTime  @map("expires_at") @db.Timestamptz(6)
+  revokedAt    DateTime? @map("revoked_at") @db.Timestamptz(6)
+  replacedById String?   @map("replaced_by_id") @db.Uuid
+  userAgent    String?   @map("user_agent") @db.VarChar(255)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -278,14 +280,27 @@ model FamilyAccount {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  /** Off by default. When on, anonymised weekly totals (no names, apps, messages or places) are sent to an AI service to be written up in words. */
+  /**
+   * Family phone-free time the parents promise to keep too (minutes after midnight); null = none.
+   */
+  phoneFreeStart Int?          @map("phone_free_start") @db.SmallInt
+  phoneFreeEnd   Int?          @map("phone_free_end") @db.SmallInt
+  pledgeChecks   PledgeCheck[]
+
+  /**
+   * Off by default. When on, anonymised weekly totals (no names, apps, messages or places) are sent to an AI service to be written up in words.
+   */
   aiSummariesEnabled   Boolean   @default(false) @map("ai_summaries_enabled")
   aiSummariesEnabledAt DateTime? @map("ai_summaries_enabled_at") @db.Timestamptz(6)
 
-  /** Set by the owner: until this time staff may read the children's screen-time reports. */
+  /**
+   * Set by the owner: until this time staff may read the children's screen-time reports.
+   */
   supportAccessUntil DateTime? @map("support_access_until") @db.Timestamptz(6)
 
-  /** Set by the owner: until this time staff may change limits, app blocks, bedtime and website rules (never location, camera or calls). */
+  /**
+   * Set by the owner: until this time staff may change limits, app blocks, bedtime and website rules (never location, camera or calls).
+   */
   supportHelpUntil DateTime? @map("support_help_until") @db.Timestamptz(6)
 
   complaints    Complaint[]
@@ -317,55 +332,79 @@ model FamilyMember {
 }
 
 model ChildProfile {
-  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  familyId    String   @map("family_id") @db.Uuid
-  displayName String   @map("display_name") @db.VarChar(60)
-  birthYear   Int      @map("birth_year") @db.SmallInt // year only: data minimisation
-  avatar      String?  @db.VarChar(40)
-  locationSharingEnabled Boolean @default(false) @map("location_sharing_enabled") // off by default; a guardian must turn it on
-  locationCheckinMinutes Int?    @map("location_checkin_minutes") // null = no check-in notifications; else how often the family is told where the phone last was
-  locationCheckinFrom    Int     @default(420)  @map("location_checkin_from") // minute of the family-local day the check-ins may start (07:00)
-  locationCheckinTo      Int     @default(1260) @map("location_checkin_to") // and stop (21:00)
-  locationCheckinLastAt  DateTime? @map("location_checkin_last_at") @db.Timestamptz(6)
-  removalPinSalt       String?   @map("removal_pin_salt")        // set by a guardian: the phone asks for this password before FamilyGuard is removed
-  removalPinHash       String?   @map("removal_pin_hash")        // PBKDF2 hash, never the password itself
-  removalPinIterations Int?      @map("removal_pin_iterations")
-  removalPinSetAt      DateTime? @map("removal_pin_set_at") @db.Timestamptz(6)
-  trustedContactsOnly Boolean @default(false) @map("trusted_contacts_only") // young-child mode: calls and messages only with approved numbers
-  supportBreakUntil DateTime? @map("support_break_until") @db.Timestamptz(6) // staff gave this child a break from schedules and limits until then
-  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id                     String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  familyId               String           @map("family_id") @db.Uuid
+  displayName            String           @map("display_name") @db.VarChar(60)
+  birthYear              Int              @map("birth_year") @db.SmallInt // year only: data minimisation
+  avatar                 String?          @db.VarChar(40)
+  locationSharingEnabled Boolean          @default(false) @map("location_sharing_enabled") // off by default; a guardian must turn it on
+  locationCheckinMinutes Int?             @map("location_checkin_minutes") // null = no check-in notifications; else how often the family is told where the phone last was
+  locationCheckinFrom    Int              @default(420) @map("location_checkin_from") // minute of the family-local day the check-ins may start (07:00)
+  locationCheckinTo      Int              @default(1260) @map("location_checkin_to") // and stop (21:00)
+  locationCheckinLastAt  DateTime?        @map("location_checkin_last_at") @db.Timestamptz(6)
+  removalPinSalt         String?          @map("removal_pin_salt") // set by a guardian: the phone asks for this password before FamilyGuard is removed
+  removalPinHash         String?          @map("removal_pin_hash") // PBKDF2 hash, never the password itself
+  removalPinIterations   Int?             @map("removal_pin_iterations")
+  removalPinSetAt        DateTime?        @map("removal_pin_set_at") @db.Timestamptz(6)
+  trustedContactsOnly    Boolean          @default(false) @map("trusted_contacts_only") // young-child mode: calls and messages only with approved numbers
+  supportBreakUntil      DateTime?        @map("support_break_until") @db.Timestamptz(6) // staff gave this child a break from schedules and limits until then
+  quizEnabled            Boolean          @default(false) @map("quiz_enabled") // "Answer to unlock": questions can earn extra minutes
+  sosSmsPhone            String?          @map("sos_sms_phone") @db.VarChar(20) // where the phone texts its location when the child signals danger
+  /// Daily mobile data limit in MB; null means no limit.
+  dataLimitMb            Int?             @map("data_limit_mb")
+  /// The school class the child chose for the Learn button.
+  grade                  Int?             @db.SmallInt
+  /// A parent turns the Learn button on: questions the child types may be sent to an AI.
+  learnEnabled           Boolean          @default(false) @map("learn_enabled")
+  learnSets              LearnSet[]
+  learnReports           LearningReport[]
+  learnGoals             LearnGoal[]
+  learnExams             LearnExam[]
+  learnDocs              LearnDoc[]
+  learnViewed            LearnViewed[]
+  learnWish              LearnWish?
+  learnSteps             LearnStep[]
+  uploadsEnabled         Boolean          @default(false) @map("uploads_enabled") // a parent's consent to homework photos and documents
+  learnBadges            LearnBadge[]
+  studyPlan              StudyPlan?
+  learnCheer             String?          @map("learn_cheer") @db.VarChar(120) // a parent's word of encouragement, shown in the child's Learn screen
+  quizAttempts           QuizAttempt[]
+  contactRequests        ContactRequest[]
+  parentUnlockUntil      DateTime?        @map("parent_unlock_until") @db.Timestamptz(6) // a parent tapped "Unlock now": the same pause, ended early by them if they wish
+  createdAt              DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt              DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  family       FamilyAccount @relation(fields: [familyId], references: [id], onDelete: Cascade)
-  devices      Device[]
-  pairings     DevicePairing[]
-  consents     ConsentRecord[]
-  limits       ScreenTimeLimit[]
-  restrictions ApplicationRestriction[]
-  websiteRules WebsiteRestriction[]
-  schedules    Schedule[]
-  timeRequests AdditionalTimeRequest[]
-  timeGrants   TimeGrant[]
-  dailyReports DailyReport[]
-  weeklyReports WeeklyReport[]
-  monthlyReports MonthlyReport[]
+  family          FamilyAccount            @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  devices         Device[]
+  pairings        DevicePairing[]
+  consents        ConsentRecord[]
+  limits          ScreenTimeLimit[]
+  restrictions    ApplicationRestriction[]
+  websiteRules    WebsiteRestriction[]
+  schedules       Schedule[]
+  timeRequests    AdditionalTimeRequest[]
+  timeGrants      TimeGrant[]
+  dailyReports    DailyReport[]
+  weeklyReports   WeeklyReport[]
+  monthlyReports  MonthlyReport[]
   recommendations AiRecommendation[]
-  safeZones    SafeZone[]
-  sosAlerts    SosAlert[]
-  safetySignals SafetySignal[]
+  safeZones       SafeZone[]
+  sosAlerts       SosAlert[]
+  safetySignals   SafetySignal[]
   trustedContacts TrustedContact[]
-  webUsage     WebDomainUsage[]
-  webProtection WebProtectionSettings?
-  remoteCamera  RemoteCameraSettings?
-  remoteMedia   RemoteMedia[]
-  callControls  CallControlSettings?
-  blockedNumbers BlockedNumber[]
-  callLog       CallLogEntry[]
+  webUsage        WebDomainUsage[]
+  webProtection   WebProtectionSettings?
+  remoteCamera    RemoteCameraSettings?
+  remoteMedia     RemoteMedia[]
+  callControls    CallControlSettings?
+  blockedNumbers  BlockedNumber[]
+  callLog         CallLogEntry[]
 
-  complaints Complaint[]
+  complaints  Complaint[]
+  aiSummaries AiWeeklySummary[]
+
   @@index([familyId])
   @@map("child_profiles")
-  aiSummaries AiWeeklySummary[]
 }
 
 model ConsentRecord {
@@ -388,61 +427,61 @@ model ConsentRecord {
 // ───────────── Devices ─────────────
 
 model Device {
-  id              String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  childId         String          @map("child_id") @db.Uuid
-  name            String          @db.VarChar(80)
-  platform        String          @default("android") @db.VarChar(20)
-  model           String?         @db.VarChar(80)
-  osVersion       String?         @map("os_version") @db.VarChar(20)
-  appVersion      String?         @map("app_version") @db.VarChar(20)
-  fcmToken        String?         @map("fcm_token") @db.VarChar(255)
-  enforcementTier EnforcementTier @default(BASIC) @map("enforcement_tier")
-  removalProtection RemovalProtection @default(NONE) @map("removal_protection")
-  locationPermission Boolean @default(false) @map("location_permission") // reported on heartbeat: has the child granted it
+  id                   String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  childId              String            @map("child_id") @db.Uuid
+  name                 String            @db.VarChar(80)
+  platform             String            @default("android") @db.VarChar(20)
+  model                String?           @db.VarChar(80)
+  osVersion            String?           @map("os_version") @db.VarChar(20)
+  appVersion           String?           @map("app_version") @db.VarChar(20)
+  fcmToken             String?           @map("fcm_token") @db.VarChar(255)
+  enforcementTier      EnforcementTier   @default(BASIC) @map("enforcement_tier")
+  removalProtection    RemovalProtection @default(NONE) @map("removal_protection")
+  locationPermission   Boolean           @default(false) @map("location_permission") // reported on heartbeat: has the child granted it
   // Remote camera, all reported by the phone on a heartbeat. Consent is the child's own switch on the phone, never set by a parent.
-  cameraConsent    Boolean @default(false) @map("camera_consent")
-  cameraPermission Boolean @default(false) @map("camera_permission") // Android's camera permission is granted to the app
-  cameraFront      Boolean @default(false) @map("camera_front") // the phone has a front camera
-  cameraBack       Boolean @default(false) @map("camera_back")
+  cameraConsent        Boolean           @default(false) @map("camera_consent")
+  cameraPermission     Boolean           @default(false) @map("camera_permission") // Android's camera permission is granted to the app
+  cameraFront          Boolean           @default(false) @map("camera_front") // the phone has a front camera
+  cameraBack           Boolean           @default(false) @map("camera_back")
   // Call controls, reported by the phone. The log switch is the child's own; a parent can never set it.
-  callLogConsent    Boolean @default(false) @map("call_log_consent")
-  callLogPermission Boolean @default(false) @map("call_log_permission") // Android's call-log permission is granted to the app
-  callScreeningHeld Boolean @default(false) @map("call_screening_held") // the phone holds Android's call-screening role, so blocking really works
-  controlsAllowedAt DateTime?     @map("controls_allowed_at") @db.Timestamptz(6) // set when the child taps Allow on the phone; until then limits and rules are not enforced
-  batteryPercent  Int?            @map("battery_percent") @db.SmallInt // last value reported on a heartbeat
-  batteryCharging Boolean?        @map("battery_charging")
-  lowBatteryAlertedAt DateTime?   @map("low_battery_alerted_at") @db.Timestamptz(6) // set while a low-battery alert is open; cleared once recovered
-  protectionLostAt DateTime?      @map("protection_lost_at") @db.Timestamptz(6) // set when removal protection drops; cleared when it is restored
-  uninstallGuard   Boolean        @default(false) @map("uninstall_guard") // reported by the phone: the child switched the uninstall guard on
-  protectionAlertCount Int        @default(0) @map("protection_alert_count") // escalation reminders sent for the current loss
-  lostModeUntil   DateTime?       @map("lost_mode_until") @db.Timestamptz(6) // lost mode is on while this is in the future; it always expires
-  lostModeSince   DateTime?       @map("lost_mode_since") @db.Timestamptz(6)
-  lostModeMessage String?         @map("lost_mode_message") @db.VarChar(200)
-  lostModeContact String?         @map("lost_mode_contact") @db.VarChar(20)
-  lostModeBy      String?         @map("lost_mode_by") @db.Uuid
-  wipeRequestedAt DateTime?       @map("wipe_requested_at") @db.Timestamptz(6) // a guardian asked the phone to erase FamilyGuard's data
-  status          DeviceStatus    @default(ACTIVE)
-  lastSeenAt      DateTime?       @map("last_seen_at") @db.Timestamptz(6)
-  lastSyncAt      DateTime?       @map("last_sync_at") @db.Timestamptz(6)
-  createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt       DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
+  callLogConsent       Boolean           @default(false) @map("call_log_consent")
+  callLogPermission    Boolean           @default(false) @map("call_log_permission") // Android's call-log permission is granted to the app
+  callScreeningHeld    Boolean           @default(false) @map("call_screening_held") // the phone holds Android's call-screening role, so blocking really works
+  controlsAllowedAt    DateTime?         @map("controls_allowed_at") @db.Timestamptz(6) // set when the child taps Allow on the phone; until then limits and rules are not enforced
+  batteryPercent       Int?              @map("battery_percent") @db.SmallInt // last value reported on a heartbeat
+  batteryCharging      Boolean?          @map("battery_charging")
+  lowBatteryAlertedAt  DateTime?         @map("low_battery_alerted_at") @db.Timestamptz(6) // set while a low-battery alert is open; cleared once recovered
+  protectionLostAt     DateTime?         @map("protection_lost_at") @db.Timestamptz(6) // set when removal protection drops; cleared when it is restored
+  uninstallGuard       Boolean           @default(false) @map("uninstall_guard") // reported by the phone: the child switched the uninstall guard on
+  protectionAlertCount Int               @default(0) @map("protection_alert_count") // escalation reminders sent for the current loss
+  lostModeUntil        DateTime?         @map("lost_mode_until") @db.Timestamptz(6) // lost mode is on while this is in the future; it always expires
+  lostModeSince        DateTime?         @map("lost_mode_since") @db.Timestamptz(6)
+  lostModeMessage      String?           @map("lost_mode_message") @db.VarChar(200)
+  lostModeContact      String?           @map("lost_mode_contact") @db.VarChar(20)
+  lostModeBy           String?           @map("lost_mode_by") @db.Uuid
+  wipeRequestedAt      DateTime?         @map("wipe_requested_at") @db.Timestamptz(6) // a guardian asked the phone to erase FamilyGuard's data
+  status               DeviceStatus      @default(ACTIVE)
+  lastSeenAt           DateTime?         @map("last_seen_at") @db.Timestamptz(6)
+  lastSyncAt           DateTime?         @map("last_sync_at") @db.Timestamptz(6)
+  createdAt            DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  child       ChildProfile            @relation(fields: [childId], references: [id], onDelete: Cascade)
-  credentials DeviceCredential[]
-  pairings    DevicePairing[]
-  consents    ConsentRecord[]
-  apps        InstalledApplication[]
-  dataUsage   AppDataUsage[]
-  releases    DeviceRelease[]
-  usage       ApplicationUsage[]
-  commands    RemoteCommand[]
-  remoteMedia RemoteMedia[]
-  callLog     CallLogEntry[]
-  timeRequests AdditionalTimeRequest[]
-  locations    DeviceLocation[]
-  sosAlerts    SosAlert[]
+  child         ChildProfile            @relation(fields: [childId], references: [id], onDelete: Cascade)
+  credentials   DeviceCredential[]
+  pairings      DevicePairing[]
+  consents      ConsentRecord[]
+  apps          InstalledApplication[]
+  dataUsage     AppDataUsage[]
+  releases      DeviceRelease[]
+  usage         ApplicationUsage[]
+  commands      RemoteCommand[]
+  remoteMedia   RemoteMedia[]
+  callLog       CallLogEntry[]
+  timeRequests  AdditionalTimeRequest[]
+  locations     DeviceLocation[]
+  sosAlerts     SosAlert[]
   safetySignals SafetySignal[]
-  webUsage     WebDomainUsage[]
+  webUsage      WebDomainUsage[]
 
   @@index([childId])
   @@index([lastSeenAt])
@@ -450,16 +489,16 @@ model Device {
 }
 
 model DeviceLocation {
-  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  deviceId   String   @map("device_id") @db.Uuid
-  childId    String   @map("child_id") @db.Uuid // denormalized: lets the parent query by child without a join
-  latitude   Float
-  longitude  Float
-  accuracyM  Float?   @map("accuracy_m") // metres; null if the device did not report one
-  batteryPercent Int? @map("battery_percent") @db.SmallInt // battery when the fix was taken: tells a parent how stale "last known" is likely to be
-  reason     String?  @db.VarChar(20) // ROUTINE | LOW_BATTERY | LOCATE | LOST_MODE
-  capturedAt DateTime @map("captured_at") @db.Timestamptz(6) // the device's clock at the moment of the fix
-  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  deviceId       String   @map("device_id") @db.Uuid
+  childId        String   @map("child_id") @db.Uuid // denormalized: lets the parent query by child without a join
+  latitude       Float
+  longitude      Float
+  accuracyM      Float?   @map("accuracy_m") // metres; null if the device did not report one
+  batteryPercent Int?     @map("battery_percent") @db.SmallInt // battery when the fix was taken: tells a parent how stale "last known" is likely to be
+  reason         String?  @db.VarChar(20) // ROUTINE | LOW_BATTERY | LOCATE | LOST_MODE
+  capturedAt     DateTime @map("captured_at") @db.Timestamptz(6) // the device's clock at the moment of the fix
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
   device Device @relation(fields: [deviceId], references: [id], onDelete: Cascade)
 
@@ -469,13 +508,13 @@ model DeviceLocation {
 }
 
 model DeviceCredential {
-  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  deviceId   String    @map("device_id") @db.Uuid
-  tokenHash  String    @unique @map("token_hash") @db.VarChar(128)
-  familyId   String    @map("family_id") @db.Uuid
-  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(6)
-  revokedAt  DateTime? @map("revoked_at") @db.Timestamptz(6)
-  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  deviceId  String    @map("device_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash") @db.VarChar(128)
+  familyId  String    @map("family_id") @db.Uuid
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(6)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
 
   device Device @relation(fields: [deviceId], references: [id], onDelete: Cascade)
 
@@ -485,15 +524,15 @@ model DeviceCredential {
 }
 
 model DevicePairing {
-  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  childId   String    @map("child_id") @db.Uuid
-  createdBy String    @map("created_by") @db.Uuid
-  codeHash  String    @map("code_hash") @db.VarChar(128) // hash of the one-time code, never the code itself
-  expiresAt DateTime  @map("expires_at") @db.Timestamptz(6)
-  usedAt    DateTime? @map("used_at") @db.Timestamptz(6)
-  deviceId  String?   @map("device_id") @db.Uuid
-  failedAttempts Int  @default(0) @map("failed_attempts") @db.SmallInt
-  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  childId        String    @map("child_id") @db.Uuid
+  createdBy      String    @map("created_by") @db.Uuid
+  codeHash       String    @map("code_hash") @db.VarChar(128) // hash of the one-time code, never the code itself
+  expiresAt      DateTime  @map("expires_at") @db.Timestamptz(6)
+  usedAt         DateTime? @map("used_at") @db.Timestamptz(6)
+  deviceId       String?   @map("device_id") @db.Uuid
+  failedAttempts Int       @default(0) @map("failed_attempts") @db.SmallInt
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
 
   child   ChildProfile @relation(fields: [childId], references: [id], onDelete: Cascade)
   creator User         @relation(fields: [createdBy], references: [id], onDelete: Cascade)
@@ -519,15 +558,15 @@ model AppCategory {
 }
 
 model InstalledApplication {
-  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  deviceId    String    @map("device_id") @db.Uuid
-  packageName String    @map("package_name") @db.VarChar(255)
-  label       String    @db.VarChar(120)
-  categoryId  String?   @map("category_id") @db.Uuid
-  isSystem    Boolean   @default(false) @map("is_system")
-  iconHash    String?   @map("icon_hash") @db.VarChar(64) // SHA-256 of the icon in app_icons; the picture may arrive after the app list
-  firstSeenAt DateTime  @default(now()) @map("first_seen_at") @db.Timestamptz(6)
-  lastSeenAt  DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz(6)
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  deviceId      String    @map("device_id") @db.Uuid
+  packageName   String    @map("package_name") @db.VarChar(255)
+  label         String    @db.VarChar(120)
+  categoryId    String?   @map("category_id") @db.Uuid
+  isSystem      Boolean   @default(false) @map("is_system")
+  iconHash      String?   @map("icon_hash") @db.VarChar(64) // SHA-256 of the icon in app_icons; the picture may arrive after the app list
+  firstSeenAt   DateTime  @default(now()) @map("first_seen_at") @db.Timestamptz(6)
+  lastSeenAt    DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz(6)
   uninstalledAt DateTime? @map("uninstalled_at") @db.Timestamptz(6)
 
   device   Device       @relation(fields: [deviceId], references: [id], onDelete: Cascade)
@@ -727,15 +766,15 @@ model RemoteCommand {
   attempts       Int           @default(0) @db.SmallInt
   nextAttemptAt  DateTime?     @map("next_attempt_at") @db.Timestamptz(6)
   signature      String?       @db.VarChar(200) // Ed25519, base64
-  result         Json?         // device-reported outcome incl. enforcement tier and failure code
+  result         Json? // device-reported outcome incl. enforcement tier and failure code
   createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
   expiresAt      DateTime      @map("expires_at") @db.Timestamptz(6)
   sentAt         DateTime?     @map("sent_at") @db.Timestamptz(6)
   receivedAt     DateTime?     @map("received_at") @db.Timestamptz(6)
   completedAt    DateTime?     @map("completed_at") @db.Timestamptz(6)
 
-  device Device  @relation(fields: [deviceId], references: [id], onDelete: Cascade)
-  issuer User    @relation(fields: [issuedBy], references: [id], onDelete: Restrict)
+  device Device                @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  issuer User                  @relation(fields: [issuedBy], references: [id], onDelete: Restrict)
   logs   CommandExecutionLog[]
 
   @@unique([deviceId, idempotencyKey])
@@ -826,7 +865,7 @@ model AiRecommendation {
   kind        RecommendationKind
   severity    Severity           @default(INFO)
   message     String             @db.VarChar(600)
-  evidence    Json               // exact figures and date ranges the message is based on
+  evidence    Json // exact figures and date ranges the message is based on
   createdAt   DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
   dismissedAt DateTime?          @map("dismissed_at") @db.Timestamptz(6)
 
@@ -845,7 +884,7 @@ model SubscriptionPlan {
   priceCents  Int     @map("price_cents")
   currency    String  @default("USD") @db.VarChar(3)
   maxChildren Int     @map("max_children") @db.SmallInt
-  features    Json    // feature flags; basic safety features are never gated
+  features    Json // feature flags; basic safety features are never gated
   active      Boolean @default(true)
 
   subscriptions Subscription[]
@@ -893,16 +932,16 @@ model AuditLog {
 }
 
 model SafeZone {
-  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  childId   String   @map("child_id") @db.Uuid
-  name      String   @db.VarChar(60)
-  kind      ZoneKind @default(OTHER)
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  childId   String    @map("child_id") @db.Uuid
+  name      String    @db.VarChar(60)
+  kind      ZoneKind  @default(OTHER)
   latitude  Float
   longitude Float
-  radiusM   Int      @map("radius_m")
+  radiusM   Int       @map("radius_m")
   inside    Boolean? // null until the first fix after the zone was made; the first fix never raises an alert
   changedAt DateTime? @map("changed_at") @db.Timestamptz(6)
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
 
   child ChildProfile @relation(fields: [childId], references: [id], onDelete: Cascade)
 
@@ -1082,21 +1121,20 @@ model WebDomainCategory {
 
 /// Per child. No row means everything is off (the default); a parent switches each protection on deliberately.
 model WebProtectionSettings {
-  childId       String   @id @map("child_id") @db.Uuid
-  blockAdult    Boolean  @default(false) @map("block_adult")
-  blockGambling Boolean  @default(false) @map("block_gambling")
-  blockHarmful  Boolean  @default(false) @map("block_harmful")
-  blockDangerous Boolean @default(false) @map("block_dangerous")
-  safeSearch    Boolean  @default(false) @map("safe_search")
+  childId        String   @id @map("child_id") @db.Uuid
+  blockAdult     Boolean  @default(false) @map("block_adult")
+  blockGambling  Boolean  @default(false) @map("block_gambling")
+  blockHarmful   Boolean  @default(false) @map("block_harmful")
+  blockDangerous Boolean  @default(false) @map("block_dangerous")
+  safeSearch     Boolean  @default(false) @map("safe_search")
   /// Opt-in: unknown domain names (never URLs or content) are sent to the server and an AI for a safety check.
-  aiCheck       Boolean  @default(false) @map("ai_check")
-  updatedAt     DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  aiCheck        Boolean  @default(false) @map("ai_check")
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   child ChildProfile @relation(fields: [childId], references: [id], onDelete: Cascade)
 
   @@map("web_protection_settings")
 }
-
 
 enum RemoteMediaKind {
   PHOTO
@@ -1281,4 +1319,381 @@ model PaymentOrder {
 
   @@index([familyId])
   @@map("payment_orders")
+}
+
+/// A parent's own word on whether they kept the family phone-free time that day.
+model PledgeCheck {
+  familyId String   @map("family_id") @db.Uuid
+  userId   String   @map("user_id") @db.Uuid
+  day      DateTime @db.Date
+  kept     Boolean
+
+  family FamilyAccount @relation(fields: [familyId], references: [id], onDelete: Cascade)
+
+  @@id([familyId, userId, day])
+  @@map("pledge_checks")
+}
+
+model QuizAttempt {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  childId   String    @map("child_id") @db.Uuid
+  answers   Int[]
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(6)
+  passed    Boolean   @default(false)
+  day       DateTime  @db.Date
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  child ChildProfile @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@index([childId, day])
+  @@map("quiz_attempts")
+}
+
+/// "Please add this number": a child asks for a trusted contact, a parent decides.
+model ContactRequest {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  childId   String   @map("child_id") @db.Uuid
+  name      String   @db.VarChar(60)
+  phone     String   @db.VarChar(20)
+  status    String   @default("PENDING") @db.VarChar(10) // PENDING, APPROVED, DECLINED
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  child ChildProfile @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@index([childId, status])
+  @@map("contact_requests")
+}
+
+/// One practice set or one question to the tutor. The typed question itself is never stored.
+model LearnSet {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  childId   String    @map("child_id") @db.Uuid
+  kind      String    @db.VarChar(10) // PRACTICE, ASK, EXAM, WISH (only limits wish changes; not a study day)
+  subject   String    @db.VarChar(40)
+  topic     String    @db.VarChar(80)
+  answers   Int[] // the right option of each question; never sent to the phone before it answers
+  notes     String[] // one explanation per question
+  correct   Int?
+  rewarded  Boolean   @default(false)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(6)
+  day       DateTime  @db.Date
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  child ChildProfile @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@index([childId, day])
+  @@map("learn_sets")
+}
+
+/// A passage of lesson material. The tutor only ever sees the APPROVED ones.
+model LearningPassage {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  country    String    @db.VarChar(60)
+  curriculum String    @db.VarChar(120)
+  grade      Int       @db.SmallInt
+  subject    String    @db.VarChar(40)
+  topic      String    @db.VarChar(80)
+  chapter    String?   @db.VarChar(80)
+  objective  String?   @db.VarChar(200)
+  source     String    @db.VarChar(160) // the book or handout it comes from
+  page       String?   @db.VarChar(20)
+  text       String
+  textHash   String    @map("text_hash") @db.Char(64) // to refuse the same passage twice
+  status     String    @default("DRAFT") @db.VarChar(10) // DRAFT, APPROVED, REJECTED, ARCHIVED
+  createdBy  String    @map("created_by") @db.Uuid
+  reviewedBy String?   @map("reviewed_by") @db.Uuid
+  reviewedAt DateTime? @map("reviewed_at") @db.Timestamptz(6)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  resourceId String?   @map("resource_id") @db.Uuid // set when publishing an uploaded resource made it
+
+  @@unique([grade, subject, textHash])
+  @@index([status, grade, subject])
+  @@index([resourceId])
+  @@map("learning_passages")
+}
+
+/// The managed question bank. Only APPROVED questions reach a child.
+model LearningQuestion {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  grade        Int       @db.SmallInt
+  subject      String    @db.VarChar(40)
+  topic        String    @db.VarChar(80)
+  chapter      String?   @db.VarChar(80)
+  objective    String?   @db.VarChar(200)
+  language     String    @default("en") @db.VarChar(2)
+  difficulty   String    @db.VarChar(6) // EASY, MEDIUM, HARD
+  type         String    @db.VarChar(16) // MULTIPLE_CHOICE, TRUE_FALSE, MATCHING, SHORT_ANSWER, ESSAY
+  text         String
+  options      String[] // choices, or "left = right" pairs for matching
+  answerIndex  Int?      @map("answer_index") // the right choice
+  answerText   String?   @map("answer_text") // short answer, or the marking guide of an essay
+  explanation  String
+  source       String?   @db.VarChar(200)
+  status       String    @default("DRAFT") @db.VarChar(10)
+  createdBy    String    @map("created_by") @db.Uuid
+  reviewedBy   String?   @map("reviewed_by") @db.Uuid
+  reviewedAt   DateTime? @map("reviewed_at") @db.Timestamptz(6)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  /// Only live questions reach a child: a question from an uploaded resource is live once that resource is published.
+  live         Boolean   @default(true)
+  resourceId   String?   @map("resource_id") @db.Uuid
+  number       String?   @db.VarChar(12) // the number printed on the paper
+  origin       String    @default("TEACHER") @db.VarChar(12) // ORIGINAL, TEACHER, AI_GENERATED
+  answerStatus String    @default("TEACHER") @map("answer_status") @db.VarChar(10) // OFFICIAL, TEACHER, UNVERIFIED
+  kind         String    @default("STANDARD") @db.VarChar(12) // STANDARD, MATH, PROGRAMMING, PRACTICAL, DIAGRAM
+  marks        Int?      @db.SmallInt
+  examYear     Int?      @map("exam_year") @db.SmallInt
+  examType     String?   @map("exam_type") @db.VarChar(80)
+  hasFigure    Boolean   @default(false) @map("has_figure") // needs a picture the text does not carry: never shown to a child
+  edited       Boolean   @default(false) // a reviewer had to correct what was extracted
+
+  @@index([status, grade, subject, topic])
+  @@index([resourceId])
+  @@map("learning_questions")
+}
+
+/// A child said a tutor answer looks wrong. Staff see the words the child sent, never who sent them.
+model LearningReport {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  childId   String   @map("child_id") @db.Uuid
+  grade     Int      @db.SmallInt
+  subject   String   @db.VarChar(10)
+  question  String
+  answer    String
+  status    String   @default("OPEN") @db.VarChar(10) // OPEN, FIXED, DISMISSED
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  child ChildProfile @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+  @@map("learning_reports")
+}
+
+/// "Do this many practice sets of a subject each week": set by a parent, agreed to by the child.
+model LearnGoal {
+  childId     String    @map("child_id") @db.Uuid
+  subject     String    @db.VarChar(10)
+  setsPerWeek Int       @map("sets_per_week") @db.SmallInt
+  agreedAt    DateTime? @map("agreed_at") @db.Timestamptz(6)
+
+  child ChildProfile @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@id([childId, subject])
+  @@map("learn_goals")
+}
+
+/// A timed exam: the questions with their answers as they were set, and the marks once handed in.
+model LearnExam {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  childId     String    @map("child_id") @db.Uuid
+  subject     String    @db.VarChar(40)
+  topic       String?   @db.VarChar(80)
+  difficulty  String?   @db.VarChar(6)
+  questions   Json
+  results     Json? // [{topic, correct}] for each marked question
+  score       Int?
+  outOf       Int?      @map("out_of")
+  late        Boolean   @default(false)
+  endsAt      DateTime  @map("ends_at") @db.Timestamptz(6)
+  submittedAt DateTime? @map("submitted_at") @db.Timestamptz(6)
+  day         DateTime  @db.Date
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  child      ChildProfile @relation(fields: [childId], references: [id], onDelete: Cascade)
+  resourceId String?      @map("resource_id") @db.Uuid // set when this is an attempt at a published examination paper
+  mode       String?      @db.VarChar(8) // PRACTICE, MOCK
+
+  @@index([childId, day])
+  @@map("learn_exams")
+}
+
+/// What the child told the planner. The plan itself is worked out each time from their results.
+model StudyPlan {
+  childId       String @id @map("child_id") @db.Uuid
+  minutesPerDay Int    @map("minutes_per_day") @db.SmallInt
+  exams         Json // [{subject, date}]
+
+  child ChildProfile @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@map("study_plans")
+}
+
+model LearnBadge {
+  childId  String   @map("child_id") @db.Uuid
+  code     String   @db.VarChar(20)
+  earnedAt DateTime @default(now()) @map("earned_at") @db.Timestamptz(6)
+
+  child ChildProfile @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@id([childId, code])
+  @@map("learn_badges")
+}
+
+/// A document a child added to study from: only its text is kept, page by page.
+model LearnDoc {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  childId   String   @map("child_id") @db.Uuid
+  title     String   @db.VarChar(120)
+  pages     String[]
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  child ChildProfile @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@index([childId])
+  @@map("learn_docs")
+}
+
+/// A skills lesson the child marked as done.
+model LearnStep {
+  childId String   @map("child_id") @db.Uuid
+  track   String   @db.VarChar(20)
+  step    Int      @db.SmallInt
+  doneAt  DateTime @default(now()) @map("done_at") @db.Timestamptz(6)
+
+  child ChildProfile @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@id([childId, track, step])
+  @@map("learn_steps")
+}
+
+/// An uploaded educational resource. Replacing its document makes a new version in the same group; nothing approved is overwritten.
+model EduResource {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  groupId         String    @map("group_id") @db.Uuid
+  version         Int       @default(1)
+  title           String    @db.VarChar(160)
+  country         String    @db.VarChar(60)
+  curriculum      String    @db.VarChar(120)
+  level           String?   @db.VarChar(60)
+  grade           Int       @db.SmallInt
+  academicYear    String?   @map("academic_year") @db.VarChar(20)
+  institution     String?   @db.VarChar(120)
+  subject         String    @db.VarChar(40)
+  chapter         String?   @db.VarChar(80)
+  topic           String?   @db.VarChar(80)
+  examYear        Int?      @map("exam_year") @db.SmallInt
+  examType        String?   @map("exam_type") @db.VarChar(80)
+  durationMinutes Int?      @map("duration_minutes") @db.SmallInt
+  language        String    @default("en") @db.VarChar(2)
+  category        String    @db.VarChar(30)
+  publisher       String?   @db.VarChar(160)
+  publicationDate String?   @map("publication_date") @db.VarChar(10)
+  rights          String    @db.VarChar(20)
+  rightsNote      String?   @map("rights_note") @db.VarChar(500)
+  trainingAllowed Boolean   @default(false) @map("training_allowed")
+  status          String    @default("UPLOADED") @db.VarChar(12) // UPLOADED, PROCESSING, NEEDS_REVIEW, APPROVED, REJECTED, PUBLISHED, ARCHIVED
+  fileName        String    @map("file_name") @db.VarChar(200)
+  mime            String    @db.VarChar(100)
+  size            Int
+  sha256          String    @db.Char(64)
+  pages           String[] // the extracted text, page by page (or sheet by sheet)
+  textHash        String?   @map("text_hash") @db.Char(64)
+  issues          String[] // what extraction and validation found
+  folderId        String?   @map("folder_id") @db.Uuid // the class category staff put it in
+  position        Int       @default(0) @db.SmallInt // lesson order within the category
+  notes           String? // a description or transcript: all the tutor can learn from a video or picture
+  mediaPath       String?   @map("media_path") @db.VarChar(80) // videos, audio and pictures are kept as files, not in the database
+  uploadedBy      String    @map("uploaded_by") @db.Uuid
+  approvedBy      String?   @map("approved_by") @db.Uuid
+  approvedAt      DateTime? @map("approved_at") @db.Timestamptz(6)
+  publishedAt     DateTime? @map("published_at") @db.Timestamptz(6)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  file   EduFile?
+  events EduEvent[]
+
+  @@unique([groupId, version])
+  @@index([status, category, grade])
+  @@index([sha256])
+  @@map("edu_resources")
+}
+
+/// The original file, kept apart so listing resources never loads it.
+model EduFile {
+  resourceId String @id @map("resource_id") @db.Uuid
+  data       Bytes
+
+  resource EduResource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+
+  @@map("edu_files")
+}
+
+/// A category staff made for one class, such as "Biology videos" for grade 8.
+model ClassFolder {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  grade     Int      @db.SmallInt
+  name      String   @db.VarChar(60)
+  about     String?  @db.VarChar(200)
+  position  Int      @default(0) @db.SmallInt
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@unique([grade, name])
+  @@map("class_folders")
+}
+
+/// A lesson of the class library a child marked as studied.
+model LearnViewed {
+  childId    String   @map("child_id") @db.Uuid
+  groupId    String   @map("group_id") @db.Uuid // the resource through all its versions
+  viewedAt   DateTime @default(now()) @map("viewed_at") @db.Timestamptz(6)
+
+  child ChildProfile @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@id([childId, groupId])
+  @@map("learn_viewed")
+}
+
+/// The child's own wish and the path of topics towards it. One at a time.
+model LearnWish {
+  childId   String   @id @map("child_id") @db.Uuid
+  wish      String   @db.VarChar(200)
+  steps     Json // [{ subject, topic, why }]
+  byAi      Boolean  @default(false) @map("by_ai")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  child ChildProfile @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@map("learn_wishes")
+}
+
+/// The review history of a resource.
+model EduEvent {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resourceId String   @map("resource_id") @db.Uuid
+  actorId    String   @map("actor_id") @db.Uuid
+  action     String   @db.VarChar(20)
+  detail     String   @default("") @db.VarChar(500)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  resource EduResource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+
+  @@index([resourceId, createdAt])
+  @@map("edu_events")
+}
+
+/// A question staff ask the tutor to check its answers, before and after material changes.
+model EduTestCase {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  grade          Int      @db.SmallInt
+  subject        String   @db.VarChar(40)
+  language       String   @default("en") @db.VarChar(2)
+  question       String
+  expected       String? // words a right answer must contain; alternatives separated by |
+  expectedSource String?  @map("expected_source") @db.VarChar(160)
+  createdBy      String   @map("created_by") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@map("edu_test_cases")
+}
+
+model EduTestRun {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  label     String   @db.VarChar(160)
+  previewId String?  @map("preview_id") @db.Uuid // an unpublished resource included in this run
+  results   Json
+  createdBy String   @map("created_by") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@map("edu_test_runs")
 }

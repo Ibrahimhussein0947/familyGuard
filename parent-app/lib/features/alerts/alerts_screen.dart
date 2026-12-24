@@ -118,7 +118,7 @@ class _AlertsState extends ConsumerState<AlertsScreen> {
       : kind == 'PROTECTION_LOST'
           ? tr('Protection off')
           : type == 'REPORT_READY'
-          ? switch (kind) { 'DAILY' => tr('Daily report'), 'MONTHLY' => tr('Monthly report'), _ => tr('Weekly report') }
+          ? switch (kind) { 'LEARNING' || 'LEARNING_GOAL' => tr('Learning'), 'DAILY' => tr('Daily report'), 'MONTHLY' => tr('Monthly report'), _ => tr('Weekly report') }
           : _labelByType(type);
 
   String _labelByType(String type) => switch (type) {
@@ -183,7 +183,11 @@ class _AlertsState extends ConsumerState<AlertsScreen> {
                         }
                         if (a.type == 'REPORT_READY' && context.mounted) {
                           if (a.childId != null) ref.read(selectedChildIdProvider.notifier).state = a.childId;
-                          context.go('/reports');
+                          if (a.kind == 'LEARNING' || a.kind == 'LEARNING_GOAL') {
+                            context.push('/learning');
+                          } else {
+                            context.go('/reports');
+                          }
                         }
                       },
                       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [

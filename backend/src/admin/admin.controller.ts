@@ -107,7 +107,7 @@ export class AdminController {
     return this.admin.report(u, id, childId, q.kind, q.date, ip);
   }
 
-  @Post('logout') @HttpCode(200)
+  @Post('logout') @HttpCode(200) @Roles('ADMIN', 'SUPPORT', 'EDUCATION_ADMIN', 'CONTENT_REVIEWER')
   logout(@CurrentUser() u: AuthUser, @ClientIp() ip: string | null) { return this.admin.logout(u, ip); }
 
   @Get('domains')

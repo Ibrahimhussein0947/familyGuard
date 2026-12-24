@@ -17,7 +17,7 @@ void main() {
     final store = MemoryTokenStore();
     await store.write(const Tokens('a', 'r'));
     http.Response j(Object o) => http.Response(jsonEncode(o), 200, headers: {'content-type': 'application/json'});
-    await t.binding.setSurfaceSize(const Size(500, 1800));
+    await t.binding.setSurfaceSize(const Size(500, 3000));
     addTearDown(() => t.binding.setSurfaceSize(null));
     await t.pumpWidget(ProviderScope(
       overrides: [
@@ -27,7 +27,7 @@ void main() {
               if (p == '/families') return j([{'id': 'f', 'name': 'F', 'role': 'OWNER', 'children': [{'id': 'c', 'displayName': 'Ali', 'birthYear': 2015, 'devices': []}]}]);
               if (p == '/families/f/children') return j([{'id': 'c', 'displayName': 'Ali', 'birthYear': 2015, 'devices': []}]);
               if (p.startsWith('/families/f/phone-free')) return j({'startMinute': 1140, 'endMinute': 1200, 'keptToday': null, 'parents': [{'name': 'Sara', 'kept': 5, 'answered': 7}]});
-              return j({'quizEnabled': false, 'sosSmsPhone': null});
+              return j({'quizEnabled': false, 'sosSmsPhone': null, 'dataLimitMb': null, 'learnEnabled': false});
             }))),
       ],
       child: MaterialApp(theme: buildTheme(Brightness.light), home: const ExtrasScreen()),
@@ -38,7 +38,11 @@ void main() {
     expect(find.text('Sara: kept it 5 of 7 days'), findsOneWidget);
     await t.tap(find.text('I kept it'));
     await t.pump(const Duration(milliseconds: 200));
-    await t.tap(find.byType(Switch));
+    await t.tap(find.byType(Switch).first);
+    await t.pump(const Duration(milliseconds: 200));
+    await t.tap(find.text('Show the Learn button'));
+    await t.pump(const Duration(milliseconds: 200));
+    await t.tap(find.text('100 MB a day'));
     await t.pump(const Duration(milliseconds: 200));
     await t.enterText(find.byType(TextField), '+251 911 234567');
     await t.tap(find.text('Save'));
@@ -46,6 +50,8 @@ void main() {
     expect(sent, [
       'POST /families/f/phone-free/today {"kept":true}',
       'PUT /children/c/extras {"quizEnabled":true}',
+      'PUT /children/c/extras {"learnEnabled":true}',
+      'PUT /children/c/extras {"dataLimitMb":100}',
       'PUT /children/c/extras {"sosSmsPhone":"+251911234567"}',
     ]);
     await t.pumpWidget(const SizedBox());

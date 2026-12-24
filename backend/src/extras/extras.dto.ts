@@ -12,6 +12,10 @@ export class PledgeDto {
 
 export class ChildExtrasDto {
   @IsOptional() @IsBoolean() quizEnabled?: boolean;
+  @IsOptional() @IsBoolean() learnEnabled?: boolean;
+  @IsOptional() @IsBoolean() uploadsEnabled?: boolean;
+  /** Daily mobile data limit in MB (1 MB = 1,000,000 bytes); null removes it. */
+  @IsOptional() @ValidateIf((_, v) => v !== null) @IsInt() @Min(10) @Max(100_000) dataLimitMb?: number | null;
   /** null switches the text message off. */
   @IsOptional() @ValidateIf((_, v) => v !== null) @Matches(/^\+?[0-9]{7,15}$/, { message: 'Enter a phone number with digits only, for example +251911234567.' }) sosSmsPhone?: string | null;
 }

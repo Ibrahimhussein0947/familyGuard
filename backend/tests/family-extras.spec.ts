@@ -56,6 +56,17 @@ describe('family extras', () => {
     expect((await policy(f)).sosSmsPhone).toBeNull();
   });
 
+  it('sends the daily mobile data limit to the phone, and null removes it', async () => {
+    const f = await familyWithDevice(ctx);
+    const url = `/v1/children/${f.child.id}/extras`;
+    await ctx.http().put(url).set(auth(f.parent.token)).send({ dataLimitMb: 5 }).expect(400);
+    await ctx.http().put(url).set(auth(f.parent.token)).send({ dataLimitMb: 100 }).expect(200);
+    await ctx.http().put(url).set(auth(f.parent.token)).send({ quizEnabled: true }).expect(200); // other changes leave it alone
+    expect((await policy(f)).dataLimitMb).toBe(100);
+    await ctx.http().put(url).set(auth(f.parent.token)).send({ dataLimitMb: null }).expect(200);
+    expect((await policy(f)).dataLimitMb).toBeNull();
+  });
+
   it('asks easier questions of younger children', () => {
     expect(makeQuestions(7, () => 0.99).every((q) => q.text === '10 + 10' && q.answer === 20)).toBe(true);
     expect(makeQuestions(14, () => 0).every((q) => q.answer === 26)).toBe(true);

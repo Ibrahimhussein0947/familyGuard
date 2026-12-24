@@ -1,0 +1,139 @@
+package com.familyguard.child
+
+import android.app.Activity
+import android.content.Intent
+import android.text.InputFilter
+import android.widget.ArrayAdapter
+import android.widget.EditText
+import android.widget.Spinner
+import org.json.JSONArray
+import android.os.Bundle
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.Toast
+import org.json.JSONObject
+import kotlin.concurrent.thread
+
+/** What the learning screens share: a scrolling column, one server call at a time, and achievement names. */
+abstract class LearnScreen : Activity() {
+    protected lateinit var col: LinearLayout
+    protected var busy = false
+    protected val voice by lazy { Voice(this) }
+    private var dictation: EditText? = null
+
+    protected var language: String
+        get() = getSharedPreferences("learn", MODE_PRIVATE).getString("language", "en") ?: "en"
+        set(value) = getSharedPreferences("learn", MODE_PRIVATE).edit().putString("language", value).apply()
+
+    override fun onDestroy() {
+        voice.close()
+        super.onDestroy()
+    }
+
+    protected fun picker(labels: List<String>): Spinner = Spinner(this).apply {
+        adapter = ArrayAdapter(context, android.R.layout.simple_spinner_dropdown_item, labels)
+    }.also { col.addView(it) }
+
+    protected fun field(hint: String, lines: Int = 3, max: Int = 500) = EditText(this).apply {
+        this.hint = hint
+        minLines = lines
+        filters = arrayOf(InputFilter.LengthFilter(max))
+    }.also { col.addView(it) }
+
+    /** A button that writes what the child says into the box. */
+    protected fun speakButton(into: EditText, spoken: String = language) = col.addView(Ui.button(this, "Speak", Ui.Kind.QUIET) {
+        dictation = into
+        voice.listen(spoken, DICTATE)
+    })
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        @Suppress("DEPRECATION") super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == DICTATE && resultCode == RESULT_OK) voice.heard(data)?.let { dictation?.setText(it) }
+    }
+
+    /** An answer from the AI, with a button that reads it aloud. */
+    protected fun answerView(text: String) {
+        col.addView(Ui.body(this, text, Ui.NAVY))
+        col.addView(Ui.button(this, "Read aloud", Ui.Kind.QUIET) { voice.say(text, language) })
+    }
+
+    /** A conversation with the coach. It is kept only while this page is open. */
+    protected fun chat(title: String, about: String, first: String?, base: () -> JSONObject, back: () -> Unit) {
+        val history = ArrayList<Pair<String, String>>()
+        fun show(typed: String = "") {
+            page(title)
+            note(about)
+            for ((asked, answered) in history) {
+                col.addView(Ui.heading(this, asked))
+                answerView(answered)
+            }
+            val input = field("Write here", 2, 1500)
+            input.setText(typed)
+            fun send(message: String) {
+                if (message.isBlank()) return
+                val body = base().put("message", message).put("language", language)
+                    .put("history", JSONArray(history.takeLast(4).map { JSONObject().put("question", it.first.take(500)).put("answer", it.second) }))
+                call("POST", "/device/learn/coach", body) {
+                    history.add(message to it.getString("answer").take(4000))
+                    show()
+                }
+            }
+            col.addView(Ui.button(this, "Send") { send(input.text.toString().trim()) })
+            speakButton(input)
+            if (first != null && history.isEmpty()) col.addView(Ui.button(this, first, Ui.Kind.QUIET) { send(first) })
+            col.addView(Ui.button(this, "Back", Ui.Kind.QUIET) { voice.stop(); back() })
+        }
+        show()
+    }
+
+    companion object { const val DICTATE = 41 }
+
+    override fun onCreate(b: Bundle?) {
+        super.onCreate(b)
+        col = Ui.column(this)
+        val scroll = ScrollView(this).apply { addView(col) }
+        Ui.applyInsets(scroll)
+        setContentView(scroll)
+    }
+
+    /** Off the main thread; the server's own words are shown when it says no. */
+    protected fun call(method: String, path: String, body: JSONObject?, failed: () -> Unit = {}, done: (JSONObject) -> Unit) {
+        if (busy) return
+        busy = true
+        thread {
+            val result = runCatching { Api.obj(this, method, path, body) }
+            runOnUiThread {
+                busy = false
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                result.onSuccess(done).onFailure { e ->
+                    failed()
+                    val said = (e as? ApiException)?.let { runCatching { JSONObject(it.body).getString("message") }.getOrNull() }
+                    Toast.makeText(this, said ?: "No connection. Try again.", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
+
+    protected fun page(title: String) {
+        col.removeAllViews()
+        col.addView(Ui.title(this, title))
+    }
+
+    protected fun note(text: String) = col.addView(Ui.body(this, text, Ui.MUTED))
+
+    protected fun badgeName(code: String) = when (code) {
+        "FIRST_PRACTICE" -> "First practice set"
+        "TEN_SETS" -> "Ten practice sets"
+        "STREAK_3" -> "Three days in a row"
+        "STREAK_7" -> "A whole week in a row"
+        "STRONG_TOPIC" -> "A strong topic"
+        "IMPROVED" -> "Getting better"
+        "FIRST_EXAM" -> "First exam"
+        "EXAM_80" -> "80% in an exam"
+        "GOAL_MET" -> "Weekly goal reached"
+        else -> code
+    }
+
+    protected fun subjectName(s: String) = when (s) { "math" -> "Math"; "english" -> "English"; "science" -> "General Science"; else -> s.replaceFirstChar { it.uppercase() } }
+}

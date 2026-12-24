@@ -27,6 +27,7 @@ class MainActivity : Activity() {
     private lateinit var removePinButton: android.widget.Button
     private lateinit var quizButton: android.widget.Button
     private lateinit var contactButton: android.widget.Button
+    private lateinit var learnButton: android.widget.Button
     private lateinit var usage: TextView
     private lateinit var rules: TextView
     companion object { const val EXTRA_ASK_SUPPORT = "askSupport"; const val EXTRA_QUIZ = "quiz" }
@@ -59,8 +60,11 @@ class MainActivity : Activity() {
         callsBox = Ui.card(this)
         col.addView(callsBox)
 
+        col.addView(Ui.button(this, "Family Chat") { startActivity(Intent(this, ChatActivity::class.java)) })
         col.addView(Ui.button(this, "Sync now") { syncNow() })
         col.addView(Ui.button(this, "Ask for more time") { askForTime() })
+        learnButton = Ui.button(this, "Learn") { startActivity(Intent(this, LearnActivity::class.java)) }
+        col.addView(learnButton)
         quizButton = Ui.button(this, "Answer questions for extra time") { startQuiz() }
         col.addView(quizButton)
         contactButton = Ui.button(this, "Please add this number", Ui.Kind.QUIET) { askContact() }
@@ -166,6 +170,12 @@ class MainActivity : Activity() {
                 vpnIntent?.let { startActivityForResult(it, 77) }
             }
         }
+        if (DataLimitRules.limitBytes(Store.policy(this)) != null) {
+            val vpnIntent = DnsFilterService.permissionIntent(this)
+            permRow("VPN permission (needed to stop mobile internet when today's data is used up; what you send is not read)", vpnIntent == null) {
+                vpnIntent?.let { startActivityForResult(it, 77) }
+            }
+        }
         renderCamera()
         renderCalls()
         val (trusted, contacts) = TrustedRules.fromPolicy(Store.policy(this))
@@ -184,9 +194,11 @@ class MainActivity : Activity() {
             notes.add("Remote camera: your parent turned it on. " + if (RemoteCamera.consent(this)) "You allowed it, so your parent can ask this phone for a photo or a short video (no sound). You always see it happen and can press Stop." else "It does nothing until you allow it in the Remote camera section.")
         }
         supportNote()?.let { notes.add(it) }
+        DataLimitRules.limitBytes(Store.policy(this))?.let { notes.add("Mobile data limit: ${DataUsage.mb(it)} a day. After that, mobile internet stops until tomorrow. Wi-Fi, calls and text messages still work.") }
         ExtrasRules.phoneFreeLine(Store.policy(this))?.let { notes.add(it) }
         if (ExtrasRules.sosPhone(Store.policy(this)) != null) notes.add("Danger help: press the power button 4 times quickly and your location is texted to your parent. Nothing shows on the screen.")
         contactButton.visibility = if (Store.policy(this)?.optBoolean("trustedContactsOnly", false) == true) android.view.View.VISIBLE else android.view.View.GONE
+        learnButton.visibility = if (Store.policy(this)?.optBoolean("learnEnabled", false) == true) android.view.View.VISIBLE else android.view.View.GONE
         quizButton.visibility = if (ExtrasRules.quizEnabled(Store.policy(this))) android.view.View.VISIBLE else android.view.View.GONE
         notes.add("The SOS button sends your parent an alert, with your location if you allow it.")
         if (Store.policy(this)?.optBoolean("locationSharingEnabled", false) == true) {

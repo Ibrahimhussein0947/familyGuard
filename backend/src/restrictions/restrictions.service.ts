@@ -85,14 +85,17 @@ export class RestrictionsService {
       // The parent's own "Unlock now", so both apps can say who paused the rules.
       parentUnlockUntil: parentUnlock?.toISOString() ?? null,
       quizEnabled: child.quizEnabled,
+      learnEnabled: child.learnEnabled,
       sosSmsPhone: child.sosSmsPhone,
+      // The phone cuts mobile internet once today's use reaches this. An unlock or a break does not lift it: data costs money.
+      dataLimitMb: child.dataLimitMb,
       phoneFree,
     };
     const shown = open ? body : {
       ...body, limits: [], schedules: [], blockedApps: [], websiteRules: [], webProtection: policyBlock(null),
       remoteCamera: { enabled: false, maxVideoSeconds: body.remoteCamera.maxVideoSeconds },
       callControls: { ...body.callControls, blockedNumbers: [], quiet: { ...body.callControls.quiet, enabled: false }, logEnabled: false },
-      locationSharingEnabled: false, trustedContactsOnly: false, removalPin: null, extraMinutesToday: 0, latestTimeRequest: null, supportBreakUntil: null, parentUnlockUntil: null, quizEnabled: false, sosSmsPhone: null, phoneFree: null,
+      locationSharingEnabled: false, trustedContactsOnly: false, removalPin: null, extraMinutesToday: 0, latestTimeRequest: null, supportBreakUntil: null, parentUnlockUntil: null, quizEnabled: false, learnEnabled: false, sosSmsPhone: null, phoneFree: null, dataLimitMb: null,
     };
     const final = { ...shown, controlsAllowed: open };
     return { ...final, signature: this.crypto.signJson(final) };

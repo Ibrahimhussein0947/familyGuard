@@ -1,0 +1,63 @@
+/** Turning stored questions into an exam paper and marking the answers. Pure, so it is unit tested. */
+import { shuffle } from './lessons';
+
+export interface ExamQuestion {
+  type: 'MULTIPLE_CHOICE' | 'TRUE_FALSE' | 'MATCHING' | 'SHORT_ANSWER' | 'ESSAY';
+  topic: string; text: string; why: string;
+  options: string[]; // choices; for matching, the right-hand sides in shuffled order
+  left?: string[]; // matching: the left-hand sides
+  answer?: number; // right choice
+  accept?: string; // short answer: "Oxygen | O2"; essay: what a good answer contains
+  pairs?: string[]; // matching: the right side of each left side
+  unverified?: boolean; // nobody has confirmed an answer: shown, never marked
+  from?: string; // where the question comes from, so practice is never mistaken for a past paper
+}
+export interface Given { choice?: number; text?: string; pairs?: string[] }
+
+const same = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim().replace(/[.!?።]+$/u, '').trim();
+
+export function origin(q: { origin?: string; examYear?: number | null; examType?: string | null; number?: string | null }) {
+  if (q.origin === 'AI_GENERATED') return 'AI practice question';
+  if (q.origin !== 'ORIGINAL') return 'Practice question';
+  return [q.examType ?? 'Examination', q.examYear, q.number && `question ${q.number}`].filter(Boolean).join(', ');
+}
+
+interface BankRow {
+  type: string; topic: string; text: string; explanation: string; options: string[]; answerIndex: number | null; answerText: string | null;
+  answerStatus?: string; origin?: string; examYear?: number | null; examType?: string | null; number?: string | null;
+}
+
+export function fromBankRow(q: BankRow, rand = Math.random): ExamQuestion {
+  const base = { type: q.type as ExamQuestion['type'], topic: q.topic, text: q.text, why: q.explanation, ...(q.origin ? { from: origin(q) } : {}) };
+  // the choices of an unanswered question keep the paper's order: there is no right one to move
+  if (q.answerStatus === 'UNVERIFIED') return { ...base, options: q.options, unverified: true };
+  if (q.type === 'MULTIPLE_CHOICE') {
+    const options = shuffle(q.options, rand);
+    return { ...base, options, answer: options.indexOf(q.options[q.answerIndex!]) };
+  }
+  if (q.type === 'TRUE_FALSE') return { ...base, options: q.options, answer: q.answerIndex! };
+  if (q.type === 'MATCHING') {
+    const split = q.options.map((o) => o.split('=').map((s) => s.trim()));
+    const pairs = split.map((p) => p[1]);
+    return { ...base, left: split.map((p) => p[0]), pairs, options: shuffle(pairs, rand) };
+  }
+  return { ...base, options: [], accept: q.answerText ?? '' };
+}
+
+/** What the child's phone gets: never the answers. */
+export const paper = (questions: ExamQuestion[]) => questions.map(({ type, text, options, left, from }) => ({ type, text, options, ...(left ? { left } : {}), ...(from ? { from } : {}) }));
+
+/** true or false, or null for an essay: a computer does not mark those here. */
+export function mark(q: ExamQuestion, given: Given | undefined): boolean | null {
+  if (q.type === 'ESSAY' || q.unverified) return null;
+  if (q.type === 'MATCHING') return q.pairs!.every((p, i) => given?.pairs?.[i] === p);
+  if (q.type === 'SHORT_ANSWER') return !!given?.text?.trim() && q.accept!.split('|').some((a) => same(a) === same(given.text!));
+  return given?.choice === q.answer;
+}
+
+export const rightAnswer = (q: ExamQuestion) =>
+  q.unverified ? 'No verified answer is available for this question'
+  : q.type === 'MATCHING' ? q.left!.map((l, i) => `${l} = ${q.pairs![i]}`).join(', ')
+    : q.type === 'SHORT_ANSWER' ? q.accept!.split('|')[0].trim()
+      : q.type === 'ESSAY' ? q.accept!
+        : q.options[q.answer!];

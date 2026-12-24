@@ -238,6 +238,7 @@ object Sync {
         val policy = Api.obj(c, "GET", "/device/policy")
         if (!v.policyAuthentic(policy)) { Store.log(c, "policy signature invalid, ignored"); return }
         Store.setPolicy(c, policy)
+        ChatNotice.check(c, policy)
         // Keep the DNS filter in line with the signed policy (e.g. after a reboot or a restart of the app).
         val wf = DnsFilterService.apply(c, policy) // idempotent: updates rules, starts or stops the tunnel as needed
         if (wf.code != lastWebsiteCode) { lastWebsiteCode = wf.code; if (!wf.verified) Store.log(c, "policy: website filter -> ${wf.code}") } // log changes only, not every pass
@@ -349,6 +350,7 @@ object Sync {
         WebProtection.clear(c); RemoteCamera.clear(c); CallControls.clear(c)
         for (pkg in Store.blocked(c)) Enforcement.unblock(c, pkg)
         GuardService.stop(c)
+        DnsFilterService.setCut(c, false)
         DnsFilterService.apply(c, null) // no rules: stops the website filter
         val res = JSONObject().put("verified", true).put("tier", Enforcement.tier(c)).put("code", "FAMILYGUARD_DATA_ERASED")
         Store.log(c, "[$id] EXECUTED erase of FamilyGuard data")
@@ -452,6 +454,7 @@ object Sync {
         GuardService.stop(c)
         WorkManager.getInstance(c).cancelUniqueWork(SyncWorker.NAME)
         Store.clearPairing(c)
+        DataLimit.check(c) // no policy any more: lifts a data-limit block
         RemovalProtection.release(c) // after clearing the pairing so the admin-disabled callback stays silent; now the app can be removed
     }
 }

@@ -24,6 +24,10 @@ export class RetentionService {
     const r = RETENTION;
     const out: Record<string, number> = {};
 
+    out.learning = (await this.prisma.learnSet.deleteMany({ where: { day: { lt: ago(r.usageDays) } } })).count;
+    out.learningReports = (await this.prisma.learningReport.deleteMany({ where: { createdAt: { lt: ago(r.usageDays) } } })).count;
+    out.learnExams = (await this.prisma.learnExam.deleteMany({ where: { day: { lt: ago(r.usageDays) } } })).count;
+    out.learnDocs = (await this.prisma.learnDoc.deleteMany({ where: { createdAt: { lt: ago(r.usageDays) } } })).count;
     out.dataUsage = (await this.prisma.appDataUsage.deleteMany({ where: { usageDate: { lt: ago(r.usageDays) } } })).count;
     out.usage = (await this.prisma.applicationUsage.deleteMany({ where: { usageDate: { lt: ago(r.usageDays) } } })).count;
     out.locations = (await this.prisma.deviceLocation.deleteMany({ where: { capturedAt: { lt: ago(r.locationDays) } } })).count;

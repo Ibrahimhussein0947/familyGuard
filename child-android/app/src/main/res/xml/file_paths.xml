@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- only the one homework photo, taken by the camera app and deleted once read -->
+    <cache-path name="homework" path="." />
+</paths>

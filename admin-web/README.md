@@ -20,7 +20,7 @@ for 15 minutes. `ADMIN` can also block and unblock websites on the shared intern
 Sessions last 30 minutes, or 12 hours with "Keep me signed in". Closing the tab ends them in that browser.
 
 ## Deploy
-Serve `index.html`, `app.js`, `config.js` and `style.css` from any static HTTPS host, set the API address in `config.js`,
+Serve `index.html`, `app.js`, `dataset.js`, `config.js` and `style.css` from any static HTTPS host, set the API address in `config.js`,
 and add the panel's origin to the API's `CORS_ORIGINS`.
 
 ## Who controls, plans and payments (ADMIN only)
@@ -28,3 +28,23 @@ and add the panel's origin to the API's `CORS_ORIGINS`.
 - **Families → Who controls**: the adults on the account with their last sign-in, the children's phones, and the last 50 control actions with the app used and the IP address. An IP is a network address, not a map position. Actions recorded before this feature have no IP. Behind a reverse proxy, start the API with `TRUST_PROXY=1` or every row shows the proxy's address.
 - **Plans**: change names, prices, currency and child limits.
 - **Families → Record payment**: a record of money already received. Nothing is charged. It starts or extends the paid period; when that ends the family drops to the free limits. **Payments** shows totals and lets a mistake be cancelled.
+
+## Lessons
+Roles: `EDUCATION_ADMIN` adds material and questions, `CONTENT_REVIEWER` approves them, `ADMIN` does both. SUPPORT has no access.
+PDF upload: at most 10 MB and 200 pages, text PDFs only (not scans). Page numbers are the PDF page positions.
+
+Add lesson text for grades 1-12 (grades outside 5-8 appear to children once they have approved work) with the book name and page markers like `[page 12]`. It is split into passages that wait for review.
+The learning tutor uses only approved passages and shows their source. Editing a passage sends it back to review.
+Add only text you have permission to use.
+
+## AI Educational Dataset Manager
+**Classes**: make your own categories for each grade ("Biology videos", "Revision posters"), copy them to other grades, and add videos (MP4, WebM), audio (MP3, M4A), pictures or documents straight into one, in lesson order. Students see published material in their class library. The AI cannot watch a video: it learns only from the description or transcript you write.
+Media files are saved on the API server in `MEDIA_DIR` (default `media/`). In production mount a persistent disk there and back it up with the database.
+Upload books, examination papers, answer keys and question sheets (PDF, .docx, .xlsx, CSV, text, JPEG or PNG; 10 MB each, several at once).
+`EDUCATION_ADMIN` uploads and corrects, `CONTENT_REVIEWER` approves and publishes, `ADMIN` does both.
+
+- **Flow**: Uploaded → Needs review → Approved → Published → Archived (or Rejected). Students only ever see published material, and only when the usage rights are owned, licensed, open or public domain.
+- **Answers**: an answer found inside a paper is shown as a suggestion. It is marked against students only after a reviewer confirms it or an answer key is applied. Without one the question is shown as "no verified answer" and not scored.
+- **Versions**: upload a new version instead of changing published material. Any earlier approved version can be restored.
+- **Without `ANTHROPIC_API_KEY`**: text PDFs, Word, Excel and CSV are still read, but scans and pictures cannot be, topics must be typed by hand, and tutor testing is off.
+- **Model training**: nothing is trained automatically. "Export training data" (ADMIN) downloads published, verified questions from resources whose licence allows it, with no student data.

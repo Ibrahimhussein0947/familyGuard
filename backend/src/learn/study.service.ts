@@ -1,0 +1,215 @@
+import { BadRequestException, ConflictException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { PrismaService } from '../common/prisma.service';
+import { isoDate } from '../common/time';
+import { AcademicService } from './academic.service';
+import { LearnService } from './learn.service';
+import { bankQuestions, shuffle, Subject, SUBJECT_NAMES, SUBJECTS, TOPICS } from './lessons';
+import { ExamQuestion, fromBankRow, Given, mark, paper, rightAnswer } from './marking';
+import { improved, MIXED, topicLevels } from './mastery';
+import { earnedBadges, MINUTES_PER_TASK, TopicState, weekPlan } from './planner';
+import { PlanDto, StartExamDto, StartPaperDto } from './study.dto';
+import { SHAREABLE } from './dataset.dto';
+import { UNCLASSIFIED } from './analysis';
+
+const DAY = 86_400_000;
+export const EXAMS_PER_DAY = 5;
+export const MIN_QUESTIONS = 5;
+const SECONDS_PER_QUESTION = 90;
+const ESSAY_SECONDS = 300;
+const GRACE_MS = 60_000;
+const PRACTICE_SECONDS = 12 * 3600; // untimed practice may be left and finished later the same day
+const named = (subject: string) => SUBJECT_NAMES[subject as Subject] ?? subject.charAt(0).toUpperCase() + subject.slice(1);
+
+/** Exams, the study plan and achievements. */
+@Injectable()
+export class StudyService {
+  constructor(private readonly prisma: PrismaService, private readonly learn: LearnService, private readonly academic: AcademicService) {}
+
+  private async history(childId: string) {
+    const rows = await this.prisma.learnExam.findMany({ where: { childId, submittedAt: { not: null } }, orderBy: { submittedAt: 'desc' }, take: 20, select: { subject: true, topic: true, score: true, outOf: true, late: true, day: true } });
+    return rows.map((e) => ({ ...e, name: named(e.subject), day: isoDate(e.day) }));
+  }
+
+  async exams(childId: string) {
+    const { grade } = await this.learn.studying(childId);
+    return { topics: (await this.learn.catalogue()).get(grade) ?? null, history: await this.history(childId) };
+  }
+
+  /** Reviewed questions first. A whole-subject exam may be filled up from the built-in English bank; a topic or difficulty may not. */
+  async start(childId: string, dto: StartExamDto) {
+    const { grade, day } = await this.learn.studying(childId);
+    if ((await this.prisma.learnExam.count({ where: { childId, day } })) >= EXAMS_PER_DAY) throw new ConflictException('That is enough exams for today. Come back tomorrow.');
+    const rows = await this.prisma.learningQuestion.findMany({
+      where: { grade, subject: dto.subject, language: dto.language, status: 'APPROVED', live: true, hasFigure: false, answerStatus: { not: 'UNVERIFIED' }, ...(dto.topic ? { topic: dto.topic } : {}), ...(dto.difficulty ? { difficulty: dto.difficulty } : {}) },
+    });
+    const questions: ExamQuestion[] = shuffle(rows, Math.random).slice(0, dto.length).map((q) => fromBankRow(q));
+    if (!dto.topic && !dto.difficulty && dto.language === 'en' && TOPICS[grade]) {
+      const seen = new Set(questions.map((q) => q.text));
+      for (let tries = 0; tries < 20 && questions.length < dto.length; tries++) {
+        for (const q of bankQuestions(grade, dto.subject)) {
+          if (questions.length >= dto.length || seen.has(q.text)) continue;
+          seen.add(q.text);
+          questions.push({ type: 'MULTIPLE_CHOICE', topic: MIXED, text: q.text, why: q.why, options: q.options, answer: q.answer });
+        }
+      }
+    }
+    if (questions.length < MIN_QUESTIONS) throw new ServiceUnavailableException('There are not enough questions for that exam yet. Try the whole subject.');
+    const seconds = questions.reduce((n, q) => n + (q.type === 'ESSAY' ? ESSAY_SECONDS : SECONDS_PER_QUESTION), 0);
+    const exam = await this.prisma.learnExam.create({
+      data: { childId, day, subject: dto.subject, topic: dto.topic ?? null, difficulty: dto.difficulty ?? null, questions: questions as unknown as Prisma.InputJsonValue, endsAt: new Date(Date.now() + seconds * 1000) },
+    });
+    return { id: exam.id, seconds, questions: paper(questions) };
+  }
+
+  /** Published examination papers for this class, with this child's earlier attempts. */
+  async papers(childId: string) {
+    const { grade } = await this.learn.studying(childId);
+    const papers = await this.prisma.eduResource.findMany({
+      where: { grade, status: 'PUBLISHED', category: { startsWith: 'EXAM_' }, rights: { in: [...SHAREABLE] } },
+      orderBy: [{ examYear: 'desc' }, { title: 'asc' }], take: 200, omit: { pages: true },
+    });
+    const ids = papers.map((p) => p.id);
+    const [counts, attempts] = await Promise.all([
+      this.prisma.learningQuestion.groupBy({ by: ['resourceId'], where: { resourceId: { in: ids }, live: true, status: 'APPROVED', hasFigure: false }, _count: true }),
+      this.prisma.learnExam.findMany({ where: { childId, resourceId: { not: null }, submittedAt: { not: null } }, orderBy: { submittedAt: 'asc' }, select: { resourceId: true, mode: true, score: true, outOf: true, late: true, day: true } }),
+    ]);
+    // earlier versions of a paper count as the same paper when comparing attempts
+    const versions = await this.prisma.eduResource.findMany({ where: { groupId: { in: papers.map((p) => p.groupId) } }, select: { id: true, groupId: true } });
+    return {
+      papers: papers.map((p) => ({
+        id: p.id, title: p.title, examType: p.examType, examYear: p.examYear, subject: p.subject, name: named(p.subject),
+        questions: counts.find((c) => c.resourceId === p.id)?._count ?? 0, minutes: p.durationMinutes,
+        attempts: attempts.filter((a) => versions.some((v) => v.groupId === p.groupId && v.id === a.resourceId))
+          .map((a) => ({ mode: a.mode, score: a.score, outOf: a.outOf, late: a.late, day: isoDate(a.day) })),
+      })).filter((p) => p.questions),
+    };
+  }
+
+  async startPaper(childId: string, resourceId: string, dto: StartPaperDto) {
+    const { grade, day } = await this.learn.studying(childId);
+    const resource = await this.prisma.eduResource.findFirst({ where: { id: resourceId, grade, status: 'PUBLISHED', category: { startsWith: 'EXAM_' }, rights: { in: [...SHAREABLE] } }, omit: { pages: true } });
+    if (!resource) throw new NotFoundException('That paper is not available.');
+    if ((await this.prisma.learnExam.count({ where: { childId, day } })) >= EXAMS_PER_DAY) throw new ConflictException('That is enough exams for today. Come back tomorrow.');
+    const rows = await this.prisma.learningQuestion.findMany({ where: { resourceId, live: true, status: 'APPROVED', hasFigure: false }, take: 200 });
+    if (!rows.length) throw new ServiceUnavailableException('That paper has no questions yet.');
+    rows.sort((a, b) => (Number(a.number) || 9999) - (Number(b.number) || 9999)); // the order of the paper
+    const questions = rows.map((q) => fromBankRow(q));
+    const timed = resource.durationMinutes ? resource.durationMinutes * 60 : questions.reduce((n, q) => n + (q.type === 'ESSAY' ? ESSAY_SECONDS : SECONDS_PER_QUESTION), 0);
+    const seconds = dto.mode === 'MOCK' ? timed : PRACTICE_SECONDS;
+    const exam = await this.prisma.learnExam.create({
+      data: { childId, day, subject: resource.subject, resourceId, mode: dto.mode, questions: questions as unknown as Prisma.InputJsonValue, endsAt: new Date(Date.now() + seconds * 1000) },
+    });
+    return { id: exam.id, title: resource.title, mode: dto.mode, seconds: dto.mode === 'MOCK' ? seconds : null, questions: paper(questions) };
+  }
+
+  /** For each topic that went wrong: the steps to take, saying which of them there is material for. */
+  private async recommend(grade: number, subject: string, topics: string[]) {
+    return Promise.all(topics.filter((t) => t !== UNCLASSIFIED).slice(0, 5).map(async (topic) => {
+      const [lessons, questions, papers] = await Promise.all([
+        this.prisma.learningPassage.count({ where: { grade, subject, topic, status: 'APPROVED' } }),
+        this.prisma.learningQuestion.count({ where: { grade, subject, topic, status: 'APPROVED', live: true, hasFigure: false, answerStatus: { not: 'UNVERIFIED' } } }),
+        this.prisma.learningQuestion.findMany({ where: { grade, subject, topic, live: true, origin: 'ORIGINAL', resourceId: { not: null } }, distinct: ['resourceId'], select: { resourceId: true } }),
+      ]);
+      const tutored = (SUBJECTS as readonly string[]).includes(subject);
+      return {
+        topic,
+        steps: [
+          { step: 'LESSON', text: `Study a lesson on ${topic}`, ready: tutored && lessons > 0 },
+          { step: 'GUIDED', text: `Work through ${topic} with the tutor`, ready: tutored },
+          { step: 'PRACTICE', text: `Practise more ${topic} questions`, ready: tutored && questions >= MIN_QUESTIONS },
+          { step: 'ASSESSMENT', text: `Take a test on ${topic}`, ready: tutored && questions >= MIN_QUESTIONS },
+          { step: 'EXAM', text: 'Try another examination paper with this topic', ready: papers.length > 1 },
+        ],
+      };
+    }));
+  }
+
+  async submit(childId: string, examId: string, answers: Given[]) {
+    const { day, grade } = await this.learn.studying(childId);
+    const exam = await this.prisma.learnExam.findFirst({ where: { id: examId, childId } });
+    if (!exam) throw new NotFoundException('Start a new exam.');
+    const questions = exam.questions as unknown as ExamQuestion[];
+    if (answers.length > questions.length) throw new BadRequestException('Too many answers.');
+    const marks = questions.map((q, i) => mark(q, answers[i]));
+    const results = questions.flatMap((q, i) => (marks[i] === null ? [] : [{ topic: q.topic, correct: marks[i]! }]));
+    const score = results.filter((r) => r.correct).length;
+    const late = exam.mode !== 'PRACTICE' && Date.now() > exam.endsAt.getTime() + GRACE_MS;
+    const claimed = await this.prisma.learnExam.updateMany({ where: { id: exam.id, submittedAt: null }, data: { submittedAt: new Date(), results, score, outOf: results.length, late } });
+    if (claimed.count !== 1) throw new ConflictException('This exam was already handed in.');
+    // counts as a day studied, like a practice set
+    await this.prisma.learnSet.create({ data: { childId, day, kind: 'EXAM', subject: exam.subject, topic: 'Exam', answers: [], notes: [] } });
+    const badges = await this.award(childId, day);
+    const missed = [...new Set(results.filter((r) => !r.correct && r.topic !== MIXED).map((r) => r.topic))];
+    return {
+      score, outOf: results.length, late, newBadges: badges, revise: missed,
+      recommendations: await this.recommend(grade, exam.subject, missed),
+      review: questions.map((q, i) => ({ text: q.text, type: q.type, from: q.from, verified: !q.unverified, correct: marks[i], answer: rightAnswer(q), why: q.why })),
+    };
+  }
+
+  /** Records any achievement newly reached and returns just those. */
+  async award(childId: string, day: Date): Promise<string[]> {
+    const since = new Date(day.getTime() - 89 * DAY);
+    const rows = await this.prisma.learnSet.findMany({ where: { childId, day: { gte: since }, kind: { not: 'WISH' } }, select: { kind: true, day: true } });
+    const days = new Set(rows.map((r) => r.day.getTime()));
+    let streak = 0;
+    for (let t = day.getTime(); days.has(t); t -= DAY) streak++;
+    const recent = new Date(day.getTime() - 13 * DAY);
+    const [all, now, past, exams, goals] = await Promise.all([
+      this.academic.history(childId, since), this.academic.history(childId, new Date(day.getTime() - 6 * DAY), day),
+      this.academic.history(childId, recent, new Date(day.getTime() - 7 * DAY)),
+      this.prisma.learnExam.findMany({ where: { childId, submittedAt: { not: null } }, select: { score: true, outOf: true } }),
+      this.academic.goals(childId, day),
+    ]);
+    const codes = earnedBadges({
+      sets: rows.filter((r) => r.kind === 'PRACTICE').length, streak, strong: topicLevels(all).filter((t) => t.level === 'STRONG').length,
+      improved: improved(now, past).length, exams: exams.length,
+      bestExam: Math.max(0, ...exams.map((e) => (e.outOf && e.outOf >= MIN_QUESTIONS ? (100 * e.score!) / e.outOf : 0))),
+      goalsMet: goals.filter((g) => g.done >= g.target).length,
+    });
+    const have = new Set((await this.prisma.learnBadge.findMany({ where: { childId }, select: { code: true } })).map((b) => b.code));
+    const fresh = codes.filter((c) => !have.has(c));
+    if (fresh.length) await this.prisma.learnBadge.createMany({ data: fresh.map((code) => ({ childId, code })), skipDuplicates: true });
+    return fresh;
+  }
+
+  async badges(childId: string) {
+    await this.learn.studying(childId);
+    return { badges: (await this.prisma.learnBadge.findMany({ where: { childId }, orderBy: { earnedAt: 'asc' }, select: { code: true } })).map((b) => b.code) };
+  }
+
+  async plan(childId: string) {
+    const { grade, day } = await this.learn.studying(childId);
+    const saved = await this.prisma.studyPlan.findUnique({ where: { childId } });
+    const minutes = saved?.minutesPerDay ?? 30;
+    const exams = ((saved?.exams ?? []) as { subject: string; date: string }[]).filter((e) => e.date >= isoDate(day));
+    const topics = (await this.learn.catalogue()).get(grade) ?? { math: [], english: [], science: [] };
+    const since = new Date(day.getTime() - 89 * DAY);
+    // worked out from what was done before today, so today's tasks stay on the list and can be ticked
+    const before = await this.academic.history(childId, since, new Date(day.getTime() - DAY));
+    const states: TopicState[] = topicLevels(before).filter((t) => topics[t.subject as Subject]?.includes(t.topic)).map((t) => ({
+      ...t, last: Math.floor(Math.max(...before.filter((r) => r.subject === t.subject && r.topic === t.topic).map((r) => r.at)) / DAY) * DAY,
+    }));
+    const week = weekPlan(day.getTime(), minutes, exams, topics, states);
+    const today = await this.prisma.learnSet.findMany({ where: { childId, day, kind: 'PRACTICE', correct: { not: null } }, select: { subject: true, topic: true } });
+    // a mixed set (no questions for that one topic yet) ticks one task of its subject
+    const spare = SUBJECTS.map((s) => [s, today.filter((t) => t.subject === s && t.topic === MIXED).length] as const);
+    const left = new Map<string, number>(spare);
+    const tasks = week[0].tasks.map((t) => {
+      let done = today.some((d) => d.subject === t.subject && d.topic === t.topic);
+      if (!done && left.get(t.subject)! > 0) { left.set(t.subject, left.get(t.subject)! - 1); done = true; }
+      return { ...t, done };
+    });
+    return { minutesPerDay: minutes, exams, minutesPerTask: MINUTES_PER_TASK, days: [{ ...week[0], tasks }, ...week.slice(1)] };
+  }
+
+  async savePlan(childId: string, dto: PlanDto) {
+    const { day } = await this.learn.studying(childId);
+    if (dto.exams.some((e) => e.date < isoDate(day))) throw new BadRequestException('An exam date is in the past.');
+    if (new Set(dto.exams.map((e) => e.subject)).size !== dto.exams.length) throw new BadRequestException('One exam date for each subject.');
+    const data = { minutesPerDay: dto.minutesPerDay, exams: dto.exams.map((e) => ({ subject: e.subject, date: e.date })) };
+    await this.prisma.studyPlan.upsert({ where: { childId }, create: { childId, ...data }, update: data });
+    return this.plan(childId);
+  }
+}

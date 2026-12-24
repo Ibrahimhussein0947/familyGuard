@@ -26,6 +26,8 @@ CMD ["npx", "prisma", "migrate", "deploy"]
 # `runtime` stage below stays the strict one for platforms that can run the `migrate` image as a separate job.
 FROM build AS fly
 ENV NODE_ENV=production PORT=3000
+# videos and pictures staff upload; mount a persistent volume here (MEDIA_DIR)
+RUN mkdir -p media && chown node:node media
 USER node
 EXPOSE 3000
 CMD ["node", "dist/main.js"]
@@ -48,6 +50,7 @@ COPY package.json ./
 # bundled libraries (tar, cross-spawn, ...) otherwise show up as vulnerabilities in the image scan.
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
     /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg /opt/yarn-*
+RUN mkdir -p media && chown node:node media
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \

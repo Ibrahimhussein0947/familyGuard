@@ -25,6 +25,7 @@ import { WebProtectionModule } from './web-protection/web-protection.module';
 import { RemoteCameraModule } from './remote-camera/remote-camera.module';
 import { CallsModule } from './calls/calls.module';
 import { ExtrasModule } from './extras/extras.module';
+import { LearnModule } from './learn/learn.module';
 import { BillingController } from './billing/billing.controller';
 import { BillingService } from './billing/billing.service';
 import { CheckoutController } from './billing/checkout.controller';
@@ -44,7 +45,7 @@ import { ReleaseService } from './devices/release.service';
       skipIf: () => process.env.FG_DISABLE_THROTTLE === '1',
     }),
     ScheduleModule.forRoot(),
-    CommonModule, RetentionModule, AuthModule, FamiliesModule, DevicesModule, CommandsModule, RestrictionsModule, ScreenTimeModule, ReportsModule, InsightsModule, LocationModule, SafetyModule, FindModule, AiModule, CamerasModule, WebProtectionModule, RemoteCameraModule, CallsModule, ExtrasModule,
+    CommonModule, RetentionModule, AuthModule, FamiliesModule, DevicesModule, CommandsModule, RestrictionsModule, ScreenTimeModule, ReportsModule, InsightsModule, LocationModule, SafetyModule, FindModule, AiModule, CamerasModule, WebProtectionModule, RemoteCameraModule, CallsModule, ExtrasModule, LearnModule,
   ],
   controllers: [AdminController, AdminLoginController, PlansController, ParentComplaintsController, ChildComplaintsController, AdminComplaintsController, BillingController, CheckoutController, ReleaseController],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }, AdminService, AdminAuthGuard, ReleaseService, ComplaintsService, StaffAlertService, BillingService, CheckoutService, TelebirrClient],

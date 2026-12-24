@@ -242,10 +242,13 @@ function fill(title, text, fields) {
   const inputs = fields.map((f) => {
     let input;
     if (f.options) input = el('select', { name: f.name }, ...f.options.map(([value, label]) => el('option', { value }, label)));
+    else if (f.multiline) { input = el('textarea', { name: f.name, rows: String(f.rows || 12) }); input.required = !f.optional; input.value = f.value || ''; }
     else input = el('input', { name: f.name, type: f.type || 'text' });
-    if (f.type === 'checkbox') input.checked = f.value;
-    else if (!f.options) {
-      input.required = true;
+    if (f.options && f.value !== undefined) input.value = String(f.value);
+    if (f.type === 'file') { input.accept = f.accept; input.required = true; input.multiple = !!f.multiple; }
+    else if (f.type === 'checkbox') input.checked = f.value;
+    else if (!f.options && !f.multiline) {
+      input.required = !f.optional;
       if (f.type === 'number') { input.step = f.step || '1'; input.min = '0'; }
       if (f.value !== undefined) input.value = f.value;
     }
@@ -262,7 +265,7 @@ function fill(title, text, fields) {
   return new Promise((resolve) => dialog.addEventListener('close', () => {
     const ok = dialog.returnValue === 'ok';
     dialog.remove();
-    const value = ([f, i]) => (f.type === 'checkbox' ? i.checked : f.type === 'number' ? Number(i.value) : i.value.trim());
+    const value = ([f, i]) => (f.type === 'file' ? (f.multiple ? [...i.files] : i.files[0]) : f.type === 'checkbox' ? i.checked : f.type === 'number' ? Number(i.value) : i.value.trim());
     resolve(ok ? Object.fromEntries(inputs.map((pair) => [pair[0].name, value(pair)])) : null);
   }, { once: true }));
 }
@@ -356,7 +359,123 @@ async function showControl(family) {
   } catch (e) { $('#message').textContent = e.message; }
 }
 
+const SUBJECT_NAMES = { math: 'Math', english: 'English', science: 'General Science' };
+const TYPE_NAMES = { MULTIPLE_CHOICE: 'Multiple choice', TRUE_FALSE: 'True or false', MATCHING: 'Matching', SHORT_ANSWER: 'Short answer', ESSAY: 'Essay' };
+let learningTab = 'material';
+const canWrite = () => role === 'ADMIN' || role === 'EDUCATION_ADMIN';
+const canReview = () => role === 'ADMIN' || role === 'CONTENT_REVIEWER';
+
+const placeFields = (p = {}) => [
+  { name: 'grade', label: 'Grade', options: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((g) => [String(g), `Grade ${g}`]), value: p.grade || 5 },
+  { name: 'subject', label: 'Subject', options: Object.entries(SUBJECT_NAMES), value: p.subject },
+  { name: 'topic', label: 'Topic (use the name the child sees to link practice to it)', value: p.topic },
+  { name: 'chapter', label: 'Chapter (optional)', value: p.chapter || '', optional: true },
+  { name: 'objective', label: 'Learning objective (optional)', value: p.objective || '', optional: true },
+];
+
+async function addMaterial(pdf) {
+  const values = await fill(pdf ? 'Upload a PDF' : 'Add lesson material', `It waits for review before the tutor may use it. Only add text you have permission to use.${pdf ? ' At most 10 MB and 200 pages. Scanned pages (pictures) cannot be read.' : ''}`, [
+    { name: 'country', label: 'Country', value: 'Ethiopia' },
+    { name: 'curriculum', label: 'Curriculum', value: 'Ethiopian National Curriculum' },
+    ...placeFields(),
+    { name: 'source', label: 'Book or handout name' },
+    pdf ? { name: 'file', label: 'PDF file', type: 'file', accept: 'application/pdf' } : { name: 'text', label: 'Text. Put [page 12] on its own line before each page.', multiline: true },
+  ]);
+  if (!values) return;
+  try {
+    let r;
+    if (pdf) {
+      $('#message').textContent = 'Reading the PDF...';
+      const form = new FormData();
+      for (const [key, value] of Object.entries(values)) form.append(key, value);
+      const res = await fetch(`${window.API_BASE}/admin/learning/pdf`, { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: form });
+      r = await res.json();
+      if (!res.ok) throw new Error([r.message].flat().join(', '));
+    } else r = await api('/admin/learning', { ...values, grade: Number(values.grade) });
+    await load();
+    $('#message').textContent = `Added ${r.added} passage(s) for review${r.duplicates ? `; ${r.duplicates} were already there` : ''}${r.emptyPages ? `; ${r.emptyPages} page(s) had no text` : ''}`;
+  } catch (e) { $('#message').textContent = e.message; }
+}
+
+async function editQuestion(q) {
+  const v = await fill(q ? 'Correct this question' : 'Add a question', 'It waits for review before a child can see it. Practice uses multiple choice and true or false; the other types are kept for exams.', [
+    ...placeFields(q || {}),
+    { name: 'language', label: 'Language', options: [['en', 'English'], ['am', 'Amharic'], ['om', 'Afaan Oromo']], value: q?.language },
+    { name: 'difficulty', label: 'Difficulty', options: [['EASY', 'Easy'], ['MEDIUM', 'Medium'], ['HARD', 'Hard']], value: q?.difficulty || 'MEDIUM' },
+    { name: 'type', label: 'Type', options: Object.entries(TYPE_NAMES), value: q?.type },
+    { name: 'text', label: 'Question', multiline: true, rows: 3, value: q?.text },
+    { name: 'options', label: 'Choices, one per line. Matching: left = right. Not needed for true/false, short answer or essay.', multiline: true, rows: 5, optional: true, value: q?.options?.join('\n') },
+    { name: 'right', label: 'Right answer. Multiple choice: the line number. True/false: true or false. Short answer: the answer (separate accepted spellings with |). Essay: what it must contain. Matching: leave empty.', optional: true,
+      value: !q ? '' : q.answerIndex === null ? q.answerText || '' : q.type === 'TRUE_FALSE' ? (q.answerIndex === 0 ? 'true' : 'false') : String(q.answerIndex + 1) },
+    { name: 'explanation', label: 'Explanation the child reads', multiline: true, rows: 3, value: q?.explanation },
+    { name: 'source', label: 'Reference (optional)', value: q?.source || '', optional: true },
+  ]);
+  if (!v) return;
+  const { right, ...body } = v;
+  body.grade = Number(v.grade);
+  body.options = v.options.split('\n').map((o) => o.trim()).filter(Boolean);
+  if (v.type === 'MULTIPLE_CHOICE' && right) body.answerIndex = Number(right) - 1;
+  else if (v.type === 'TRUE_FALSE') body.answerIndex = { true: 0, false: 1 }[right.toLowerCase()];
+  else if (right) body.answerText = right;
+  await change(() => api(`/admin/learning/questions${q ? `/${q.id}` : ''}`, body, q ? 'PUT' : 'POST'), 'Saved for review');
+}
+
+function learningPage(...content) {
+  const tab = (name, label) => el('button', { ...(learningTab === name && { class: 'on' }), onclick: () => { learningTab = name; page = 1; load(); } }, label);
+  return el('div', {}, el('div', { class: 'actions' }, tab('material', 'Material'), tab('questions', 'Questions'), tab('reports', 'Reported answers'), tab('overview', 'Coverage')), ...content);
+}
+
+const reviewButtons = (path, item, what) => {
+  if (!canReview()) return [];
+  const button = (status, label) => el('button', { onclick: () => change(() => api(`/admin/learning/${path}${item.id}/review`, { status }), `${what} ${status.toLowerCase()}`) }, label);
+  return [item.status !== 'APPROVED' && button('APPROVED', 'Approve'), item.status === 'DRAFT' && button('REJECTED', 'Reject'), item.status === 'APPROVED' && button('ARCHIVED', 'Archive')].filter(Boolean);
+};
+
 const views = {
+  /** What the tutor may teach from, the question bank, wrong answers and gaps. Only approved work reaches a child. */
+  async learning(data) {
+    const wrap = (text) => el('div', { class: 'wrap' }, text);
+    if (learningTab === 'overview') {
+      const card = (label, value) => el('div', { class: 'card' }, el('b', {}, String(value)), el('span', {}, label));
+      const gaps = data.topics.filter((t) => !t.passages || t.questions < 5);
+      return learningPage(el('div', { class: 'cards' }, card('Approved books and handouts', data.approvedSources), card('Approved passages', data.approvedPassages),
+        card('Passages waiting', data.waitingPassages), card('Approved questions', data.approvedQuestions), card('Questions waiting', data.waitingQuestions),
+        card('Reported answers open', data.openReports), card('Topics with material', `${data.topicsCovered} of ${data.topicsTotal}`)),
+      el('h2', {}, 'Topics that need more (no material, or under 5 questions)'),
+      table(['Grade', 'Subject', 'Topic', 'Passages', 'Questions'], gaps.map((t) => [String(t.grade), SUBJECT_NAMES[t.subject], t.topic, String(t.passages), String(t.questions)])),
+      el('h2', {}, 'Latest changes'),
+      table(['When', 'Action', 'Detail'], data.history.map((h) => [date(h.at), h.action.replace('ADMIN_', '').replaceAll('_', ' ').toLowerCase(), h.detail])));
+    }
+    if (learningTab === 'reports') {
+      const close = (r, status, label) => el('button', { onclick: () => change(() => api(`/admin/learning/reports/${r.id}/review`, { status }), `Report ${status.toLowerCase()}`) }, label);
+      return learningPage(el('p', {}, 'A child said these tutor answers look wrong. Correct the lesson material, then close the report.'),
+        table(['Where', 'Question', 'Answer the tutor gave', 'Status'], data.items.map((r) => [wrap(`Grade ${r.grade} ${SUBJECT_NAMES[r.subject]}, ${date(r.createdAt)}`), wrap(r.question),
+          el('div', { class: 'wrap passage' }, r.answer),
+          el('span', { class: 'actions' }, el('span', {}, r.status), ...(r.status === 'OPEN' && canReview() ? [close(r, 'FIXED', 'Fixed'), close(r, 'DISMISSED', 'Dismiss')] : []))])));
+    }
+    if (learningTab === 'questions') {
+      return learningPage(canWrite() ? el('button', { onclick: () => editQuestion(null) }, 'Add question') : el('span', {}),
+        table(['Where', 'Question and answer', 'Type', 'Status', 'Actions'], data.items.map((q) => [
+          wrap(`Grade ${q.grade} ${SUBJECT_NAMES[q.subject] || q.subject}: ${q.topic}`),
+          el('div', { class: 'wrap passage' }, [q.text, ...q.options.map((o, i) => `${i + 1}. ${o}${i === q.answerIndex ? '  (right)' : ''}`), q.answerText && `Answer: ${q.answerText}`, `Why: ${q.explanation}`, q.source && `Reference: ${q.source}`].filter(Boolean).join('\n')),
+          `${TYPE_NAMES[q.type]}, ${q.difficulty.toLowerCase()}, ${q.language}`, q.status,
+          el('span', { class: 'actions' }, ...reviewButtons('questions/', q, 'Question'), el('button', { onclick: () => editQuestion(q) }, 'Edit'))])));
+    }
+    const edit = (p) => el('button', {
+      onclick: async () => {
+        const v = await fill('Correct this passage', 'It will need approval again.', [{ name: 'text', label: 'Text', multiline: true, value: p.text }]);
+        if (v) await change(() => api(`/admin/learning/${p.id}`, v, 'PUT'), 'Saved for review');
+      },
+    }, 'Edit');
+    const draft = (p) => el('button', { onclick: () => change(() => api('/admin/learning/questions/generate', { passageId: p.id }), 'Draft questions added for review') }, 'Draft questions (AI)');
+    return learningPage(canWrite() ? el('div', { class: 'actions' }, el('button', { onclick: () => addMaterial(false) }, 'Add text'), el('button', { onclick: () => addMaterial(true) }, 'Upload PDF')) : el('span', {}),
+      table(['Where', 'Source', 'Text', 'Status', 'Actions'], data.items.map((p) => [
+        wrap(`Grade ${p.grade} ${SUBJECT_NAMES[p.subject] || p.subject}: ${p.topic}${p.chapter ? `, chapter ${p.chapter}` : ''} (${p.country}, ${p.curriculum})`),
+        wrap(p.page ? `${p.source}, page ${p.page}` : p.source),
+        el('div', { class: 'wrap passage' }, p.text),
+        p.status,
+        el('span', { class: 'actions' }, ...reviewButtons('', p, 'Passage'), edit(p), ...(p.status === 'APPROVED' && canWrite() ? [draft(p)] : []))])));
+  },
   async health() {
     const [stats, commands] = await Promise.all([api('/admin/stats'), api('/admin/command-health')]);
     const card = (label, value) => el('div', { class: 'card' }, el('b', {}, String(value)), el('span', {}, label));
@@ -430,7 +549,7 @@ const views = {
 
 async function load() {
   const current = view;
-  const paged = current !== 'health' && current !== 'plans' && current !== 'breaks';
+  const paged = current !== 'health' && current !== 'dataset' && current !== 'plans' && current !== 'breaks' && !(current === 'learning' && learningTab === 'overview');
   $('#message').textContent = 'Loading...';
   $('#search').hidden = !['users', 'families', 'domains'].includes(current);
   $('#search').q.placeholder = current === 'domains' ? 'Search websites' : 'Search by email';
@@ -438,7 +557,8 @@ async function load() {
   document.querySelectorAll('nav button').forEach((b) => b.classList.toggle('on', b.dataset.view === current));
   try {
     const query = new URLSearchParams({ page, ...(search && { search }) });
-    const data = paged ? await api(`/admin/${current}?${query}`) : current === 'plans' ? await api('/admin/plans') : null;
+    const path = current === 'learning' ? `learning${learningTab === 'material' ? '' : `/${learningTab}`}` : current;
+    const data = paged ? await api(`/admin/${path}?${query}`) : current === 'plans' ? await api('/admin/plans') : current === 'learning' ? await api(`/admin/${path}`) : null;
     const node = await views[current](data);
     if (current !== view || !token) return; // the person moved on while we were loading
     $('#content').replaceChildren(node);
@@ -474,12 +594,14 @@ async function start(session) {
   token = session.accessToken;
   role = session.role;
   $('#who').textContent = `${session.email} (${role})`;
-  document.querySelectorAll('[data-admin]').forEach((node) => { node.hidden = role !== 'ADMIN'; });
+  const contentOnly = role === 'EDUCATION_ADMIN' || role === 'CONTENT_REVIEWER';
+  document.querySelectorAll('nav button').forEach((b) => { const content = b.dataset.view === 'learning' || b.dataset.view === 'dataset';
+    b.hidden = contentOnly ? !content : (b.hasAttribute('data-admin') && role !== 'ADMIN') || (content && role !== 'ADMIN'); });
   $('#login').hidden = true;
   $('#panel').hidden = false;
-  view = 'health';
+  view = contentOnly ? 'learning' : 'health';
   await load();
-  checkAlarm();
+  if (!contentOnly) checkAlarm();
 }
 
 $('#login').addEventListener('submit', async (event) => {

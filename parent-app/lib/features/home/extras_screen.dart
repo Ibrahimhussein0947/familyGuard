@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/theme.dart';
 import '../../l10n/l10n.dart';
@@ -14,7 +15,10 @@ final phoneFreeProvider = FutureProvider.autoDispose.family<Map<String, dynamic>
 final childExtrasProvider = FutureProvider.autoDispose.family<Map<String, dynamic>, String>(
     (ref, childId) async => await ref.watch(apiProvider).get('/children/$childId/extras') as Map<String, dynamic>);
 
-/// Three things beyond limits: parents keeping a phone-free time too, questions that earn minutes, and a danger text message.
+final childLearnProvider = FutureProvider.autoDispose.family<Map<String, dynamic>, String>(
+    (ref, childId) async => await ref.watch(apiProvider).get('/children/$childId/learn') as Map<String, dynamic>);
+
+/// Things beyond limits: lessons, parents keeping a phone-free time too, questions that earn minutes, and a danger text message.
 class ExtrasScreen extends StatelessWidget {
   const ExtrasScreen({super.key});
   @override
@@ -139,6 +143,49 @@ class _ChildCardsState extends ConsumerState<_ChildCards> {
       ),
       const SizedBox(height: 12),
       SectionCard(
+        icon: Icons.menu_book_rounded,
+        title: tr('Learning helper'),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(tr('Show the Learn button')),
+            subtitle: Text(tr('Your child picks a class, practises and asks an AI tutor. 4 of 5 right earns 10 minutes. What your child types to the tutor is sent to an AI service and is not saved by FamilyGuard. The AI can be wrong.')),
+            value: data['learnEnabled'] == true,
+            onChanged: (v) => _save({'learnEnabled': v}),
+          ),
+          if (data['learnEnabled'] == true) ...[
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(tr('Allow homework photos and documents')),
+              subtitle: Text(tr('Photos and pages are sent to an AI service. FamilyGuard keeps the text of documents, not photos. Turning this off deletes the documents.')),
+              value: data['uploadsEnabled'] == true,
+              onChanged: (v) => _save({'uploadsEnabled': v}),
+            ),
+            _LearnProgress(childId: widget.child.id),
+          ],
+          const SizedBox(height: 8),
+          OutlinedButton(onPressed: () => context.push('/learning'), child: Text(tr('See learning progress and goals'))),
+        ]),
+      ),
+      const SizedBox(height: 12),
+      SectionCard(
+        icon: Icons.data_usage_rounded,
+        title: tr('Mobile data limit'),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(tr('When the limit is used up, mobile internet stops on your child\'s phone until tomorrow. Wi-Fi, calls and text messages still work. Your child must allow VPN in their app. The count can run a few minutes behind.'), style: TextStyle(color: context.fg.muted)),
+          const SizedBox(height: 12),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final mb in <int?>{null, 100, 250, 500, 1000, data['dataLimitMb'] as int?})
+              ChoiceChip(
+                label: Text(mb == null ? tr('No limit') : tr('{mb} MB a day', {'mb': mb})),
+                selected: data['dataLimitMb'] == mb,
+                onSelected: (_) => _save({'dataLimitMb': mb}),
+              ),
+          ]),
+        ]),
+      ),
+      const SizedBox(height: 12),
+      SectionCard(
         icon: Icons.sos_rounded,
         title: tr('Danger help without internet'),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -149,6 +196,23 @@ class _ChildCardsState extends ConsumerState<_ChildCards> {
           OutlinedButton(onPressed: () => _save({'sosSmsPhone': _phone.text.trim().isEmpty ? null : _phone.text.replaceAll(' ', '')}), child: Text(tr('Save'))),
         ]),
       ),
+    ]);
+  }
+}
+
+class _LearnProgress extends ConsumerWidget {
+  const _LearnProgress({required this.childId});
+  final String childId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final data = ref.watch(childLearnProvider(childId)).valueOrNull;
+    if (data == null || data['subjects'] == null) return const SizedBox.shrink();
+    String name(Object? s) => switch (s) { 'math' => tr('Math'), 'english' => tr('English'), _ => tr('General Science') };
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(data['grade'] == null ? tr('Your child has not chosen a class yet.') : tr('Class: grade {grade}', {'grade': data['grade']})),
+      for (final s in (data['subjects'] as List).cast<Map>())
+        if ((s['sets'] as int) > 0) Text(tr('{subject}: {right} of {total} right in the last 30 days', {'subject': name(s['subject']), 'right': s['right'], 'total': s['of']})),
     ]);
   }
 }

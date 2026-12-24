@@ -13,6 +13,8 @@ COPY src ./src
 RUN npm run build
 
 ENV NODE_ENV=production
+# videos and pictures staff upload; without a persistent disk mounted here they are lost on each deploy
+RUN mkdir -p media && chown node:node media
 USER node
 EXPOSE 10000
 # Migrations first; if they fail the container stops and Render keeps the previous version running.

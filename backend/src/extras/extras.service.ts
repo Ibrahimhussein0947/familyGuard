@@ -49,13 +49,15 @@ export class ExtrasService {
 
   async childExtras(userId: string, childId: string) {
     const c = await this.access.child(userId, childId);
-    return { quizEnabled: c.quizEnabled, sosSmsPhone: c.sosSmsPhone };
+    return { quizEnabled: c.quizEnabled, sosSmsPhone: c.sosSmsPhone, dataLimitMb: c.dataLimitMb, learnEnabled: c.learnEnabled, uploadsEnabled: c.uploadsEnabled };
   }
 
   /** The phone picks these up with its next policy check. */
   async setChildExtras(userId: string, childId: string, dto: ChildExtrasDto) {
     const child = await this.access.child(userId, childId);
-    await this.prisma.childProfile.update({ where: { id: childId }, data: { quizEnabled: dto.quizEnabled, sosSmsPhone: dto.sosSmsPhone } });
+    await this.prisma.childProfile.update({ where: { id: childId }, data: { quizEnabled: dto.quizEnabled, sosSmsPhone: dto.sosSmsPhone, dataLimitMb: dto.dataLimitMb, learnEnabled: dto.learnEnabled, uploadsEnabled: dto.uploadsEnabled } });
+    // consent withdrawn: what was uploaded under it goes too
+    if (dto.uploadsEnabled === false) await this.prisma.learnDoc.deleteMany({ where: { childId } });
     await this.audit.record({ actorUserId: userId, familyId: child.familyId, action: 'CHILD_EXTRAS_UPDATED', entity: 'child_profiles', entityId: childId });
     return this.childExtras(userId, childId);
   }
@@ -105,7 +107,8 @@ export class ExtrasService {
     const child = await this.prisma.childProfile.findUniqueOrThrow({ where: { id: childId } });
     if (!child.quizEnabled) throw new ConflictException('Your parent has not turned on questions for extra time.');
     const day = localDate(await this.access.familyTimezone(child.familyId));
-    const won = await this.prisma.quizAttempt.count({ where: { childId, day, passed: true } });
+    // lessons earn from the same daily allowance
+    const won = (await this.prisma.quizAttempt.count({ where: { childId, day, passed: true } })) + (await this.prisma.learnSet.count({ where: { childId, day, rewarded: true } }));
     if (won >= QUIZ_REWARDS_PER_DAY) throw new ConflictException('You have earned all of today\'s extra time.');
     return { child, day };
   }

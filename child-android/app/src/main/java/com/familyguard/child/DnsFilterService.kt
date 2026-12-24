@@ -22,24 +22,51 @@ class DnsFilterService : VpnService() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) { shutdown(); stopSelf(); return START_NOT_STICKY }
-        if (tun == null) start()
+        if (tun != null && tunCut != cutting) shutdown() // the data limit was reached or lifted: rebuild the tunnel the other way
+        if (tun == null) {
+            if (!cutting && !filterNeeded()) { stopSelf(); return START_NOT_STICKY }
+            start()
+        }
         return START_STICKY
     }
 
+    private fun filterNeeded(): Boolean {
+        val policy = Store.policy(this)
+        return !rulesFromPolicy(policy).isEmpty || WebProtectionPolicy.fromPolicy(policy).needsFilter
+    }
+
     private fun start() {
+        val cut = cutting
         val fd = try {
-            Builder().setSession("FamilyGuard website filter")
-                .addAddress(VPN_ADDR, 32)
-                .addDnsServer(VIRTUAL_DNS)
-                .addRoute(VIRTUAL_DNS, 32)
-                .setBlocking(true)
-                .establish()
+            val b = Builder().addAddress(VPN_ADDR, 32).setBlocking(true)
+            if (cut) {
+                // Data limit reached: every app's traffic enters the tunnel and goes nowhere. FamilyGuard stays outside it.
+                b.setSession("FamilyGuard data limit")
+                    .addAddress(VPN_ADDR6, 128)
+                    .addRoute("0.0.0.0", 0)
+                    .addRoute("::", 0)
+                    .addDisallowedApplication(packageName)
+            } else {
+                b.setSession("FamilyGuard website filter").addDnsServer(VIRTUAL_DNS).addRoute(VIRTUAL_DNS, 32)
+            }
+            b.establish()
         } catch (e: Exception) { null }
         if (fd == null) { Store.log(this, "website filter: VPN could not be established"); stopSelf(); return }
         tun = fd
+        tunCut = cut
         running = true
-        thread = Thread({ loop(fd) }, "dns-filter").also { it.isDaemon = true; it.start() }
-        Store.log(this, "website filter started")
+        thread = Thread({ if (cut) drop(fd) else loop(fd) }, "dns-filter").also { it.isDaemon = true; it.start() }
+        Store.log(this, if (cut) "data limit tunnel started" else "website filter started")
+    }
+
+    /** Read and throw away, so blocked packets do not pile up. */
+    private fun drop(fd: ParcelFileDescriptor) {
+        val input = FileInputStream(fd.fileDescriptor)
+        val buf = ByteArray(32767)
+        try {
+            while (!Thread.currentThread().isInterrupted) if (input.read(buf) < 0) break
+        } catch (_: Exception) {
+        }
     }
 
     private fun loop(fd: ParcelFileDescriptor) {
@@ -130,20 +157,31 @@ class DnsFilterService : VpnService() {
         runCatching { tun?.close() }; tun = null
     }
 
-    override fun onRevoke() { shutdown(); Store.log(this, "website filter: VPN permission revoked by the user"); super.onRevoke() }
+    override fun onRevoke() { cutting = false; shutdown(); Store.log(this, "website filter: VPN permission revoked by the user"); super.onRevoke() }
     override fun onDestroy() { shutdown(); super.onDestroy() }
 
     companion object {
         private const val ACTION_STOP = "com.familyguard.child.STOP_DNS_FILTER"
         private const val VPN_ADDR = "10.77.0.2"
+        private const val VPN_ADDR6 = "fd77::2"
         private const val VIRTUAL_DNS = "10.77.0.1"
         private const val UPSTREAM_DNS = "8.8.8.8"
         @Volatile var running = false
+        /** Set while the daily mobile data limit is in force. */
+        @Volatile var cutting = false
+            private set
+        @Volatile private var tunCut = false
         @Volatile var rules: WebsiteRules = WebsiteRules(emptyList())
 
         fun rulesFromPolicy(policy: org.json.JSONObject?): WebsiteRules {
             val arr = policy?.optJSONArray("websiteRules") ?: return WebsiteRules(emptyList())
             return WebsiteRules((0 until arr.length()).map { val o = arr.getJSONObject(it); o.getString("mode") to o.getString("domain") })
+        }
+
+        /** Start or lift the data-limit block. The service then goes back to the website filter, or stops. */
+        fun setCut(c: Context, cut: Boolean) {
+            cutting = cut
+            runCatching { c.startService(Intent(c, DnsFilterService::class.java)) }.onFailure { cutting = !cut } // refused: try again next check
         }
 
         /** Intent to ask the user for VPN permission, or null if already granted. */
@@ -156,7 +194,7 @@ class DnsFilterService : VpnService() {
             val wp = WebProtectionPolicy.fromPolicy(policy)
             val listsReady = WebProtection.configure(c, wp) // saves the switches, loads the category lists (may fetch), starts or stops the AI check
             if (r.isEmpty && !wp.needsFilter) {
-                if (running) c.startService(Intent(c, DnsFilterService::class.java).setAction(ACTION_STOP))
+                if (running && !cutting) c.startService(Intent(c, DnsFilterService::class.java).setAction(ACTION_STOP))
                 return Result(true, Enforcement.tier(c), "WEBSITE_RULES_CLEARED")
             }
             if (prepare(c) != null) return Result(false, Enforcement.tier(c), "PERMISSION_VPN_MISSING")

@@ -1,6 +1,6 @@
 # Mistake tracking: design
 
-Written 25 December 2026. Status: proposal, nothing built yet.
+Written 25 December 2026. Status: steps 1 and 2 built (skills, labels, recording and rules). Pupils and parents see nothing yet.
 
 ## 1. Goal
 
@@ -39,7 +39,7 @@ New tables:
 | `skills` | id, grade, subject, topic, code, name, order | Name in en, am, om |
 | `skill_prerequisites` | skill_id, needs_skill_id | The server refuses loops |
 | `mistakes` | id, skill_id, code, description, pupil_hint, parent_advice | Texts in en, am, om |
-| `skill_results` | id, child_id, skill_id, mistake_id (empty if correct or unlabelled), correct, day | Deleted with the child |
+| `skill_results` | id, child_id, skill_id, question_id, mistake_id (empty if correct or unlabelled), correct, day | Deleted with the child |
 
 Changes to existing tables:
 
@@ -59,8 +59,11 @@ Kept as pure functions in `backend/src/learn/diagnosis.ts`, so they are unit tes
 | Not enough yet | Fewer than 3 results for the skill |
 | Has a mistake | The same mistake at least 2 times in the last 5 results |
 | Needs practice | Under 60% of the last 5, with no repeated mistake |
+| Getting there | None of the other states |
 | Learned, to be checked | Last 3 correct, on at least 2 different questions |
 | Secure | Still correct at least 3 days later |
+
+A run of right answers is looked at before older mistakes, so a pupil who has since got it right is not still reported. Only skills a reviewer has approved are recorded.
 
 What comes next for the pupil:
 

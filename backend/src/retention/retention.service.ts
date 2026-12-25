@@ -26,6 +26,7 @@ export class RetentionService {
 
     out.learning = (await this.prisma.learnSet.deleteMany({ where: { day: { lt: ago(r.usageDays) } } })).count;
     out.learningReports = (await this.prisma.learningReport.deleteMany({ where: { createdAt: { lt: ago(r.usageDays) } } })).count;
+    out.skillResults = (await this.prisma.skillResult.deleteMany({ where: { day: { lt: ago(r.usageDays) } } })).count;
     out.learnExams = (await this.prisma.learnExam.deleteMany({ where: { day: { lt: ago(r.usageDays) } } })).count;
     out.learnDocs = (await this.prisma.learnDoc.deleteMany({ where: { createdAt: { lt: ago(r.usageDays) } } })).count;
     out.dataUsage = (await this.prisma.appDataUsage.deleteMany({ where: { usageDate: { lt: ago(r.usageDays) } } })).count;

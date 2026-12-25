@@ -404,6 +404,7 @@ model ChildProfile {
 
   complaints  Complaint[]
   aiSummaries AiWeeklySummary[]
+  skillResults SkillResult[]
 
   @@index([familyId])
   @@map("child_profiles")
@@ -1376,6 +1377,7 @@ model LearnSet {
   topic     String    @db.VarChar(80)
   answers   Int[] // the right option of each question; never sent to the phone before it answers
   notes     String[] // one explanation per question
+  labels    Json? // per question, the skill and each shown option's mistake; null when nothing is labelled
   correct   Int?
   rewarded  Boolean   @default(false)
   usedAt    DateTime? @map("used_at") @db.Timestamptz(6)
@@ -1434,6 +1436,7 @@ model Skill {
   needs     SkillPrerequisite[] @relation("skill")
   neededBy  SkillPrerequisite[] @relation("needed")
   questions LearningQuestion[]
+  results   SkillResult[]
 
   @@unique([grade, subject, code])
   @@map("skills")
@@ -1458,10 +1461,30 @@ model Mistake {
   pupilHint    Json   @map("pupil_hint")
   parentAdvice Json   @map("parent_advice")
 
-  skill Skill @relation(fields: [skillId], references: [id], onDelete: Cascade)
+  skill   Skill         @relation(fields: [skillId], references: [id], onDelete: Cascade)
+  results SkillResult[]
 
   @@unique([skillId, code])
   @@map("mistakes")
+}
+
+/// One answer to a question that tests a skill. The answer itself is not kept.
+model SkillResult {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  childId    String   @map("child_id") @db.Uuid
+  skillId    String   @map("skill_id") @db.Uuid
+  questionId String   @map("question_id") @db.Uuid // to tell different questions apart; the question may be gone
+  mistakeId  String?  @map("mistake_id") @db.Uuid // empty when right, or when the wrong choice has no label
+  correct    Boolean
+  day        DateTime @db.Date
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  child   ChildProfile @relation(fields: [childId], references: [id], onDelete: Cascade)
+  skill   Skill        @relation(fields: [skillId], references: [id], onDelete: Cascade)
+  mistake Mistake?     @relation(fields: [mistakeId], references: [id], onDelete: SetNull)
+
+  @@index([childId, skillId, createdAt])
+  @@map("skill_results")
 }
 
 model LearningQuestion {

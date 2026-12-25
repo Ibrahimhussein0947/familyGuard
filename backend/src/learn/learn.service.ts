@@ -16,6 +16,9 @@ export const ASKS_PER_DAY = 20;
 export const SETS_PER_DAY = 20;
 export const PASS_MARK = 4;
 
+/** Kept with a practice set until it is answered. */
+interface Label { questionId: string; skillId: string; mistakes: string[] }
+
 @Injectable()
 export class LearnService {
   constructor(
@@ -71,14 +74,20 @@ export class LearnService {
   }
 
   /** Five questions from the reviewed bank for this topic and language, or null when it does not have five yet. */
-  private async fromBank(grade: number, dto: PracticeDto): Promise<Question[] | null> {
+  private async fromBank(grade: number, dto: PracticeDto): Promise<(Question & { label: Label | null })[] | null> {
     const rows = await this.prisma.learningQuestion.findMany({
       where: { grade, subject: dto.subject, topic: dto.topic, language: dto.language, status: 'APPROVED', live: true, hasFigure: false, answerStatus: { not: 'UNVERIFIED' }, type: { in: ['MULTIPLE_CHOICE', 'TRUE_FALSE'] } },
     });
     if (rows.length < PRACTICE_QUESTIONS) return null;
-    return shuffle(rows, Math.random).slice(0, PRACTICE_QUESTIONS).map((q) => {
-      const options = q.type === 'TRUE_FALSE' ? q.options : shuffle(q.options, Math.random);
-      return { text: q.text, options, answer: options.indexOf(q.options[q.answerIndex!]), why: q.explanation };
+    const picked = shuffle(rows, Math.random).slice(0, PRACTICE_QUESTIONS);
+    // only a skill a reviewer has approved is allowed to say anything about a child
+    const approved = new Set((await this.prisma.skill.findMany({ where: { id: { in: picked.flatMap((q) => q.skillId ?? []) }, status: 'APPROVED' }, select: { id: true } })).map((s) => s.id));
+    return picked.map((q) => {
+      // the mistake labels go by position, so they are moved together with the options
+      const places = q.options.map((_, i) => i);
+      const order = q.type === 'TRUE_FALSE' ? places : shuffle(places, Math.random);
+      const label: Label | null = q.skillId && approved.has(q.skillId) ? { questionId: q.id, skillId: q.skillId, mistakes: order.map((i) => q.optionMistakes[i] ?? '') } : null;
+      return { text: q.text, options: order.map((i) => q.options[i]), answer: order.indexOf(q.answerIndex!), why: q.explanation, label };
     });
   }
 
@@ -154,9 +163,25 @@ export class LearnService {
     const questions = reviewed ?? written ?? bankQuestions(grade, dto.subject as Subject);
     const topic = reviewed || written ? dto.topic : MIXED;
     const set = await this.prisma.learnSet.create({
-      data: { childId, day, kind: 'PRACTICE', subject: dto.subject, topic, answers: questions.map((q) => q.answer), notes: questions.map((q) => q.why) },
+      data: {
+        childId, day, kind: 'PRACTICE', subject: dto.subject, topic, answers: questions.map((q) => q.answer), notes: questions.map((q) => q.why),
+        ...(reviewed?.some((q) => q.label) && { labels: reviewed.map((q) => q.label) as unknown as Prisma.InputJsonValue }),
+      },
     });
     return { id: set.id, fromAi: !!written, reviewed: !!reviewed, topic, questions: questions.map((q) => ({ text: q.text, options: q.options })) };
+  }
+
+  /** What the labelled questions of a set say about each skill. A skill or mistake removed since is left out. */
+  private async skillResults(childId: string, day: Date, labels: (Label | null)[] | null, right: number[], given: number[]) {
+    if (!labels) return [];
+    const skills = await this.prisma.skill.findMany({ where: { id: { in: labels.flatMap((l) => l?.skillId ?? []) } }, select: { id: true, mistakes: { select: { id: true } } } });
+    return labels.flatMap((label, i) => {
+      const skill = skills.find((s) => s.id === label?.skillId);
+      if (!label || !skill) return [];
+      const correct = given[i] === right[i];
+      const shown = correct ? '' : label.mistakes[given[i]];
+      return [{ childId, day, skillId: skill.id, questionId: label.questionId, correct, mistakeId: skill.mistakes.some((m) => m.id === shown) ? shown : null }];
+    });
   }
 
   /** One try per set. Enough right answers earn extra time, within the same daily cap as the sums quiz. */
@@ -168,8 +193,10 @@ export class LearnService {
     if (claimed.count !== 1) throw new ConflictException('These questions were already answered.');
     const right = set.answers.filter((v, i) => answers[i] === v).length;
     const rewarded = right >= PASS_MARK && (await this.rewardsToday(childId, day)) < QUIZ_REWARDS_PER_DAY;
+    const results = await this.skillResults(childId, day, set.labels as unknown as (Label | null)[] | null, set.answers, answers);
     await this.prisma.$transaction([
       this.prisma.learnSet.update({ where: { id: set.id }, data: { correct: right, rewarded } }),
+      this.prisma.skillResult.createMany({ data: results }),
       ...(rewarded ? [this.prisma.timeGrant.create({ data: { childId, minutes: QUIZ_MINUTES, validDate: day } })] : []),
     ]);
     await this.academic.goalReached(childId, set.subject, day);

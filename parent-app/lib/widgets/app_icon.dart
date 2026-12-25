@@ -50,8 +50,19 @@ class AppIcon extends StatelessWidget {
   /// Icon for an app label: a known brand tile, or a neutral tile with the app's first letter.
   factory AppIcon.forLabel(String label, {double size = 40, Key? key}) {
     final b = AppBadge.match(label);
-    return AppIcon(b ?? AppBadge(label, Icons.apps_rounded, const [Color(0xFF7C8DA8), Color(0xFF51617C)], letter: true), size: size, shadow: false, key: key);
+    // a colour picked from the name, so letter tiles are told apart at a glance and keep their colour
+    final colors = _letterColors[label.codeUnits.fold(0, (sum, c) => sum + c) % _letterColors.length];
+    return AppIcon(b ?? AppBadge(label, Icons.apps_rounded, colors, letter: true), size: size, shadow: false, key: key);
   }
+
+  static const _letterColors = [
+    [Color(0xFF5B8CFF), Color(0xFF2F55C9)],
+    [Color(0xFF2BB894), Color(0xFF137A62)],
+    [Color(0xFFE8894A), Color(0xFFB35A20)],
+    [Color(0xFFA678E8), Color(0xFF6B42B5)],
+    [Color(0xFFE5677A), Color(0xFFB0374C)],
+    [Color(0xFF3FAFD0), Color(0xFF1D718F)],
+  ];
 
   final AppBadge badge;
   final double size;

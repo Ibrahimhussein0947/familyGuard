@@ -89,7 +89,7 @@ void main() {
     final fb = FakeBackend();
     await boot(t, fb, const AppsScreen(), waitFor: find.text('TikTok'));
     expect(find.text('TikTok'), findsOneWidget);
-    expect(find.text('Allowed'), findsOneWidget);
+    expect(find.text('Used today'), findsWidgets);
     expect(find.textContaining('Strong'), findsNothing);
 
     await t.tap(find.widgetWithText(FilledButton, 'Block').last);
@@ -127,8 +127,15 @@ void main() {
   testWidgets('Apps: rejects a malformed package name without calling the server', (t) async {
     final fb = FakeBackend();
     await boot(t, fb, const AppsScreen(), waitFor: find.text('TikTok'));
-    await t.enterText(find.byType(TextField), "x'; DROP TABLE");
-    await t.tap(find.widgetWithText(FilledButton, 'Block').first);
+    await t.ensureVisible(find.text('Block an app by package name'));
+    await t.tap(find.text('Block an app by package name'));
+    await t.pumpAndSettle();
+    final field = find.widgetWithText(TextField, 'com.example.app');
+    await t.enterText(field, "x'; DROP TABLE");
+    final block = find.widgetWithText(FilledButton, 'Block').last;
+    await t.ensureVisible(block);
+    await t.pumpAndSettle();
+    await t.tap(block);
     await t.pump(const Duration(milliseconds: 200));
     expect(fb.posts, isEmpty);
     expect(find.textContaining('package name like'), findsOneWidget);

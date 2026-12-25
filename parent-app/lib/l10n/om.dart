@@ -1114,8 +1114,8 @@ const Map<String, String> oromo = {
       'Daangaa umurii isaaniif yaada dhiyeessi',
   'That was the last allowed website. Without it, {child} can open any website again, except the ones you block.':
       'Kun marsariitii hayyamame isa dhumaa ture. Isa malee {child} marsariiwwan isin dhorkitan malee marsariiwwan kamiyyuu ammas banuu danda\'a.',
-  'The app list appears after the child\'s phone syncs. You can still block an app above by its package name.':
-      'Tarreeffamni appii bilbilli ijoollee erga walsimsiisee booda ni mul\'ata. Ammas appii gubbaatti maqaa paakeejii isaatiin dhorkuu dandeessu.',
+  'The app list appears after the child\'s phone syncs. You can still block an app below by its package name.':
+      'Tarreeffamni appii bilbilli ijoollee erga walsimsiisee booda ni mul\'ata. Ammas appii gadiitti maqaa paakeejii isaatiin dhorkuu dandeessu.',
   'The phone is connected and protected. Nothing needs your attention.':
       'Bilbilli wal qabateera, eegameeras. Wanti xiyyeeffannoo barbaadu hin jiru.',
   'The phone shows that it is being rung. Both only work while the phone is switched on and online.':
@@ -1685,4 +1685,10 @@ const Map<String, String> oromo = {
   'Photos and pages are sent to an AI service. FamilyGuard keeps the text of documents, not photos. Turning this off deletes the documents.': 'Suuraa fi fuulonni gara tajaajila AI tti ergamu. FamilyGuard barreeffama galmeewwanii malee suuraa hin kuusu. Kana dhaamsuun galmeewwan ni haqa.',
   'Where your child needs help': 'Bakka mucaan keessan gargaarsa barbaadu',
   'Try this: {advice}': 'Kana yaalaa: {advice}',
+  'Search apps': 'Appii barbaadi',
+  'Clear search': 'Barbaacha haqi',
+  'No apps match "{query}"': 'Appiin "{query}" wajjin walsimu hin jiru',
+  'Check the spelling, or clear the search to see every app.': 'Qubeessa isaa mirkaneessi, yookiin appii hunda arguuf barbaacha haqi.',
+  'Used today': 'Har\'a kan fayyadan',
+  'Other apps': 'Appii biroo',
 };

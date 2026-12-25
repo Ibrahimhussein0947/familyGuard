@@ -25,6 +25,12 @@ int? appAllowanceMinutes(List limits, String pkg) {
   return null;
 }
 
+/// The apps whose name contains [query], ignoring case and spaces around it. An empty query matches every app.
+List<AppEntry> appsMatching(List<AppEntry> apps, String query) {
+  final q = query.trim().toLowerCase();
+  return q.isEmpty ? apps : [for (final a in apps) if (a.label.toLowerCase().contains(q)) a];
+}
+
 /// The full limits list to send after changing one app's allowance. Every other rule is kept exactly
 /// as it is, because the server replaces the whole list. [minutes] null removes the app's allowance.
 List<Map<String, dynamic>> limitsWithAppAllowance(List limits, String pkg, int? minutes) {
@@ -56,7 +62,8 @@ class AppsScreen extends ConsumerStatefulWidget {
 class _AppsState extends ConsumerState<AppsScreen> {
   late final Poller _poller;
   final _pkg = TextEditingController();
-  final _busy = <String>{};
+  final _search = TextEditingController();
+  final _busy = <String>{}; // "childId/package", so work on one child's app never greys out a sibling's
   String? _watching;
 
   @override
@@ -71,12 +78,15 @@ class _AppsState extends ConsumerState<AppsScreen> {
   @override
   void dispose() {
     _poller.dispose();
+    _pkg.dispose();
+    _search.dispose();
     super.dispose();
   }
 
   Future<void> _act(Child child, String pkg, bool block) async {
-    if (_busy.contains(pkg)) return; // double-tap protection; the server also de-duplicates
-    setState(() => _busy.add(pkg));
+    final busyKey = '${child.id}/$pkg';
+    if (_busy.contains(busyKey)) return; // double-tap protection; the server also de-duplicates
+    setState(() => _busy.add(busyKey));
     try {
       final key = '${block ? 'b' : 'u'}-$pkg-${DateTime.now().millisecondsSinceEpoch}';
       final r = await ref.read(apiProvider).post('/children/${child.id}/apps/${block ? 'block' : 'unblock'}',
@@ -87,13 +97,14 @@ class _AppsState extends ConsumerState<AppsScreen> {
     } catch (e) {
       if (mounted) showError(context, e);
     } finally {
-      if (mounted) setState(() => _busy.remove(pkg));
+      if (mounted) setState(() => _busy.remove(busyKey));
     }
   }
 
   Future<void> _allow(Child child, String pkg) async {
-    if (_busy.contains(pkg)) return;
-    setState(() => _busy.add(pkg));
+    final busyKey = '${child.id}/$pkg';
+    if (_busy.contains(busyKey)) return;
+    setState(() => _busy.add(busyKey));
     try {
       await ref.read(apiProvider).post('/children/${child.id}/apps/allow', body: {'packageName': pkg});
       ref.invalidate(restrictionsProvider(child.id));
@@ -102,7 +113,7 @@ class _AppsState extends ConsumerState<AppsScreen> {
     } catch (e) {
       if (mounted) showError(context, e);
     } finally {
-      if (mounted) setState(() => _busy.remove(pkg));
+      if (mounted) setState(() => _busy.remove(busyKey));
     }
   }
 
@@ -115,8 +126,9 @@ class _AppsState extends ConsumerState<AppsScreen> {
     if (picked == null || !mounted) return; // dismissed
     final minutes = picked < 0 ? null : picked; // -1 means "remove the allowance"
     if (minutes == current) return;
-    if (_busy.contains(app.packageName)) return;
-    setState(() => _busy.add(app.packageName));
+    final busyKey = '${child.id}/${app.packageName}';
+    if (_busy.contains(busyKey)) return;
+    setState(() => _busy.add(busyKey));
     try {
       final r = await ref.read(apiProvider).put('/children/${child.id}/limits',
           body: {'limits': limitsWithAppAllowance(limits, app.packageName, minutes)}) as Map<String, dynamic>;
@@ -130,14 +142,14 @@ class _AppsState extends ConsumerState<AppsScreen> {
     } catch (e) {
       if (mounted) showError(context, e);
     } finally {
-      if (mounted) setState(() => _busy.remove(app.packageName));
+      if (mounted) setState(() => _busy.remove(busyKey));
     }
   }
 
   @override
   Widget build(BuildContext context) => ChildPage(
         title: tr('Applications'),
-        subtitle: (c) => c.activeDevices.isEmpty ? tr('No device paired') : c.activeDevices.map((d) => d.name).join(', '),
+        subtitle: (c) => '${c.name} · ${c.activeDevices.isEmpty ? tr('No device paired') : c.activeDevices.map((d) => d.name).join(', ')}',
         onRefresh: (c) async {
           ref.invalidate(appsProvider(c.id));
           ref.invalidate(appIconsProvider(c.id));
@@ -174,9 +186,55 @@ class _AppsState extends ConsumerState<AppsScreen> {
     final known = {for (final a in listed) a.packageName};
     final extra = {...blocked, for (final c in cmdList) if (c.isBlockKind && c.targetPackage != null) c.targetPackage!}.difference(known);
     final rows = [...listed, for (final p in extra) AppEntry(packageName: p, label: p)];
-    rows.sort((a, b) => (usedMs[b.packageName] ?? 0).compareTo(usedMs[a.packageName] ?? 0));
+    int byName(AppEntry a, AppEntry b) => a.label.toLowerCase().compareTo(b.label.toLowerCase());
+    rows.sort((a, b) {
+      final used = (usedMs[b.packageName] ?? 0).compareTo(usedMs[a.packageName] ?? 0);
+      return used != 0 ? used : byName(a, b);
+    });
 
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    // each app appears once, under the first heading that fits it
+    final waiting = <AppEntry>[], blockedApps = <AppEntry>[], usedToday = <AppEntry>[], others = <AppEntry>[];
+    for (final a in appsMatching(rows, _search.text)) {
+      final isBlocked = blocked.contains(a.packageName);
+      (a.held && !isBlocked ? waiting : isBlocked ? blockedApps : (usedMs[a.packageName] ?? 0) > 0 ? usedToday : others).add(a);
+    }
+    final noMatch = rows.isNotEmpty && waiting.isEmpty && blockedApps.isEmpty && usedToday.isEmpty && others.isEmpty;
+
+    Widget row(AppEntry a) => _AppRow(
+          key: ValueKey(a.packageName),
+          app: a, used: usedMs[a.packageName], desiredBlocked: blocked.contains(a.packageName), command: latest(a.packageName),
+          busy: _busy.contains('${child.id}/${a.packageName}'),
+          allowance: appAllowanceMinutes(limits, a.packageName),
+          canSetAllowance: policy != null,
+          onAllowance: () => _setAllowance(child, a, limits),
+          onToggle: () => _act(child, a.packageName, !blocked.contains(a.packageName)),
+          onAllow: a.held && !blocked.contains(a.packageName) ? () => _allow(child, a.packageName) : null,
+          onDetails: () { final c = latest(a.packageName); if (c != null) _showTimeline(context, c); },
+        );
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (rows.isNotEmpty) ...[
+        _Summary(apps: rows.length, blocked: rows.where((a) => blocked.contains(a.packageName)).length, usedMs: usedMs.values.fold<num>(0, (sum, ms) => sum + ms)),
+        const SizedBox(height: 12),
+      ],
+      if (rows.isNotEmpty)
+        Padding(
+          key: const ValueKey('app-search'), // keeps the keyboard open when the cards above come and go
+          padding: const EdgeInsets.only(bottom: 12),
+          child: TextField(
+            controller: _search,
+            onChanged: (_) => setState(() {}),
+            textInputAction: TextInputAction.search,
+            autocorrect: false,
+            decoration: InputDecoration(
+              hintText: tr('Search apps'),
+              prefixIcon: const Icon(Icons.search_rounded),
+              suffixIcon: _search.text.isEmpty
+                  ? null
+                  : IconButton(tooltip: tr('Clear search'), icon: const Icon(Icons.close_rounded), onPressed: () => setState(_search.clear)),
+            ),
+          ),
+        ),
       if (child.activeDevices.any((d) => !d.isStrong))
         Padding(
           padding: const EdgeInsets.only(bottom: 12),
@@ -188,43 +246,46 @@ class _AppsState extends ConsumerState<AppsScreen> {
             ]),
           ),
         ),
-      SectionCard(
-        icon: Icons.block_rounded,
-        title: tr('Block an app by package name'),
-        child: Row(children: [
-          Expanded(child: TextField(controller: _pkg, decoration: const InputDecoration(hintText: 'com.example.app', isDense: true), autocorrect: false)),
-          const SizedBox(width: 8),
-          FilledButton(
-            style: FilledButton.styleFrom(minimumSize: const Size(80, 48)),
-            onPressed: () {
-              final p = _pkg.text.trim();
-              if (!_pkgRe.hasMatch(p)) { showInfo(context, tr('Enter a package name like com.example.app')); return; }
-              _pkg.clear();
-              _act(child, p, true);
-            },
-            child: Text(tr('Block')),
-          ),
-        ]),
-      ),
-      const SizedBox(height: 12),
       if (apps.isLoading) const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())),
       if (apps.hasError) ErrorView(apps.error!, onRetry: () => ref.invalidate(appsProvider(child.id))),
       if (!apps.isLoading && rows.isEmpty)
-        EmptyState(icon: Icons.apps_rounded, title: tr('No apps yet'), message: tr('The app list appears after the child\'s phone syncs. You can still block an app above by its package name.')),
-      for (final a in rows)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: _AppRow(
-            app: a, used: usedMs[a.packageName], desiredBlocked: blocked.contains(a.packageName), command: latest(a.packageName),
-            busy: _busy.contains(a.packageName),
-            allowance: appAllowanceMinutes(limits, a.packageName),
-            canSetAllowance: policy != null,
-            onAllowance: () => _setAllowance(child, a, limits),
-            onToggle: () => _act(child, a.packageName, !blocked.contains(a.packageName)),
-            onAllow: a.held && !blocked.contains(a.packageName) ? () => _allow(child, a.packageName) : null,
-            onDetails: () { final c = latest(a.packageName); if (c != null) _showTimeline(context, c); },
-          ),
+        EmptyState(icon: Icons.apps_rounded, title: tr('No apps yet'), message: tr('The app list appears after the child\'s phone syncs. You can still block an app below by its package name.')),
+      if (noMatch)
+        EmptyState(
+          icon: Icons.search_off_rounded,
+          title: tr('No apps match "{query}"', {'query': _search.text.trim()}),
+          message: tr('Check the spelling, or clear the search to see every app.'),
+          action: TextButton(onPressed: () => setState(_search.clear), child: Text(tr('Clear search'))),
         ),
+      if (waiting.isNotEmpty) _Group(title: tr('Waiting for your OK'), icon: Icons.hourglass_top_rounded, color: context.fg.warn, rows: [for (final a in waiting) row(a)]),
+      if (blockedApps.isNotEmpty) _Group(title: tr('Blocked'), icon: Icons.block_rounded, color: context.fg.danger, rows: [for (final a in blockedApps) row(a)]),
+      if (usedToday.isNotEmpty) _Group(title: tr('Used today'), icon: Icons.bolt_rounded, color: context.fg.ok, rows: [for (final a in usedToday) row(a)]),
+      if (others.isNotEmpty) _Group(title: tr('Other apps'), icon: Icons.apps_rounded, color: Theme.of(context).colorScheme.primary, rows: [for (final a in others) row(a)]),
+      Card(
+        clipBehavior: Clip.antiAlias,
+        child: ExpansionTile(
+          shape: const Border(), collapsedShape: const Border(),
+          leading: const Icon(Icons.add_moderator_outlined),
+          title: Text(tr('Block an app by package name'), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+          childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          children: [
+            Row(children: [
+              Expanded(child: TextField(controller: _pkg, decoration: const InputDecoration(hintText: 'com.example.app', isDense: true), autocorrect: false)),
+              const SizedBox(width: 8),
+              FilledButton(
+                style: FilledButton.styleFrom(minimumSize: const Size(80, 48)),
+                onPressed: () {
+                  final p = _pkg.text.trim();
+                  if (!_pkgRe.hasMatch(p)) { showInfo(context, tr('Enter a package name like com.example.app')); return; }
+                  _pkg.clear();
+                  _act(child, p, true);
+                },
+                child: Text(tr('Block')),
+              ),
+            ]),
+          ],
+        ),
+      ),
     ]);
   }
 
@@ -234,8 +295,71 @@ class _AppsState extends ConsumerState<AppsScreen> {
       );
 }
 
+/// The blue band at the top: how many apps, how many are blocked, and today's screen time.
+class _Summary extends StatelessWidget {
+  const _Summary({required this.apps, required this.blocked, required this.usedMs});
+  final int apps, blocked;
+  final num usedMs;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget stat(String value, String label) => Expanded(
+          child: MergeSemantics(
+            child: Column(children: [
+              FittedBox(fit: BoxFit.scaleDown, child: Text(value, style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800))),
+              const SizedBox(height: 2),
+              Text(label, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+            ]),
+          ),
+        );
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(22),
+        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF3B74FF), Color(0xFF16345F)]),
+      ),
+      child: Row(children: [stat('$apps', tr('Apps')), stat('$blocked', tr('Blocked')), stat(fmtMs(usedMs), tr('Used today'))]),
+    );
+  }
+}
+
+/// One heading with its apps in a single card, so the list reads as a few groups instead of a wall of boxes.
+class _Group extends StatelessWidget {
+  const _Group({required this.title, required this.icon, required this.color, required this.rows});
+  final String title;
+  final IconData icon;
+  final Color color;
+  final List<Widget> rows;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 14),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+            child: Row(children: [
+              Icon(icon, size: 18, color: color),
+              const SizedBox(width: 8),
+              Flexible(child: Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700))),
+              const SizedBox(width: 8),
+              Text('${rows.length}', style: TextStyle(fontSize: 13, color: context.fg.muted)),
+            ]),
+          ),
+          Card(
+            clipBehavior: Clip.antiAlias,
+            child: Column(children: [
+              for (var i = 0; i < rows.length; i++) ...[
+                if (i > 0) const Divider(indent: 70),
+                rows[i],
+              ],
+            ]),
+          ),
+        ]),
+      );
+}
+
 class _AppRow extends StatelessWidget {
-  const _AppRow({required this.app, required this.used, required this.desiredBlocked, required this.command, required this.busy, required this.allowance, required this.canSetAllowance, required this.onAllowance, required this.onToggle, required this.onDetails, this.onAllow});
+  const _AppRow({required this.app, required this.used, required this.desiredBlocked, required this.command, required this.busy, required this.allowance, required this.canSetAllowance, required this.onAllowance, required this.onToggle, required this.onDetails, this.onAllow, super.key});
   final AppEntry app;
   final num? used;
   final bool desiredBlocked, busy;
@@ -246,29 +370,29 @@ class _AppRow extends StatelessWidget {
   final VoidCallback? onAllow;
 
   @override
-  Widget build(BuildContext context) => SectionCard(
-        onTap: command == null ? null : onDetails,
-        child: Row(children: [
-          ChildAppIcon(packageName: app.packageName, label: app.label, size: 46),
+  Widget build(BuildContext context) {
+    final meta = [if (app.category != null) app.category!, if (used != null) tr('{used} today', {'used': fmtMs(used!)})].join(' · ');
+    final link = TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 36), alignment: Alignment.centerLeft);
+    const size = Size(76, 40);
+    const padding = EdgeInsets.symmetric(horizontal: 14); // leaves room for the status chip beside the button
+    return InkWell(
+      onTap: command == null ? null : onDetails,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 12, 12, 8),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          ChildAppIcon(packageName: app.packageName, label: app.label, size: 44),
           const SizedBox(width: 12),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(app.label, style: const TextStyle(fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis),
-            Text([if (app.category != null) app.category!, if (used != null) tr('{used} today', {'used': fmtMs(used!)})].join(' · '),
-                style: TextStyle(fontSize: 12, color: context.fg.muted)),
-            const SizedBox(height: 6),
-            commandChip(command, desiredBlocked: desiredBlocked),
-            if (onAllow != null) ...[
-              Text(tr('Waiting for your OK'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.fg.warn)),
-              TextButton.icon(
-                style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 36), alignment: Alignment.centerLeft),
-                onPressed: busy ? null : onAllow,
-                icon: const Icon(Icons.check_circle_outline_rounded, size: 18),
-                label: Text(tr('Allow this app')),
-              ),
-            ],
+            Text(app.label, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis),
+            if (meta.isNotEmpty) Text(meta, style: TextStyle(fontSize: 12, color: context.fg.muted)),
+            const SizedBox(height: 4),
+            // "Allowed" is the normal state: it only gets a chip when there is something to report
+            if (command != null || desiredBlocked) commandChip(command, desiredBlocked: desiredBlocked),
+            if (onAllow != null)
+              TextButton.icon(style: link, onPressed: busy ? null : onAllow, icon: const Icon(Icons.check_circle_outline_rounded, size: 18), label: Text(tr('Allow this app'))),
             if (!desiredBlocked)
               TextButton.icon(
-                style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 36), alignment: Alignment.centerLeft),
+                style: link,
                 onPressed: canSetAllowance && !busy ? onAllowance : null,
                 icon: const Icon(Icons.timer_outlined, size: 18),
                 label: Text(allowance == null ? tr('Set daily time') : tr('Max {allowance} a day', {'allowance': fmtMinutes(allowance!)})),
@@ -276,10 +400,14 @@ class _AppRow extends StatelessWidget {
           ])),
           const SizedBox(width: 8),
           desiredBlocked
-              ? OutlinedButton(style: OutlinedButton.styleFrom(minimumSize: const Size(92, 44)), onPressed: busy ? null : onToggle, child: Text(tr('Unblock')))
-              : FilledButton(style: FilledButton.styleFrom(minimumSize: const Size(80, 44)), onPressed: busy ? null : onToggle, child: Text(tr('Block'))),
+              ? OutlinedButton(style: OutlinedButton.styleFrom(minimumSize: size, padding: padding), onPressed: busy ? null : onToggle, child: Text(tr('Unblock')))
+              : FilledButton(
+                  // tinted rather than solid: a screen full of solid blue buttons hides the app names
+                  style: FilledButton.styleFrom(minimumSize: size, padding: padding, backgroundColor: context.fg.accentBg, foregroundColor: Theme.of(context).colorScheme.primary), onPressed: busy ? null : onToggle, child: Text(tr('Block'))),
         ]),
-      );
+      ),
+    );
+  }
 }
 
 class _CommandTimeline extends ConsumerWidget {

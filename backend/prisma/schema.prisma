@@ -1416,6 +1416,54 @@ model LearningPassage {
 }
 
 /// The managed question bank. Only APPROVED questions reach a child.
+/// A small thing a pupil can learn, such as adding fractions with different bottom numbers.
+model Skill {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  grade      Int      @db.SmallInt
+  subject    String   @db.VarChar(40)
+  topic      String   @db.VarChar(80)
+  code       String   @db.VarChar(12)
+  name       Json // {en, am?, om?}
+  position   Int      @default(0) @db.SmallInt
+  status     String   @default("DRAFT") @db.VarChar(10) // covers its mistakes too
+  createdBy  String   @map("created_by") @db.Uuid
+  reviewedBy String?  @map("reviewed_by") @db.Uuid
+  reviewedAt DateTime? @map("reviewed_at") @db.Timestamptz(6)
+
+  mistakes  Mistake[]
+  needs     SkillPrerequisite[] @relation("skill")
+  neededBy  SkillPrerequisite[] @relation("needed")
+  questions LearningQuestion[]
+
+  @@unique([grade, subject, code])
+  @@map("skills")
+}
+
+model SkillPrerequisite {
+  skillId String @map("skill_id") @db.Uuid
+  needsId String @map("needs_skill_id") @db.Uuid
+
+  skill Skill @relation("skill", fields: [skillId], references: [id], onDelete: Cascade)
+  needs Skill @relation("needed", fields: [needsId], references: [id], onDelete: Cascade)
+
+  @@id([skillId, needsId])
+  @@map("skill_prerequisites")
+}
+
+model Mistake {
+  id           String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  skillId      String @map("skill_id") @db.Uuid
+  code         String @db.VarChar(12)
+  description  Json // what goes wrong, for staff and the tutor
+  pupilHint    Json   @map("pupil_hint")
+  parentAdvice Json   @map("parent_advice")
+
+  skill Skill @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@unique([skillId, code])
+  @@map("mistakes")
+}
+
 model LearningQuestion {
   id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   grade        Int       @db.SmallInt
@@ -1449,6 +1497,10 @@ model LearningQuestion {
   examType     String?   @map("exam_type") @db.VarChar(80)
   hasFigure    Boolean   @default(false) @map("has_figure") // needs a picture the text does not carry: never shown to a child
   edited       Boolean   @default(false) // a reviewer had to correct what was extracted
+  skillId      String?   @map("skill_id") @db.Uuid
+  /// One mistake id, or empty, for each option. A database trigger clears it when the options or the right answer change.
+  optionMistakes String[] @default([]) @map("option_mistakes")
+  skill        Skill?    @relation(fields: [skillId], references: [id], onDelete: SetNull)
 
   @@index([status, grade, subject, topic])
   @@index([resourceId])

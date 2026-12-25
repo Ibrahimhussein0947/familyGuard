@@ -420,9 +420,70 @@ async function editQuestion(q) {
   await change(() => api(`/admin/learning/questions${q ? `/${q.id}` : ''}`, body, q ? 'PUT' : 'POST'), 'Saved for review');
 }
 
+const SKILL_LANGUAGES = [['en', 'English'], ['am', 'Amharic'], ['om', 'Afaan Oromo']];
+/** One box per language; only English must be filled. */
+const localFields = (name, label, value = {}) => SKILL_LANGUAGES.map(([lang, language]) => (
+  { name: `${name}_${lang}`, label: `${label} (${language}${lang === 'en' ? '' : ', optional'})`, value: value[lang] || '', optional: lang !== 'en' }));
+const localValue = (values, name) => Object.fromEntries(SKILL_LANGUAGES.map(([lang]) => [lang, values[`${name}_${lang}`]]).filter(([, text]) => text));
+
+const skillName = (s) => `Grade ${s.grade} ${SUBJECT_NAMES[s.subject]}: ${s.code} ${s.name.en}`;
+
+async function editSkill(skill, all) {
+  const [grade, subject, topic] = placeFields(skill || {});
+  const others = all.filter((s) => s.id !== skill?.id);
+  const v = await fill(skill ? 'Correct this skill' : 'Add a skill', 'A small thing a pupil can learn. It waits for review.', [
+    grade, subject, topic,
+    { name: 'code', label: 'Short code, such as F1', value: skill?.code },
+    ...localFields('name', 'Name', skill?.name),
+    { name: 'position', label: 'Order in the topic', type: 'number', value: skill?.position ?? 0 },
+    ...others.map((s) => ({ name: `need_${s.id}`, label: `Needs first: ${skillName(s)}`, type: 'checkbox', value: !!skill?.needs.includes(s.id) })),
+  ]);
+  if (!v) return;
+  const body = { grade: Number(v.grade), subject: v.subject, topic: v.topic, code: v.code, name: localValue(v, 'name'), position: v.position,
+    needs: others.filter((s) => v[`need_${s.id}`]).map((s) => s.id) };
+  await change(() => api(`/admin/learning/skills${skill ? `/${skill.id}` : ''}`, body, skill ? 'PUT' : 'POST'), 'Saved for review');
+}
+
+async function editMistake(skill, m) {
+  const v = await fill(m ? 'Correct this mistake' : `Add a mistake: ${skill.name.en}`, 'The skill will need approval again. Write what helps, never a label such as "weak".', [
+    { name: 'code', label: 'Short code, such as M1', value: m?.code },
+    ...localFields('description', 'What goes wrong', m?.description),
+    ...localFields('pupilHint', 'Hint the pupil reads', m?.pupilHint),
+    ...localFields('parentAdvice', 'One thing a parent can try', m?.parentAdvice),
+  ]);
+  if (!v) return;
+  const body = { code: v.code, description: localValue(v, 'description'), pupilHint: localValue(v, 'pupilHint'), parentAdvice: localValue(v, 'parentAdvice') };
+  await change(() => api(m ? `/admin/learning/mistakes/${m.id}` : `/admin/learning/skills/${skill.id}/mistakes`, body, m ? 'PUT' : 'POST'), 'Saved for review');
+}
+
+async function removeMistake(m) {
+  if (await fill('Remove this mistake?', `${m.code}: ${m.description.en}. Question choices labelled with it lose the label.`, [])) {
+    await change(() => api(`/admin/learning/mistakes/${m.id}`, null, 'DELETE'), 'Mistake removed');
+  }
+}
+
+/** First the skill, then which mistake each wrong choice shows. */
+async function labelQuestion(q) {
+  let skills;
+  try { skills = (await api('/admin/learning/skills')).filter((s) => s.grade === q.grade && s.subject === q.subject); } catch (e) { $('#message').textContent = e.message; return; }
+  if (!skills.length) { $('#message').textContent = 'Add a skill for this grade and subject first.'; return; }
+  const chosen = await fill('Which skill does this question test?', q.text, [
+    { name: 'skillId', label: 'Skill', options: [['', 'None'], ...skills.map((s) => [s.id, `${s.code} ${s.name.en}`])], value: q.skillId || '' },
+  ]);
+  if (!chosen) return;
+  const save = (body) => change(() => api(`/admin/learning/questions/${q.id}/labels`, body, 'PUT'), 'Labels saved');
+  const skill = skills.find((s) => s.id === chosen.skillId);
+  if (!skill) return save({ skillId: null, optionMistakes: [] });
+  const wrong = q.options.map((option, i) => [option, i]).filter(([, i]) => i !== q.answerIndex);
+  const v = await fill('What does each wrong choice show?', q.text, wrong.map(([option, i]) => (
+    { name: `o${i}`, label: option, options: [['', 'No particular mistake'], ...skill.mistakes.map((m) => [m.id, `${m.code} ${m.description.en}`])],
+      value: skill.id === q.skillId ? q.optionMistakes[i] || '' : '' })));
+  if (v) await save({ skillId: skill.id, optionMistakes: q.options.map((_, i) => v[`o${i}`] || '') });
+}
+
 function learningPage(...content) {
   const tab = (name, label) => el('button', { ...(learningTab === name && { class: 'on' }), onclick: () => { learningTab = name; page = 1; load(); } }, label);
-  return el('div', {}, el('div', { class: 'actions' }, tab('material', 'Material'), tab('questions', 'Questions'), tab('reports', 'Reported answers'), tab('overview', 'Coverage')), ...content);
+  return el('div', {}, el('div', { class: 'actions' }, tab('material', 'Material'), tab('questions', 'Questions'), tab('skills', 'Skills and mistakes'), tab('reports', 'Reported answers'), tab('overview', 'Coverage')), ...content);
 }
 
 const reviewButtons = (path, item, what) => {
@@ -446,6 +507,21 @@ const views = {
       el('h2', {}, 'Latest changes'),
       table(['When', 'Action', 'Detail'], data.history.map((h) => [date(h.at), h.action.replace('ADMIN_', '').replaceAll('_', ' ').toLowerCase(), h.detail])));
     }
+    if (learningTab === 'skills') {
+      const review = (s, status, label) => el('button', { onclick: () => change(() => api(`/admin/learning/skills/${s.id}/review`, { status }), `Skill ${status.toLowerCase()}`) }, label);
+      const mistake = (s, m) => el('div', {}, el('div', {}, `${m.code} ${m.description.en}`), el('div', {}, `Pupil: ${m.pupilHint.en}`), el('div', {}, `Parent: ${m.parentAdvice.en}`),
+        canWrite() ? el('span', { class: 'actions' }, el('button', { onclick: () => editMistake(s, m) }, 'Edit mistake'), el('button', { onclick: () => removeMistake(m) }, 'Remove')) : '');
+      return learningPage(el('p', {}, 'Break a topic into small skills, say what each needs first and list the usual mistakes. Then use Label on the Questions tab. Pupils do not see any of this yet.'),
+        canWrite() ? el('button', { onclick: () => editSkill(null, data) }, 'Add skill') : el('span', {}),
+        table(['Skill', 'Needs first', 'Mistakes', 'Approved questions', 'Status', 'Actions'], data.map((s) => [
+          wrap(`${skillName(s)} (${s.topic})`),
+          wrap(s.needs.map((id) => data.find((x) => x.id === id)?.code).join(', ') || '-'),
+          el('div', { class: 'wrap passage' }, ...(s.mistakes.length ? s.mistakes.map((m) => mistake(s, m)) : ['None yet'])),
+          String(s.approvedQuestions), s.status,
+          el('span', { class: 'actions' }, ...(canReview() && s.status !== 'APPROVED' ? [review(s, 'APPROVED', 'Approve')] : []),
+            ...(canReview() && s.status === 'DRAFT' ? [review(s, 'REJECTED', 'Reject')] : []),
+            ...(canWrite() ? [el('button', { onclick: () => editSkill(s, data) }, 'Edit'), el('button', { onclick: () => editMistake(s, null) }, 'Add mistake')] : []))])));
+    }
     if (learningTab === 'reports') {
       const close = (r, status, label) => el('button', { onclick: () => change(() => api(`/admin/learning/reports/${r.id}/review`, { status }), `Report ${status.toLowerCase()}`) }, label);
       return learningPage(el('p', {}, 'A child said these tutor answers look wrong. Correct the lesson material, then close the report.'),
@@ -457,9 +533,10 @@ const views = {
       return learningPage(canWrite() ? el('button', { onclick: () => editQuestion(null) }, 'Add question') : el('span', {}),
         table(['Where', 'Question and answer', 'Type', 'Status', 'Actions'], data.items.map((q) => [
           wrap(`Grade ${q.grade} ${SUBJECT_NAMES[q.subject] || q.subject}: ${q.topic}`),
-          el('div', { class: 'wrap passage' }, [q.text, ...q.options.map((o, i) => `${i + 1}. ${o}${i === q.answerIndex ? '  (right)' : ''}`), q.answerText && `Answer: ${q.answerText}`, `Why: ${q.explanation}`, q.source && `Reference: ${q.source}`].filter(Boolean).join('\n')),
+          el('div', { class: 'wrap passage' }, [q.text, ...q.options.map((o, i) => `${i + 1}. ${o}${i === q.answerIndex ? '  (right)' : ''}`), q.answerText && `Answer: ${q.answerText}`, `Why: ${q.explanation}`, q.skillId && `Labelled: ${q.optionMistakes.filter(Boolean).length} wrong choice(s)`, q.source && `Reference: ${q.source}`].filter(Boolean).join('\n')),
           `${TYPE_NAMES[q.type]}, ${q.difficulty.toLowerCase()}, ${q.language}`, q.status,
-          el('span', { class: 'actions' }, ...reviewButtons('questions/', q, 'Question'), el('button', { onclick: () => editQuestion(q) }, 'Edit'))])));
+          el('span', { class: 'actions' }, ...reviewButtons('questions/', q, 'Question'), el('button', { onclick: () => editQuestion(q) }, 'Edit'),
+            ...(['MULTIPLE_CHOICE', 'TRUE_FALSE'].includes(q.type) && q.answerIndex !== null ? [el('button', { onclick: () => labelQuestion(q) }, 'Label')] : []))])));
     }
     const edit = (p) => el('button', {
       onclick: async () => {
@@ -549,7 +626,7 @@ const views = {
 
 async function load() {
   const current = view;
-  const paged = current !== 'health' && current !== 'dataset' && current !== 'plans' && current !== 'breaks' && !(current === 'learning' && learningTab === 'overview');
+  const paged = current !== 'health' && current !== 'dataset' && current !== 'plans' && current !== 'breaks' && !(current === 'learning' && ['overview', 'skills'].includes(learningTab));
   $('#message').textContent = 'Loading...';
   $('#search').hidden = !['users', 'families', 'domains'].includes(current);
   $('#search').q.placeholder = current === 'domains' ? 'Search websites' : 'Search by email';

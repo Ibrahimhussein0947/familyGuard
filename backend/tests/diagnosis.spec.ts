@@ -1,4 +1,4 @@
-import { diagnose, SkillAnswer } from '../src/learn/diagnosis';
+import { diagnose, nextSkill, Progress, SkillAnswer, SkillState } from '../src/learn/diagnosis';
 import { auth, createCtx, Ctx, destroyCtx, familyWithDevice, PASSWORD, registerParent } from './helpers';
 
 const DAY = 86_400_000;
@@ -37,6 +37,26 @@ describe('diagnosis rules', () => {
   });
 });
 
+describe('what to practise next', () => {
+  const skills = [{ id: 'F1', needs: [], position: 1 }, { id: 'F4', needs: ['F1'], position: 4 }, { id: 'F5', needs: ['F4'], position: 5 }];
+  const all = new Set(['F1', 'F4', 'F5']);
+  const next = (states: Record<string, SkillState>, has = all, today = 0) =>
+    nextSkill(skills, new Map(Object.entries(states).map(([id, state]): [string, Progress] => [id, { state, mistakeId: null, last: 0 }])), has, today * DAY);
+
+  it('goes back to the earliest needed skill that is not learned', () => {
+    expect(next({ F5: 'HAS_MISTAKE' })).toBe('F1');
+    expect(next({ F5: 'HAS_MISTAKE', F1: 'SECURE' })).toBe('F4');
+    expect(next({ F5: 'NEEDS_PRACTICE', F4: 'TO_CHECK' })).toBe('F5');
+    expect(next({ F5: 'HAS_MISTAKE' }, new Set(['F5']))).toBe('F5'); // nothing to go back to
+  });
+
+  it('brings a learned skill back after three days, and otherwise asks for nothing special', () => {
+    expect(next({ F1: 'TO_CHECK' }, all, 2)).toBeNull();
+    expect(next({ F1: 'TO_CHECK' }, all, 3)).toBe('F1');
+    expect(next({ F1: 'SECURE', F4: 'PRACTISING' }, all, 9)).toBeNull();
+  });
+});
+
 describe('recording skill results from practice', () => {
   let ctx: Ctx;
   const two = process.env.ADMIN_TWO_STEP;
@@ -51,7 +71,7 @@ describe('recording skill results from practice', () => {
 
     const topic = `Diag ${Date.now()}`;
     const skillId = (await post('skills', { grade: 7, subject: 'math', topic, code: `D${Date.now() % 1e9}`, name: { en: 'Adding fractions' }, needs: [] })).body.id;
-    const text = { en: 'Adds the bottom numbers' };
+    const text = { en: 'Make the bottom numbers the same.' };
     const mistakeId = (await post(`skills/${skillId}/mistakes`, { code: 'M1', description: text, pupilHint: text, parentAdvice: text })).body.id;
     const ids: string[] = [];
     for (let i = 0; i < 5; i++) {
@@ -69,15 +89,16 @@ describe('recording skill results from practice', () => {
       const set = (await ctx.http().post('/v1/device/learn/practice').set(f.deviceAuth).send({ subject: 'math', topic, language: 'en' }).expect(201)).body;
       expect(JSON.stringify(set)).not.toContain(mistakeId); // the phone never gets the labels
       const given = set.questions.map((q: { options: string[] }) => q.options.findIndex((o) => o.startsWith(pick)));
-      await ctx.http().post(`/v1/device/learn/practice/${set.id}/answers`).set(f.deviceAuth).send({ answers: given }).expect(200);
+      return (await ctx.http().post(`/v1/device/learn/practice/${set.id}/answers`).set(f.deviceAuth).send({ answers: given }).expect(200)).body.review as { why: string }[];
     };
     const results = () => ctx.prisma.skillResult.findMany({ where: { childId: f.child.id } });
 
-    await practise('bottom'); // the skill is not approved yet, so nothing may be said about the child
+    // the skill is not approved yet, so nothing may be said about the child
+    expect((await practise('bottom')).map((r) => r.why)).toEqual(Array(5).fill('Why.'));
     expect(await results()).toEqual([]);
 
     await post(`skills/${skillId}/review`, { status: 'APPROVED' }, 200);
-    await practise('bottom');
+    expect((await practise('bottom')).map((r) => r.why)).toEqual(Array(5).fill(`${text.en} Why.`));
     expect((await results()).map((r) => [r.correct, r.mistakeId])).toEqual(Array(5).fill([false, mistakeId]));
     await ctx.prisma.skillResult.deleteMany({ where: { childId: f.child.id } });
     await practise('other');
@@ -86,7 +107,22 @@ describe('recording skill results from practice', () => {
     await practise('right');
     expect((await results()).map((r) => [r.correct, r.mistakeId])).toEqual(Array(5).fill([true, null]));
 
+    // with a repeated mistake in an earlier skill's follower, the next set starts with the skill that is needed first
+    const firstId = (await post('skills', { grade: 7, subject: 'math', topic, code: `E${Date.now() % 1e9}`, name: { en: 'Equal fractions' }, needs: [] })).body.id;
+    await post(`skills/${firstId}/review`, { status: 'APPROVED' }, 200);
+    await ctx.http().put(`/v1/admin/learning/skills/${skillId}`).set(admin).send({ grade: 7, subject: 'math', topic, code: `D2${Date.now() % 1e9}`, name: { en: 'Adding fractions' }, needs: [firstId] }).expect(200);
+    await post(`skills/${skillId}/review`, { status: 'APPROVED' }, 200);
+    const first = (await post('questions', { grade: 7, subject: 'math', topic, language: 'en', difficulty: 'EASY', type: 'MULTIPLE_CHOICE', text: 'The earlier step', options: ['right', 'bottom'], answerIndex: 0, explanation: 'Why.' })).body.id;
+    await post(`questions/${first}/review`, { status: 'APPROVED' }, 200);
+    await ctx.http().put(`/v1/admin/learning/questions/${first}/labels`).set(admin).send({ skillId: firstId, optionMistakes: [] }).expect(200);
+    ids.push(first);
+    await ctx.prisma.skillResult.deleteMany({ where: { childId: f.child.id } });
+    await practise('bottom');
+    const again = (await ctx.http().post('/v1/device/learn/practice').set(f.deviceAuth).send({ subject: 'math', topic, language: 'en' }).expect(201)).body;
+    expect(again.questions[0].text).toBe('The earlier step');
+
     await ctx.prisma.learningQuestion.deleteMany({ where: { id: { in: ids } } });
+    await ctx.prisma.skill.delete({ where: { id: firstId } });
     await ctx.prisma.skill.delete({ where: { id: skillId } });
   });
 });

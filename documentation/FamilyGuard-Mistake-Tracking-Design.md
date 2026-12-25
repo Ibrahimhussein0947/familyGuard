@@ -1,6 +1,6 @@
 # Mistake tracking: design
 
-Written 25 December 2026. Status: steps 1 and 2 built (skills, labels, recording and rules). Pupils and parents see nothing yet.
+Written 25 December 2026. Status: steps 1 to 3 built; step 3 is not yet tried on a real phone. Going back a step stays within the topic being practised. Parents see nothing yet.
 
 ## 1. Goal
 

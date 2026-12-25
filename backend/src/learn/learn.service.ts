@@ -6,6 +6,7 @@ import { localDate } from '../common/time';
 import { AI_CLIENT, TextWriter } from '../ai/claude.client';
 import { QUIZ_MINUTES, QUIZ_REWARDS_PER_DAY } from '../extras/quiz';
 import { AcademicService } from './academic.service';
+import { diagnose, nextSkill, Progress, SkillAnswer } from './diagnosis';
 import { AskDto, PracticeDto, ReportDto } from './learn.dto';
 import { ALL_GRADES, bankQuestions, PRACTICE_QUESTIONS, Question, shuffle, Subject, SUBJECT_NAMES, SUBJECTS, TOPICS } from './lessons';
 import { MIXED } from './mastery';
@@ -17,7 +18,7 @@ export const SETS_PER_DAY = 20;
 export const PASS_MARK = 4;
 
 /** Kept with a practice set until it is answered. */
-interface Label { questionId: string; skillId: string; mistakes: string[] }
+interface Label { questionId: string; skillId: string; language: string; mistakes: string[] }
 
 @Injectable()
 export class LearnService {
@@ -74,19 +75,32 @@ export class LearnService {
   }
 
   /** Five questions from the reviewed bank for this topic and language, or null when it does not have five yet. */
-  private async fromBank(grade: number, dto: PracticeDto): Promise<(Question & { label: Label | null })[] | null> {
+  /** Where the child stands on each approved skill of a subject that they have answered questions on. */
+  private async skillProgress(childId: string, subject: string) {
+    const rows = await this.prisma.skillResult.findMany({ where: { childId, skill: { subject, status: 'APPROVED' } }, orderBy: { createdAt: 'asc' } });
+    const bySkill = new Map<string, SkillAnswer[]>();
+    for (const r of rows) bySkill.set(r.skillId, [...(bySkill.get(r.skillId) ?? []), { correct: r.correct, mistakeId: r.mistakeId, questionId: r.questionId, day: r.day.getTime() }]);
+    return new Map<string, Progress>([...bySkill].map(([id, answers]) => [id, { ...diagnose(answers), last: answers[answers.length - 1].day }]));
+  }
+
+  private async fromBank(childId: string, day: Date, grade: number, dto: PracticeDto): Promise<(Question & { label: Label | null })[] | null> {
     const rows = await this.prisma.learningQuestion.findMany({
       where: { grade, subject: dto.subject, topic: dto.topic, language: dto.language, status: 'APPROVED', live: true, hasFigure: false, answerStatus: { not: 'UNVERIFIED' }, type: { in: ['MULTIPLE_CHOICE', 'TRUE_FALSE'] } },
     });
     if (rows.length < PRACTICE_QUESTIONS) return null;
-    const picked = shuffle(rows, Math.random).slice(0, PRACTICE_QUESTIONS);
     // only a skill a reviewer has approved is allowed to say anything about a child
-    const approved = new Set((await this.prisma.skill.findMany({ where: { id: { in: picked.flatMap((q) => q.skillId ?? []) }, status: 'APPROVED' }, select: { id: true } })).map((s) => s.id));
+    const skills = await this.prisma.skill.findMany({ where: { subject: dto.subject, status: 'APPROVED' }, select: { id: true, position: true, needs: { select: { needsId: true } } } });
+    const approved = new Set(skills.map((s) => s.id));
+    // questions on the skill the child needs now go first; the rest of the set is the topic as usual
+    const target = nextSkill(skills.map((s) => ({ id: s.id, position: s.position, needs: s.needs.map((n) => n.needsId) })),
+      await this.skillProgress(childId, dto.subject), new Set(rows.flatMap((q) => q.skillId ?? [])), day.getTime());
+    const mixed = shuffle(rows, Math.random);
+    const picked = [...mixed.filter((q) => target && q.skillId === target), ...mixed.filter((q) => !target || q.skillId !== target)].slice(0, PRACTICE_QUESTIONS);
     return picked.map((q) => {
       // the mistake labels go by position, so they are moved together with the options
       const places = q.options.map((_, i) => i);
       const order = q.type === 'TRUE_FALSE' ? places : shuffle(places, Math.random);
-      const label: Label | null = q.skillId && approved.has(q.skillId) ? { questionId: q.id, skillId: q.skillId, mistakes: order.map((i) => q.optionMistakes[i] ?? '') } : null;
+      const label: Label | null = q.skillId && approved.has(q.skillId) ? { questionId: q.id, skillId: q.skillId, language: dto.language, mistakes: order.map((i) => q.optionMistakes[i] ?? '') } : null;
       return { text: q.text, options: order.map((i) => q.options[i]), answer: order.indexOf(q.answerIndex!), why: q.explanation, label };
     });
   }
@@ -153,7 +167,7 @@ export class LearnService {
     if (!(await this.catalogue()).get(grade)?.[dto.subject].includes(dto.topic)) throw new BadRequestException('That topic is not in your class.');
     if ((await this.prisma.learnSet.count({ where: { childId, day, kind: 'PRACTICE' } })) >= SETS_PER_DAY) throw new ConflictException('That is enough practice for today. Come back tomorrow.');
     const lesson = await this.approved(grade, dto.subject, { topic: dto.topic }, 3);
-    const reviewed = await this.fromBank(grade, dto); // reviewed questions come before anything the AI writes
+    const reviewed = await this.fromBank(childId, day, grade, dto); // reviewed questions come before anything the AI writes
     // unreviewed questions from a small local model have wrong answer keys, so they never mark a child
     const written = !reviewed && this.ai && !this.ai.local
       ? parseQuestions(await this.ai.write(practiceSystem(grade, dto.subject, dto.language) + reference(lesson), `Make questions on this topic: ${dto.topic}`, 4000))
@@ -171,17 +185,25 @@ export class LearnService {
     return { id: set.id, fromAi: !!written, reviewed: !!reviewed, topic, questions: questions.map((q) => ({ text: q.text, options: q.options })) };
   }
 
-  /** What the labelled questions of a set say about each skill. A skill or mistake removed since is left out. */
-  private async skillResults(childId: string, day: Date, labels: (Label | null)[] | null, right: number[], given: number[]) {
-    if (!labels) return [];
-    const skills = await this.prisma.skill.findMany({ where: { id: { in: labels.flatMap((l) => l?.skillId ?? []) } }, select: { id: true, mistakes: { select: { id: true } } } });
-    return labels.flatMap((label, i) => {
+  /**
+   * What the labelled questions of a set say about each skill, and the hint for each mistake made.
+   * A skill or mistake removed since is left out, and a skill waiting for review again gives no hint.
+   */
+  private async marked(childId: string, day: Date, labels: (Label | null)[] | null, right: number[], given: number[]) {
+    const skills = labels ? await this.prisma.skill.findMany({ where: { id: { in: labels.flatMap((l) => l?.skillId ?? []) } }, include: { mistakes: true } }) : [];
+    const now = Date.now();
+    const hints: string[] = [];
+    const results = (labels ?? []).flatMap((label, i) => {
       const skill = skills.find((s) => s.id === label?.skillId);
       if (!label || !skill) return [];
       const correct = given[i] === right[i];
-      const shown = correct ? '' : label.mistakes[given[i]];
-      return [{ childId, day, skillId: skill.id, questionId: label.questionId, correct, mistakeId: skill.mistakes.some((m) => m.id === shown) ? shown : null }];
+      const mistake = correct ? undefined : skill.mistakes.find((m) => m.id === label.mistakes[given[i]]);
+      const hint = skill.status === 'APPROVED' ? (mistake?.pupilHint as Record<string, string> | undefined)?.[label.language] : undefined;
+      if (hint) hints[i] = hint;
+      // a millisecond apart, so the answers of one set keep their order
+      return [{ childId, day, skillId: skill.id, questionId: label.questionId, correct, mistakeId: mistake?.id ?? null, createdAt: new Date(now + i) }];
     });
+    return { results, hints };
   }
 
   /** One try per set. Enough right answers earn extra time, within the same daily cap as the sums quiz. */
@@ -193,14 +215,21 @@ export class LearnService {
     if (claimed.count !== 1) throw new ConflictException('These questions were already answered.');
     const right = set.answers.filter((v, i) => answers[i] === v).length;
     const rewarded = right >= PASS_MARK && (await this.rewardsToday(childId, day)) < QUIZ_REWARDS_PER_DAY;
-    const results = await this.skillResults(childId, day, set.labels as unknown as (Label | null)[] | null, set.answers, answers);
+    const { results, hints } = await this.marked(childId, day, set.labels as unknown as (Label | null)[] | null, set.answers, answers);
     await this.prisma.$transaction([
       this.prisma.learnSet.update({ where: { id: set.id }, data: { correct: right, rewarded } }),
       this.prisma.skillResult.createMany({ data: results }),
       ...(rewarded ? [this.prisma.timeGrant.create({ data: { childId, minutes: QUIZ_MINUTES, validDate: day } })] : []),
     ]);
     await this.academic.goalReached(childId, set.subject, day);
-    return { right, of: set.answers.length, minutes: rewarded ? QUIZ_MINUTES : 0, review: set.answers.map((a, i) => ({ answer: a, correct: answers[i] === a, why: set.notes[i] })) };
+    return { right, of: set.answers.length, minutes: rewarded ? QUIZ_MINUTES : 0, review: set.answers.map((a, i) => ({ answer: a, correct: answers[i] === a, why: hints[i] ? `${hints[i]} ${set.notes[i]}` : set.notes[i] })) };
+  }
+
+  /** The mistakes the child keeps making, in words for the tutor. */
+  private async repeated(childId: string, subject: string) {
+    const ids = [...(await this.skillProgress(childId, subject)).values()].flatMap((p) => p.mistakeId ?? []);
+    const mistakes = ids.length ? await this.prisma.mistake.findMany({ where: { id: { in: ids } }, take: 3 }) : [];
+    return mistakes.map((m) => (m.description as { en: string }).en);
   }
 
   async ask(childId: string, dto: AskDto) {
@@ -213,7 +242,7 @@ export class LearnService {
     // a short reply such as "yes" says nothing about the subject, so the earlier questions help choose the material
     const found = await this.matching(grade, dto.subject, [...history.map((t) => t.question), dto.question].join(' '));
     const { weakest } = await this.report(childId, day);
-    const system = askSystem(grade, dto.subject, dto.language, dto.level, dto.style, weakest?.subject === dto.subject ? [weakest.topic] : []);
+    const system = askSystem(grade, dto.subject, dto.language, dto.level, dto.style, weakest?.subject === dto.subject ? [weakest.topic] : [], await this.repeated(childId, dto.subject));
     const answer = await this.ai.write(system + reference(found), askMessage(dto.question, history), 2000);
     if (!answer) throw new ServiceUnavailableException('The tutor could not answer just now. Try again.');
     // only that a question was asked is kept, never its words

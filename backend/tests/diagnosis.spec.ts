@@ -107,6 +107,17 @@ describe('recording skill results from practice', () => {
     await practise('right');
     expect((await results()).map((r) => [r.correct, r.mistakeId])).toEqual(Array(5).fill([true, null]));
 
+    // the parent is told only of a repeated mistake, and staff only see totals
+    await ctx.prisma.skillResult.deleteMany({ where: { childId: f.child.id } });
+    const told = async () => (await ctx.http().get(`/v1/children/${f.child.id}/learn/dashboard`).set(auth(f.parent.token)).expect(200)).body.mistakes;
+    await practise('right');
+    expect(await told()).toEqual([]);
+    await practise('bottom');
+    expect(await told()).toEqual([{ subject: 'math', skill: { en: 'Adding fractions' }, description: text, advice: text }]);
+    const counted = (await ctx.http().get('/v1/admin/learning/skills').set(admin).expect(200)).body.find((s: { id: string }) => s.id === skillId);
+    expect(counted.mistakes[0]).toMatchObject({ answers: 5, pupils: 1 });
+    expect(JSON.stringify(counted)).not.toContain(f.child.id);
+
     // with a repeated mistake in an earlier skill's follower, the next set starts with the skill that is needed first
     const firstId = (await post('skills', { grade: 7, subject: 'math', topic, code: `E${Date.now() % 1e9}`, name: { en: 'Equal fractions' }, needs: [] })).body.id;
     await post(`skills/${firstId}/review`, { status: 'APPROVED' }, 200);

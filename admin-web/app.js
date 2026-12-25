@@ -509,9 +509,9 @@ const views = {
     }
     if (learningTab === 'skills') {
       const review = (s, status, label) => el('button', { onclick: () => change(() => api(`/admin/learning/skills/${s.id}/review`, { status }), `Skill ${status.toLowerCase()}`) }, label);
-      const mistake = (s, m) => el('div', {}, el('div', {}, `${m.code} ${m.description.en}`), el('div', {}, `Pupil: ${m.pupilHint.en}`), el('div', {}, `Parent: ${m.parentAdvice.en}`),
+      const mistake = (s, m) => el('div', {}, el('div', {}, `${m.code} ${m.description.en}`), el('div', {}, `Chosen ${m.answers} time(s) by ${m.pupils} pupil(s)`), el('div', {}, `Pupil: ${m.pupilHint.en}`), el('div', {}, `Parent: ${m.parentAdvice.en}`),
         canWrite() ? el('span', { class: 'actions' }, el('button', { onclick: () => editMistake(s, m) }, 'Edit mistake'), el('button', { onclick: () => removeMistake(m) }, 'Remove')) : '');
-      return learningPage(el('p', {}, 'Break a topic into small skills, say what each needs first and list the usual mistakes. Then use Label on the Questions tab. After a wrong answer the pupil reads the hint of an approved skill. Parents do not see any of this yet.'),
+      return learningPage(el('p', {}, 'Break a topic into small skills, say what each needs first and list the usual mistakes. Then use Label on the Questions tab. After a wrong answer the pupil reads the hint of an approved skill. A parent is told when their child repeats a mistake. The counts are totals, never names.'),
         canWrite() ? el('button', { onclick: () => editSkill(null, data) }, 'Add skill') : el('span', {}),
         table(['Skill', 'Needs first', 'Mistakes', 'Approved questions', 'Status', 'Actions'], data.map((s) => [
           wrap(`${skillName(s)} (${s.topic})`),

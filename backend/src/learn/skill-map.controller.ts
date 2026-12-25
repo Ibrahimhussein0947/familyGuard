@@ -34,7 +34,14 @@ export class SkillMapController {
       orderBy: [{ grade: 'asc' }, { subject: 'asc' }, { topic: 'asc' }, { position: 'asc' }, { code: 'asc' }],
       include: { mistakes: { orderBy: { code: 'asc' } }, needs: { select: { needsId: true } }, _count: { select: { questions: { where: { status: 'APPROVED' } } } } },
     });
-    return rows.map(({ needs, _count, ...s }) => ({ ...s, needs: needs.map((n) => n.needsId), approvedQuestions: _count.questions }));
+    // totals only, never which child
+    const counts = await this.prisma.$queryRaw<{ id: string; answers: number; pupils: number }[]>`
+      SELECT mistake_id::text AS id, count(*)::int AS answers, count(DISTINCT child_id)::int AS pupils FROM skill_results WHERE mistake_id IS NOT NULL GROUP BY mistake_id`;
+    const seen = new Map(counts.map((c) => [c.id, c]));
+    return rows.map(({ needs, _count, mistakes, ...s }) => ({
+      ...s, needs: needs.map((n) => n.needsId), approvedQuestions: _count.questions,
+      mistakes: mistakes.map((m) => ({ ...m, answers: seen.get(m.id)?.answers ?? 0, pupils: seen.get(m.id)?.pupils ?? 0 })),
+    }));
   }
 
   /** A skill cannot need itself, directly or through others, or "go back a step" would never end. */

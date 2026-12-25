@@ -7,6 +7,7 @@ import { QUIZ_MINUTES } from '../extras/quiz';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PRACTICE_QUESTIONS, Subject, SUBJECT_NAMES, SUBJECTS } from './lessons';
 import { improved, percent, Result, topicLevels } from './mastery';
+import { skillProgress } from './skill-progress';
 
 const DAY = 86_400_000;
 const WEEKLY_HOUR = 9; // family-local hour on Monday from which last week's learning report may be announced
@@ -107,8 +108,16 @@ export class AcademicService {
       revise: topics.filter((t) => t.level === 'NEEDS_PRACTICE').map(({ subject, topic }) => ({ subject, topic })),
       goals: await this.goals(childId, day),
       cheer: child.learnCheer,
+      mistakes: await this.repeatedMistakes(childId),
       screenMinutesPerDay: await this.screenMinutes(childId, from, day),
     };
+  }
+
+  /** Only mistakes that repeat, in the words a reviewer approved. Every language is sent; the app picks one. */
+  private async repeatedMistakes(childId: string) {
+    const ids = [...(await skillProgress(this.prisma, childId)).values()].flatMap((p) => p.mistakeId ?? []);
+    const rows = ids.length ? await this.prisma.mistake.findMany({ where: { id: { in: ids } }, include: { skill: true }, orderBy: [{ skill: { subject: 'asc' } }, { skill: { position: 'asc' } }] }) : [];
+    return rows.map((m) => ({ subject: m.skill.subject, skill: m.skill.name, description: m.description, advice: m.parentAdvice }));
   }
 
   async setGoal(userId: string, childId: string, subject: string, setsPerWeek: number) {

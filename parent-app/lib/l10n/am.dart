@@ -1683,4 +1683,6 @@ const Map<String, String> amharic = {
   'Achievements: {list}': 'ስኬቶች፦ {list}',
   'Allow homework photos and documents': 'የቤት ስራ ፎቶዎችንና ሰነዶችን ፍቀድ',
   'Photos and pages are sent to an AI service. FamilyGuard keeps the text of documents, not photos. Turning this off deletes the documents.': 'ፎቶዎችና ገጾች ወደ AI አገልግሎት ይላካሉ። FamilyGuard የሰነዶችን ጽሑፍ እንጂ ፎቶዎችን አያስቀምጥም። ይህን ማጥፋት ሰነዶቹን ይሰርዛል።',
+  'Where your child needs help': 'ልጅዎ እርዳታ የሚፈልግበት',
+  'Try this: {advice}': 'ይህን ይሞክሩ፦ {advice}',
 };

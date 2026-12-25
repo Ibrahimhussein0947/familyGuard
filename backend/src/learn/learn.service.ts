@@ -6,7 +6,8 @@ import { localDate } from '../common/time';
 import { AI_CLIENT, TextWriter } from '../ai/claude.client';
 import { QUIZ_MINUTES, QUIZ_REWARDS_PER_DAY } from '../extras/quiz';
 import { AcademicService } from './academic.service';
-import { diagnose, nextSkill, Progress, SkillAnswer } from './diagnosis';
+import { nextSkill } from './diagnosis';
+import { skillProgress } from './skill-progress';
 import { AskDto, PracticeDto, ReportDto } from './learn.dto';
 import { ALL_GRADES, bankQuestions, PRACTICE_QUESTIONS, Question, shuffle, Subject, SUBJECT_NAMES, SUBJECTS, TOPICS } from './lessons';
 import { MIXED } from './mastery';
@@ -75,14 +76,6 @@ export class LearnService {
   }
 
   /** Five questions from the reviewed bank for this topic and language, or null when it does not have five yet. */
-  /** Where the child stands on each approved skill of a subject that they have answered questions on. */
-  private async skillProgress(childId: string, subject: string) {
-    const rows = await this.prisma.skillResult.findMany({ where: { childId, skill: { subject, status: 'APPROVED' } }, orderBy: { createdAt: 'asc' } });
-    const bySkill = new Map<string, SkillAnswer[]>();
-    for (const r of rows) bySkill.set(r.skillId, [...(bySkill.get(r.skillId) ?? []), { correct: r.correct, mistakeId: r.mistakeId, questionId: r.questionId, day: r.day.getTime() }]);
-    return new Map<string, Progress>([...bySkill].map(([id, answers]) => [id, { ...diagnose(answers), last: answers[answers.length - 1].day }]));
-  }
-
   private async fromBank(childId: string, day: Date, grade: number, dto: PracticeDto): Promise<(Question & { label: Label | null })[] | null> {
     const rows = await this.prisma.learningQuestion.findMany({
       where: { grade, subject: dto.subject, topic: dto.topic, language: dto.language, status: 'APPROVED', live: true, hasFigure: false, answerStatus: { not: 'UNVERIFIED' }, type: { in: ['MULTIPLE_CHOICE', 'TRUE_FALSE'] } },
@@ -93,7 +86,7 @@ export class LearnService {
     const approved = new Set(skills.map((s) => s.id));
     // questions on the skill the child needs now go first; the rest of the set is the topic as usual
     const target = nextSkill(skills.map((s) => ({ id: s.id, position: s.position, needs: s.needs.map((n) => n.needsId) })),
-      await this.skillProgress(childId, dto.subject), new Set(rows.flatMap((q) => q.skillId ?? [])), day.getTime());
+      await skillProgress(this.prisma, childId, dto.subject), new Set(rows.flatMap((q) => q.skillId ?? [])), day.getTime());
     const mixed = shuffle(rows, Math.random);
     const picked = [...mixed.filter((q) => target && q.skillId === target), ...mixed.filter((q) => !target || q.skillId !== target)].slice(0, PRACTICE_QUESTIONS);
     return picked.map((q) => {
@@ -227,7 +220,7 @@ export class LearnService {
 
   /** The mistakes the child keeps making, in words for the tutor. */
   private async repeated(childId: string, subject: string) {
-    const ids = [...(await this.skillProgress(childId, subject)).values()].flatMap((p) => p.mistakeId ?? []);
+    const ids = [...(await skillProgress(this.prisma, childId, subject)).values()].flatMap((p) => p.mistakeId ?? []);
     const mistakes = ids.length ? await this.prisma.mistake.findMany({ where: { id: { in: ids } }, take: 3 }) : [];
     return mistakes.map((m) => (m.description as { en: string }).en);
   }

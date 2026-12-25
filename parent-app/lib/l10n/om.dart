@@ -1683,4 +1683,6 @@ const Map<String, String> oromo = {
   'Achievements: {list}': 'Milkaaʼinaalee: {list}',
   'Allow homework photos and documents': 'Suuraa hojii manaa fi galmeewwan hayyami',
   'Photos and pages are sent to an AI service. FamilyGuard keeps the text of documents, not photos. Turning this off deletes the documents.': 'Suuraa fi fuulonni gara tajaajila AI tti ergamu. FamilyGuard barreeffama galmeewwanii malee suuraa hin kuusu. Kana dhaamsuun galmeewwan ni haqa.',
+  'Where your child needs help': 'Bakka mucaan keessan gargaarsa barbaadu',
+  'Try this: {advice}': 'Kana yaalaa: {advice}',
 };

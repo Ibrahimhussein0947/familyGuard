@@ -27,7 +27,6 @@ class MainActivity : Activity() {
     private lateinit var removePinButton: android.widget.Button
     private lateinit var quizButton: android.widget.Button
     private lateinit var contactButton: android.widget.Button
-    private lateinit var learnButton: android.widget.Button
     private lateinit var usage: TextView
     private lateinit var rules: TextView
     companion object { const val EXTRA_ASK_SUPPORT = "askSupport"; const val EXTRA_QUIZ = "quiz" }
@@ -44,6 +43,9 @@ class MainActivity : Activity() {
         col.addView(Ui.title(this, "FamilyGuard"))
         status = Ui.body(this, "")
         col.addView(status)
+
+        // Always shown, so a child can find it; lessons open once a parent has turned them on.
+        col.addView(Ui.button(this, "Learn") { openLearn() })
 
         allowBox = Ui.card(this)
         col.addView(allowBox)
@@ -63,8 +65,6 @@ class MainActivity : Activity() {
         col.addView(Ui.button(this, "Family Chat") { startActivity(Intent(this, ChatActivity::class.java)) })
         col.addView(Ui.button(this, "Sync now") { syncNow() })
         col.addView(Ui.button(this, "Ask for more time") { askForTime() })
-        learnButton = Ui.button(this, "Learn") { startActivity(Intent(this, LearnActivity::class.java)) }
-        col.addView(learnButton)
         quizButton = Ui.button(this, "Answer questions for extra time") { startQuiz() }
         col.addView(quizButton)
         contactButton = Ui.button(this, "Please add this number", Ui.Kind.QUIET) { askContact() }
@@ -105,6 +105,13 @@ class MainActivity : Activity() {
         // opened from the block screen's "Ask support for a break" button
         if (intent.getBooleanExtra(EXTRA_ASK_SUPPORT, false)) { intent.removeExtra(EXTRA_ASK_SUPPORT); askSupport() }
         if (intent.getBooleanExtra(EXTRA_QUIZ, false)) { intent.removeExtra(EXTRA_QUIZ); startQuiz() }
+    }
+
+    private fun openLearn() {
+        if (Store.policy(this)?.optBoolean("learnEnabled", false) == true) { startActivity(Intent(this, LearnActivity::class.java)); return }
+        AlertDialog.Builder(this).setTitle("Learn is not on yet")
+            .setMessage("Ask your parent to open the parent app, tap Family extras and turn on \"Show the Learn button\". Then tap Sync now here.")
+            .setPositiveButton("OK", null).show()
     }
 
     private fun refresh() {
@@ -198,7 +205,6 @@ class MainActivity : Activity() {
         ExtrasRules.phoneFreeLine(Store.policy(this))?.let { notes.add(it) }
         if (ExtrasRules.sosPhone(Store.policy(this)) != null) notes.add("Danger help: press the power button 4 times quickly and your location is texted to your parent. Nothing shows on the screen.")
         contactButton.visibility = if (Store.policy(this)?.optBoolean("trustedContactsOnly", false) == true) android.view.View.VISIBLE else android.view.View.GONE
-        learnButton.visibility = if (Store.policy(this)?.optBoolean("learnEnabled", false) == true) android.view.View.VISIBLE else android.view.View.GONE
         quizButton.visibility = if (ExtrasRules.quizEnabled(Store.policy(this))) android.view.View.VISIBLE else android.view.View.GONE
         notes.add("The SOS button sends your parent an alert, with your location if you allow it.")
         if (Store.policy(this)?.optBoolean("locationSharingEnabled", false) == true) {

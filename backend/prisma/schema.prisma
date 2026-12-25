@@ -356,6 +356,8 @@ model ChildProfile {
   grade                  Int?             @db.SmallInt
   /// A parent turns the Learn button on: questions the child types may be sent to an AI.
   learnEnabled           Boolean          @default(false) @map("learn_enabled")
+  /// Newly installed (or reinstalled) apps stay locked on the phone until a parent allows them.
+  approveNewApps         Boolean          @default(false) @map("approve_new_apps")
   learnSets              LearnSet[]
   learnReports           LearningReport[]
   learnGoals             LearnGoal[]
@@ -568,6 +570,7 @@ model InstalledApplication {
   firstSeenAt   DateTime  @default(now()) @map("first_seen_at") @db.Timestamptz(6)
   lastSeenAt    DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz(6)
   uninstalledAt DateTime? @map("uninstalled_at") @db.Timestamptz(6)
+  held          Boolean   @default(false) // the phone is keeping this app locked until a parent allows it
 
   device   Device       @relation(fields: [deviceId], references: [id], onDelete: Cascade)
   category AppCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)

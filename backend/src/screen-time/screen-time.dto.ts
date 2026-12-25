@@ -28,6 +28,7 @@ export class AppEntryDto {
   @IsString() @Length(1, 120) label: string;
   @IsOptional() @IsString() @MaxLength(40) categoryKey?: string;
   @IsOptional() @IsBoolean() isSystem?: boolean;
+  @IsOptional() @IsBoolean() held?: boolean;
   @IsOptional() @Matches(/^[0-9a-f]{64}$/) iconHash?: string;
 }
 export class AppIconDto {

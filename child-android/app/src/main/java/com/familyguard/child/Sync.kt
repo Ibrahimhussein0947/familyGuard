@@ -238,6 +238,8 @@ object Sync {
         val policy = Api.obj(c, "GET", "/device/policy")
         if (!v.policyAuthentic(policy)) { Store.log(c, "policy signature invalid, ignored"); return }
         Store.setPolicy(c, policy)
+        Device.syncInstallApproval(c, policy)
+        if (policy.optBoolean("approveNewApps", false)) Enforcement.ensureGuard(c)
         ChatNotice.check(c, policy)
         // Keep the DNS filter in line with the signed policy (e.g. after a reboot or a restart of the app).
         val wf = DnsFilterService.apply(c, policy) // idempotent: updates rules, starts or stops the tunnel as needed
@@ -249,6 +251,8 @@ object Sync {
             val r = Enforcement.block(c, pkg)
             Store.log(c, "policy: block $pkg -> ${r.code}")
         }
+        // a managed phone suspends the app itself, and a reinstalled app comes back unsuspended
+        if (Enforcement.isDeviceOwner(c)) for (pkg in want) Enforcement.block(c, pkg)
         for (pkg in Store.blocked(c) - want) {
             val r = Enforcement.unblock(c, pkg)
             Store.log(c, "policy: unblock $pkg -> ${r.code}")

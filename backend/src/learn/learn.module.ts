@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
-import { AI_CLIENT, ClaudeClient } from '../ai/claude.client';
+import { AI_CLIENT } from '../ai/claude.client';
+import { aiFromEnv } from '../ai/ollama.client';
 import { AcademicService } from './academic.service';
 import { DatasetController } from './dataset.controller';
 import { DatasetService } from './dataset.service';
@@ -16,6 +17,6 @@ import { ToolsService } from './tools.service';
 
 @Module({
   controllers: [LearnController, LibraryController, ToolsController, DatasetController],
-  providers: [LearnService, AcademicService, StudyService, ToolsService, DatasetService, QualityService, ShelfService, WishService, { provide: AI_CLIENT, useFactory: () => ClaudeClient.fromEnv() }, { provide: PDF_READER, useValue: readPdf }],
+  providers: [LearnService, AcademicService, StudyService, ToolsService, DatasetService, QualityService, ShelfService, WishService, { provide: AI_CLIENT, useFactory: () => aiFromEnv() }, { provide: PDF_READER, useValue: readPdf }],
 })
 export class LearnModule {}

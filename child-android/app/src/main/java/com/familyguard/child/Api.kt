@@ -21,7 +21,8 @@ object Api {
         try {
             conn.requestMethod = method
             conn.connectTimeout = 10_000
-            conn.readTimeout = 20_000
+            // learning answers may come from a small local model, which is slow
+            conn.readTimeout = if (path.startsWith("/device/learn")) 200_000 else 20_000
             conn.setRequestProperty("Accept", "application/json")
             if (bearer != null) conn.setRequestProperty("Authorization", "Bearer $bearer")
             if (body != null) {

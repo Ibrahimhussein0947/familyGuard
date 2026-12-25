@@ -1,3 +1,4 @@
+import { ServiceUnavailableException } from '@nestjs/common';
 import { PRACTICE_QUESTIONS, Question, Subject, SUBJECT_NAMES, TOPICS } from './lessons';
 
 /** What the AI is told, and the check on what it sends back. Only the class, subject, topic, language and the typed question ever leave. */
@@ -29,6 +30,11 @@ export const STYLES = {
 export type Style = keyof typeof STYLES;
 
 export interface Turn { question: string; answer: string }
+
+/** A local model writes nonsense in Amharic and Afaan Oromo, so it is not asked to. */
+export function mustBeEnglish(ai: { local?: boolean }, language: Lang) {
+  if (ai.local && language !== 'en') throw new ServiceUnavailableException('The tutor can only answer in English for now. Choose English.');
+}
 
 export const askSystem = (grade: number, subject: Subject, lang: Lang, level: Level = 'INTERMEDIATE', style?: Style, hard: string[] = []) =>
   `${rules(grade, subject, lang)} Teach the child to work it out: explain the idea, show one similar worked example, then end with one short question ` +

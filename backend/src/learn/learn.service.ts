@@ -10,7 +10,7 @@ import { AskDto, PracticeDto, ReportDto } from './learn.dto';
 import { ALL_GRADES, bankQuestions, PRACTICE_QUESTIONS, Question, shuffle, Subject, SUBJECT_NAMES, SUBJECTS, TOPICS } from './lessons';
 import { MIXED } from './mastery';
 import { bestPassages, mentioning, reference } from './passages';
-import { askMessage, askSystem, parseQuestions, practiceSystem } from './tutor';
+import { askMessage, askSystem, parseQuestions, practiceSystem, mustBeEnglish } from './tutor';
 
 export const ASKS_PER_DAY = 20;
 export const SETS_PER_DAY = 20;
@@ -42,7 +42,7 @@ export class LearnService {
    */
   async catalogue(): Promise<Map<number, Record<Subject, string[]>>> {
     const [passages, questions] = await Promise.all([
-      this.ai ? this.prisma.learningPassage.groupBy({ by: ['grade', 'subject', 'topic'], where: { status: 'APPROVED' } }) : [],
+      this.ai && !this.ai.local ? this.prisma.learningPassage.groupBy({ by: ['grade', 'subject', 'topic'], where: { status: 'APPROVED' } }) : [],
       this.prisma.learningQuestion.groupBy({ by: ['grade', 'subject', 'topic', 'language'], where: { status: 'APPROVED', live: true, hasFigure: false, answerStatus: { not: 'UNVERIFIED' }, type: { in: ['MULTIPLE_CHOICE', 'TRUE_FALSE'] } }, _count: true }),
     ]);
     const extra = [...passages, ...questions.filter((q) => q._count >= PRACTICE_QUESTIONS)];
@@ -145,7 +145,8 @@ export class LearnService {
     if ((await this.prisma.learnSet.count({ where: { childId, day, kind: 'PRACTICE' } })) >= SETS_PER_DAY) throw new ConflictException('That is enough practice for today. Come back tomorrow.');
     const lesson = await this.approved(grade, dto.subject, { topic: dto.topic }, 3);
     const reviewed = await this.fromBank(grade, dto); // reviewed questions come before anything the AI writes
-    const written = !reviewed && this.ai
+    // unreviewed questions from a small local model have wrong answer keys, so they never mark a child
+    const written = !reviewed && this.ai && !this.ai.local
       ? parseQuestions(await this.ai.write(practiceSystem(grade, dto.subject, dto.language) + reference(lesson), `Make questions on this topic: ${dto.topic}`, 4000))
       : null;
     // the built-in bank is English and covers the subject as a whole, not one topic
@@ -180,6 +181,7 @@ export class LearnService {
     if (!this.ai) throw new ServiceUnavailableException('The tutor is not set up yet. Practice questions still work.');
     const used = await this.prisma.learnSet.count({ where: { childId, day, kind: 'ASK' } });
     if (used >= ASKS_PER_DAY) throw new ConflictException('You have used all of today\'s questions.');
+    mustBeEnglish(this.ai, dto.language);
     const history = dto.history ?? [];
     // a short reply such as "yes" says nothing about the subject, so the earlier questions help choose the material
     const found = await this.matching(grade, dto.subject, [...history.map((t) => t.question), dto.question].join(' '));

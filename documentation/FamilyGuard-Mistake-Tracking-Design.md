@@ -1,6 +1,6 @@
 # Mistake tracking: design
 
-Written 25 December 2026. Status: steps 1 to 3 built; step 3 is not yet tried on a real phone. Going back a step stays within the topic being practised. Step 4 is built; the Amharic and Afaan Oromo screen headings still need a native speaker to check them.
+Written 25 December 2026. Status: steps 1 to 5 built; step 3 is not yet tried on a real phone. Going back a step stays within the topic being practised. The Amharic and Afaan Oromo screen headings still need a native speaker to check them.
 
 ## 1. Goal
 

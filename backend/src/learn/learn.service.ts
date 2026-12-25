@@ -7,7 +7,7 @@ import { AI_CLIENT, TextWriter } from '../ai/claude.client';
 import { QUIZ_MINUTES, QUIZ_REWARDS_PER_DAY } from '../extras/quiz';
 import { AcademicService } from './academic.service';
 import { nextSkill } from './diagnosis';
-import { skillProgress } from './skill-progress';
+import { Label, markSkills, skillProgress } from './skill-progress';
 import { AskDto, PracticeDto, ReportDto } from './learn.dto';
 import { ALL_GRADES, bankQuestions, PRACTICE_QUESTIONS, Question, shuffle, Subject, SUBJECT_NAMES, SUBJECTS, TOPICS } from './lessons';
 import { MIXED } from './mastery';
@@ -17,9 +17,6 @@ import { askMessage, askSystem, parseQuestions, practiceSystem, mustBeEnglish } 
 export const ASKS_PER_DAY = 20;
 export const SETS_PER_DAY = 20;
 export const PASS_MARK = 4;
-
-/** Kept with a practice set until it is answered. */
-interface Label { questionId: string; skillId: string; language: string; mistakes: string[] }
 
 @Injectable()
 export class LearnService {
@@ -178,27 +175,6 @@ export class LearnService {
     return { id: set.id, fromAi: !!written, reviewed: !!reviewed, topic, questions: questions.map((q) => ({ text: q.text, options: q.options })) };
   }
 
-  /**
-   * What the labelled questions of a set say about each skill, and the hint for each mistake made.
-   * A skill or mistake removed since is left out, and a skill waiting for review again gives no hint.
-   */
-  private async marked(childId: string, day: Date, labels: (Label | null)[] | null, right: number[], given: number[]) {
-    const skills = labels ? await this.prisma.skill.findMany({ where: { id: { in: labels.flatMap((l) => l?.skillId ?? []) } }, include: { mistakes: true } }) : [];
-    const now = Date.now();
-    const hints: string[] = [];
-    const results = (labels ?? []).flatMap((label, i) => {
-      const skill = skills.find((s) => s.id === label?.skillId);
-      if (!label || !skill) return [];
-      const correct = given[i] === right[i];
-      const mistake = correct ? undefined : skill.mistakes.find((m) => m.id === label.mistakes[given[i]]);
-      const hint = skill.status === 'APPROVED' ? (mistake?.pupilHint as Record<string, string> | undefined)?.[label.language] : undefined;
-      if (hint) hints[i] = hint;
-      // a millisecond apart, so the answers of one set keep their order
-      return [{ childId, day, skillId: skill.id, questionId: label.questionId, correct, mistakeId: mistake?.id ?? null, createdAt: new Date(now + i) }];
-    });
-    return { results, hints };
-  }
-
   /** One try per set. Enough right answers earn extra time, within the same daily cap as the sums quiz. */
   async answer(childId: string, setId: string, answers: number[]) {
     const { day } = await this.studying(childId);
@@ -208,7 +184,7 @@ export class LearnService {
     if (claimed.count !== 1) throw new ConflictException('These questions were already answered.');
     const right = set.answers.filter((v, i) => answers[i] === v).length;
     const rewarded = right >= PASS_MARK && (await this.rewardsToday(childId, day)) < QUIZ_REWARDS_PER_DAY;
-    const { results, hints } = await this.marked(childId, day, set.labels as unknown as (Label | null)[] | null, set.answers, answers);
+    const { results, hints } = await markSkills(this.prisma, childId, day, set.labels as unknown as (Label | null)[] | null, set.answers, answers);
     await this.prisma.$transaction([
       this.prisma.learnSet.update({ where: { id: set.id }, data: { correct: right, rewarded } }),
       this.prisma.skillResult.createMany({ data: results }),

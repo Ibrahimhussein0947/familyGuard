@@ -10,6 +10,7 @@ import { improved, MIXED, topicLevels } from './mastery';
 import { earnedBadges, MINUTES_PER_TASK, TopicState, weekPlan } from './planner';
 import { PlanDto, StartExamDto, StartPaperDto } from './study.dto';
 import { SHAREABLE } from './dataset.dto';
+import { markSkills } from './skill-progress';
 import { UNCLASSIFIED } from './analysis';
 
 const DAY = 86_400_000;
@@ -36,6 +37,13 @@ export class StudyService {
     return { topics: (await this.learn.catalogue()).get(grade) ?? null, history: await this.history(childId) };
   }
 
+  /** Only a skill a reviewer has approved is allowed to say anything about a child. */
+  private async approvedLabels(questions: ExamQuestion[]) {
+    const skills = await this.prisma.skill.findMany({ where: { id: { in: questions.flatMap((q) => q.label?.skillId ?? []) }, status: 'APPROVED' }, select: { id: true } });
+    const approved = new Set(skills.map((s) => s.id));
+    return questions.map(({ label, ...q }): ExamQuestion => (label && approved.has(label.skillId) ? { ...q, label } : q));
+  }
+
   /** Reviewed questions first. A whole-subject exam may be filled up from the built-in English bank; a topic or difficulty may not. */
   async start(childId: string, dto: StartExamDto) {
     const { grade, day } = await this.learn.studying(childId);
@@ -43,7 +51,7 @@ export class StudyService {
     const rows = await this.prisma.learningQuestion.findMany({
       where: { grade, subject: dto.subject, language: dto.language, status: 'APPROVED', live: true, hasFigure: false, answerStatus: { not: 'UNVERIFIED' }, ...(dto.topic ? { topic: dto.topic } : {}), ...(dto.difficulty ? { difficulty: dto.difficulty } : {}) },
     });
-    const questions: ExamQuestion[] = shuffle(rows, Math.random).slice(0, dto.length).map((q) => fromBankRow(q));
+    const questions = await this.approvedLabels(shuffle(rows, Math.random).slice(0, dto.length).map((q) => fromBankRow(q)));
     if (!dto.topic && !dto.difficulty && dto.language === 'en' && TOPICS[grade]) {
       const seen = new Set(questions.map((q) => q.text));
       for (let tries = 0; tries < 20 && questions.length < dto.length; tries++) {
@@ -94,7 +102,7 @@ export class StudyService {
     const rows = await this.prisma.learningQuestion.findMany({ where: { resourceId, live: true, status: 'APPROVED', hasFigure: false }, take: 200 });
     if (!rows.length) throw new ServiceUnavailableException('That paper has no questions yet.');
     rows.sort((a, b) => (Number(a.number) || 9999) - (Number(b.number) || 9999)); // the order of the paper
-    const questions = rows.map((q) => fromBankRow(q));
+    const questions = await this.approvedLabels(rows.map((q) => fromBankRow(q)));
     const timed = resource.durationMinutes ? resource.durationMinutes * 60 : questions.reduce((n, q) => n + (q.type === 'ESSAY' ? ESSAY_SECONDS : SECONDS_PER_QUESTION), 0);
     const seconds = dto.mode === 'MOCK' ? timed : PRACTICE_SECONDS;
     const exam = await this.prisma.learnExam.create({
@@ -137,6 +145,10 @@ export class StudyService {
     const late = exam.mode !== 'PRACTICE' && Date.now() > exam.endsAt.getTime() + GRACE_MS;
     const claimed = await this.prisma.learnExam.updateMany({ where: { id: exam.id, submittedAt: null }, data: { submittedAt: new Date(), results, score, outOf: results.length, late } });
     if (claimed.count !== 1) throw new ConflictException('This exam was already handed in.');
+    // a question left unanswered says nothing about a mistake, so it is not counted
+    const { results: skillResults, hints } = await markSkills(this.prisma, childId, day,
+      questions.map((q, i) => (answers[i]?.choice === undefined ? null : q.label ?? null)), questions.map((q) => q.answer), answers.map((a) => a?.choice));
+    await this.prisma.skillResult.createMany({ data: skillResults });
     // counts as a day studied, like a practice set
     await this.prisma.learnSet.create({ data: { childId, day, kind: 'EXAM', subject: exam.subject, topic: 'Exam', answers: [], notes: [] } });
     const badges = await this.award(childId, day);
@@ -144,7 +156,7 @@ export class StudyService {
     return {
       score, outOf: results.length, late, newBadges: badges, revise: missed,
       recommendations: await this.recommend(grade, exam.subject, missed),
-      review: questions.map((q, i) => ({ text: q.text, type: q.type, from: q.from, verified: !q.unverified, correct: marks[i], answer: rightAnswer(q), why: q.why })),
+      review: questions.map((q, i) => ({ text: q.text, type: q.type, from: q.from, verified: !q.unverified, correct: marks[i], answer: rightAnswer(q), why: hints[i] ? `${hints[i]} ${q.why}` : q.why })),
     };
   }
 

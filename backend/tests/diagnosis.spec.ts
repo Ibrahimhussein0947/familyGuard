@@ -118,6 +118,15 @@ describe('recording skill results from practice', () => {
     expect(counted.mistakes[0]).toMatchObject({ answers: 5, pupils: 1 });
     expect(JSON.stringify(counted)).not.toContain(f.child.id);
 
+    // exams count too: the choices are shuffled again, and an unanswered question is not counted
+    await ctx.prisma.skillResult.deleteMany({ where: { childId: f.child.id } });
+    const exam = (await ctx.http().post('/v1/device/learn/exams').set(f.deviceAuth).send({ subject: 'math', topic, length: 5, language: 'en' }).expect(201)).body;
+    expect(JSON.stringify(exam)).not.toContain(mistakeId);
+    const picks = exam.questions.map((q: { options: string[] }, i: number) => (i === 4 ? {} : { choice: q.options.findIndex((o) => o.startsWith('bottom')) }));
+    const handed = (await ctx.http().post(`/v1/device/learn/exams/${exam.id}/submit`).set(f.deviceAuth).send({ answers: picks }).expect(200)).body;
+    expect(handed.review.map((r: { why: string }) => r.why)).toEqual([...Array(4).fill(`${text.en} Why.`), 'Why.']);
+    expect((await results()).map((r) => [r.correct, r.mistakeId])).toEqual(Array(4).fill([false, mistakeId]));
+
     // with a repeated mistake in an earlier skill's follower, the next set starts with the skill that is needed first
     const firstId = (await post('skills', { grade: 7, subject: 'math', topic, code: `E${Date.now() % 1e9}`, name: { en: 'Equal fractions' }, needs: [] })).body.id;
     await post(`skills/${firstId}/review`, { status: 'APPROVED' }, 200);

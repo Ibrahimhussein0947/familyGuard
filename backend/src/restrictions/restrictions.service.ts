@@ -32,7 +32,7 @@ export class RestrictionsService {
     const [limits, schedules, restrictions, websites, grants, latestRequest, contacts, webProt, camera, callCtl, blockedNums] = await Promise.all([
       this.prisma.screenTimeLimit.findMany({ where: { childId }, include: { category: true } }),
       this.prisma.schedule.findMany({ where: { childId } }),
-      this.prisma.applicationRestriction.findMany({ where: { childId, state: 'BLOCKED' } }),
+      this.prisma.applicationRestriction.findMany({ where: { childId } }),
       this.prisma.websiteRestriction.findMany({ where: { childId } }),
       this.prisma.timeGrant.aggregate({ where: { childId, validDate: today }, _sum: { minutes: true } }),
       this.prisma.additionalTimeRequest.findFirst({ where: { childId }, orderBy: { createdAt: 'desc' } }),
@@ -58,7 +58,9 @@ export class RestrictionsService {
       schedules: schedules.map((s) => ({
         type: s.type, name: s.name, daysMask: s.daysMask, startMinute: s.startMinute, endMinute: s.endMinute, timezone: s.timezone, enabled: s.enabled,
       })),
-      blockedApps: restrictions.map((r) => ({ packageName: r.packageName, reason: r.reason })),
+      blockedApps: restrictions.filter((r) => r.state === 'BLOCKED').map((r) => ({ packageName: r.packageName, reason: r.reason })),
+      approveNewApps: child.approveNewApps,
+      approvedApps: restrictions.filter((r) => r.state === 'ALLOWED_ALWAYS').map((r) => r.packageName),
       websiteRules: websites.map((w) => ({ mode: w.mode, domain: w.domain })),
       // Which categories the phone blocks, safe search, and whether unknown names may go to the AI check. All off for a child nobody configured.
       webProtection: policyBlock(webProt),
@@ -95,7 +97,7 @@ export class RestrictionsService {
       ...body, limits: [], schedules: [], blockedApps: [], websiteRules: [], webProtection: policyBlock(null),
       remoteCamera: { enabled: false, maxVideoSeconds: body.remoteCamera.maxVideoSeconds },
       callControls: { ...body.callControls, blockedNumbers: [], quiet: { ...body.callControls.quiet, enabled: false }, logEnabled: false },
-      locationSharingEnabled: false, trustedContactsOnly: false, removalPin: null, extraMinutesToday: 0, latestTimeRequest: null, supportBreakUntil: null, parentUnlockUntil: null, quizEnabled: false, learnEnabled: false, sosSmsPhone: null, phoneFree: null, dataLimitMb: null,
+      locationSharingEnabled: false, trustedContactsOnly: false, removalPin: null, extraMinutesToday: 0, latestTimeRequest: null, supportBreakUntil: null, parentUnlockUntil: null, quizEnabled: false, learnEnabled: false, sosSmsPhone: null, phoneFree: null, dataLimitMb: null, approveNewApps: false, approvedApps: [],
     };
     const final = { ...shown, controlsAllowed: open };
     return { ...final, signature: this.crypto.signJson(final) };
@@ -299,6 +301,18 @@ export class RestrictionsService {
     const child = await this.access.child(userId, childId);
     await this.prisma.applicationRestriction.deleteMany({ where: { childId, packageName: dto.packageName } });
     await this.audit.record({ actorUserId: userId, familyId: child.familyId, action: 'APP_UNBLOCKED', entity: 'application_restrictions', entityId: dto.packageName, metadata: { childId } });
+    return this.fanOut(userId, childId, 'UNBLOCK_APPLICATION', dto.packageName, {}, idemKey);
+  }
+
+  /** A parent's OK for an app the phone is holding because it was newly installed. It also lifts a block. */
+  async allowApp(userId: string, childId: string, dto: AppActionDto, idemKey?: string) {
+    const child = await this.access.child(userId, childId);
+    await this.prisma.applicationRestriction.upsert({
+      where: { childId_packageName: { childId, packageName: dto.packageName } },
+      create: { childId, packageName: dto.packageName, state: 'ALLOWED_ALWAYS', createdBy: userId },
+      update: { state: 'ALLOWED_ALWAYS', reason: null, createdBy: userId },
+    });
+    await this.audit.record({ actorUserId: userId, familyId: child.familyId, action: 'APP_ALLOWED', entity: 'application_restrictions', entityId: dto.packageName, metadata: { childId } });
     return this.fanOut(userId, childId, 'UNBLOCK_APPLICATION', dto.packageName, {}, idemKey);
   }
 

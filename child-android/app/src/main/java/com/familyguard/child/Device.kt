@@ -44,8 +44,41 @@ object Device {
             if (e.eventType == UsageEvents.Event.ACTIVITY_RESUMED) evs.add(UsageEv(e.packageName, true, e.timeStamp))
             else if (e.eventType == UsageEvents.Event.ACTIVITY_PAUSED) evs.add(UsageEv(e.packageName, false, e.timeStamp))
         }
-        return UsageAggregator.aggregate(evs, start, end)
+        val android = UsageAggregator.aggregate(evs, start, end)
             .filter { it.pkg != c.packageName && PKG.matches(it.pkg) }
+        return if (daysAgo == 0) keepToday(c, dateString(start), android) else android
+    }
+
+    @Synchronized
+    private fun keepToday(c: Context, date: String, android: List<AppUsage>): List<AppUsage> {
+        val used = InstallRules.keepUsage(Store.usedToday(c, date), android.associate { it.pkg to it.foregroundMs })
+        Store.setUsedToday(c, date, used)
+        val listed = android.associateBy { it.pkg }
+        return used.map { (pkg, u) -> listed[pkg]?.copy(foregroundMs = u.total) ?: AppUsage(pkg, u.total, 0) }
+            .filter { it.foregroundMs > 0 || it.launches > 0 }.sortedByDescending { it.foregroundMs }
+    }
+
+    private fun isSystem(c: Context, pkg: String) =
+        runCatching { c.packageManager.getApplicationInfo(pkg, 0).flags and ApplicationInfo.FLAG_SYSTEM != 0 }.getOrDefault(true)
+
+    private fun installedAt(c: Context, pkg: String): Long? =
+        runCatching { c.packageManager.getPackageInfo(pkg, 0).firstInstallTime }.getOrNull()
+
+    /** True while this app was installed (or reinstalled) after approval was turned on and no parent has allowed it. */
+    fun isHeld(c: Context, pkg: String, approved: Set<String>): Boolean {
+        val baseline = Store.installBaseline(c) ?: return false
+        val at = installedAt(c, pkg) ?: return false
+        return !isSystem(c, pkg) && InstallRules.held(pkg, at, baseline, approved)
+    }
+
+    fun approvedApps(policy: org.json.JSONObject?): Set<String> =
+        policy?.optJSONArray("approvedApps")?.let { a -> (0 until a.length()).map { a.getString(it) }.toSet() } ?: emptySet()
+
+    /** Follow the parent's switch: remember what is on the phone when it goes on, forget it when it goes off. */
+    fun syncInstallApproval(c: Context, policy: org.json.JSONObject) {
+        if (!policy.optBoolean("approveNewApps", false)) { Store.setInstallBaseline(c, null); return }
+        if (Store.installBaseline(c) != null) return
+        Store.setInstallBaseline(c, c.packageManager.getInstalledPackages(0).associate { it.packageName to it.firstInstallTime })
     }
 
     /** Upload-format entries for one local day. */
@@ -118,6 +151,7 @@ object Device {
         val pm = c.packageManager
         val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
         val seen = HashSet<String>()
+        val approved = approvedApps(Store.policy(c))
         val arr = JSONArray()
         for (ri in pm.queryIntentActivities(launcher, 0)) {
             val info = ri.activityInfo.applicationInfo
@@ -126,6 +160,8 @@ object Device {
             val o = JSONObject().put("packageName", pkg)
                 .put("label", ri.loadLabel(pm).toString().ifBlank { pkg }.take(120))
                 .put("isSystem", info.flags and ApplicationInfo.FLAG_SYSTEM != 0)
+            // only sent while the parent's switch is on, which only a server that knows the field can turn on
+            if (isHeld(c, pkg, approved)) o.put("held", true)
             icon(pm, ri)?.let { o.put("iconHash", it.hash); icons[it.hash] = it.base64 }
             when (info.category) {
                 ApplicationInfo.CATEGORY_GAME -> o.put("categoryKey", "games")

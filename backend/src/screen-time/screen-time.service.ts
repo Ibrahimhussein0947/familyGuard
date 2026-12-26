@@ -94,8 +94,8 @@ export class ScreenTimeService {
     await this.prisma.$transaction(
       dto.apps.map((a) => this.prisma.installedApplication.upsert({
         where: { deviceId_packageName: { deviceId, packageName: a.packageName } },
-        create: { deviceId, packageName: a.packageName, label: a.label, categoryId: (a.categoryKey && cats.get(a.categoryKey)) || null, isSystem: a.isSystem ?? false, iconHash: a.iconHash },
-        update: { label: a.label, iconHash: a.iconHash, lastSeenAt: now, uninstalledAt: null, ...(a.categoryKey && cats.get(a.categoryKey) ? { categoryId: cats.get(a.categoryKey) } : {}) },
+        create: { deviceId, packageName: a.packageName, label: a.label, categoryId: (a.categoryKey && cats.get(a.categoryKey)) || null, isSystem: a.isSystem ?? false, iconHash: a.iconHash, held: a.held ?? false },
+        update: { label: a.label, iconHash: a.iconHash, held: a.held ?? false, lastSeenAt: now, uninstalledAt: null, ...(a.categoryKey && cats.get(a.categoryKey) ? { categoryId: cats.get(a.categoryKey) } : {}) },
       })),
     );
     // anything not in the list is no longer installed

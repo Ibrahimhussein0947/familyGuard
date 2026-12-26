@@ -256,7 +256,7 @@ final appsProvider = FutureProvider.autoDispose.family<List<AppEntry>, String>((
   return [
     for (final a in list)
       if (seen.add(a['packageName'] as String))
-        AppEntry(packageName: a['packageName'] as String, label: a['label'] as String, category: (a['category'] as Map?)?['key'] as String?)
+        AppEntry(packageName: a['packageName'] as String, label: a['label'] as String, category: (a['category'] as Map?)?['key'] as String?, held: a['held'] == true)
   ];
 });
 

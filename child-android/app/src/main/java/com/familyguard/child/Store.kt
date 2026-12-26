@@ -36,6 +36,27 @@ object Store {
     fun blocked(c: Context): Set<String> = p(c).getStringSet("blocked", emptySet()) ?: emptySet()
     fun setBlocked(c: Context, s: Set<String>) { p(c).edit().putStringSet("blocked", s.toSet()).commit() }
 
+    /** Apps present when "new apps need my OK" was turned on, with their first-install time. Null while it is off. */
+    fun installBaseline(c: Context): Map<String, Long>? = p(c).getString("installBaseline", null)?.let { raw ->
+        runCatching { val o = JSONObject(raw); o.keys().asSequence().associateWith { o.getLong(it) } }.getOrNull()
+    }
+    fun setInstallBaseline(c: Context, m: Map<String, Long>?) {
+        p(c).edit().apply { if (m == null) remove("installBaseline") else putString("installBaseline", JSONObject(m).toString()) }.commit()
+    }
+
+    /** Today's use per app, kept here so reinstalling an app does not reset its daily limit. */
+    fun usedToday(c: Context, date: String): Map<String, InstallRules.Used> = runCatching {
+        val o = JSONObject(p(c).getString("usedToday", null)!!)
+        if (o.getString("date") != date) return emptyMap()
+        val apps = o.getJSONObject("apps")
+        apps.keys().asSequence().associateWith { val a = apps.getJSONArray(it); InstallRules.Used(a.getLong(0), a.getLong(1)) }
+    }.getOrDefault(emptyMap())
+    fun setUsedToday(c: Context, date: String, used: Map<String, InstallRules.Used>) {
+        val apps = JSONObject()
+        used.forEach { (pkg, u) -> apps.put(pkg, org.json.JSONArray().put(u.carried).put(u.seen)) }
+        p(c).edit().putString("usedToday", JSONObject().put("date", date).put("apps", apps).toString()).commit()
+    }
+
     fun policy(c: Context): JSONObject? = p(c).getString("policy", null)?.let { runCatching { JSONObject(it) }.getOrNull() }
     fun setPolicy(c: Context, policy: JSONObject) { p(c).edit().putString("policy", policy.toString()).commit() }
 

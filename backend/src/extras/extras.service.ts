@@ -49,13 +49,13 @@ export class ExtrasService {
 
   async childExtras(userId: string, childId: string) {
     const c = await this.access.child(userId, childId);
-    return { quizEnabled: c.quizEnabled, sosSmsPhone: c.sosSmsPhone, dataLimitMb: c.dataLimitMb, learnEnabled: c.learnEnabled, uploadsEnabled: c.uploadsEnabled };
+    return { quizEnabled: c.quizEnabled, sosSmsPhone: c.sosSmsPhone, dataLimitMb: c.dataLimitMb, learnEnabled: c.learnEnabled, uploadsEnabled: c.uploadsEnabled, approveNewApps: c.approveNewApps };
   }
 
   /** The phone picks these up with its next policy check. */
   async setChildExtras(userId: string, childId: string, dto: ChildExtrasDto) {
     const child = await this.access.child(userId, childId);
-    await this.prisma.childProfile.update({ where: { id: childId }, data: { quizEnabled: dto.quizEnabled, sosSmsPhone: dto.sosSmsPhone, dataLimitMb: dto.dataLimitMb, learnEnabled: dto.learnEnabled, uploadsEnabled: dto.uploadsEnabled } });
+    await this.prisma.childProfile.update({ where: { id: childId }, data: { quizEnabled: dto.quizEnabled, sosSmsPhone: dto.sosSmsPhone, dataLimitMb: dto.dataLimitMb, learnEnabled: dto.learnEnabled, uploadsEnabled: dto.uploadsEnabled, approveNewApps: dto.approveNewApps } });
     // consent withdrawn: what was uploaded under it goes too
     if (dto.uploadsEnabled === false) await this.prisma.learnDoc.deleteMany({ where: { childId } });
     await this.audit.record({ actorUserId: userId, familyId: child.familyId, action: 'CHILD_EXTRAS_UPDATED', entity: 'child_profiles', entityId: childId });

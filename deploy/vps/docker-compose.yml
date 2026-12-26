@@ -51,6 +51,8 @@ services:
         condition: service_completed_successfully
     # Reachable only from this server (127.0.0.1), never from the internet. A web server already running on the host
     # (for example an existing Caddy or nginx) forwards https://<your domain> to it. API_PORT can change the host port.
+    volumes:
+      - media:/app/media   # videos and pictures staff upload; back this up with the database
     ports:
       - "127.0.0.1:${API_PORT:-3100}:3000"
 
@@ -73,5 +75,6 @@ services:
 
 volumes:
   pgdata:
+  media:
   caddy_data:
   caddy_config:

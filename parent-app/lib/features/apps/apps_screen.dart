@@ -91,6 +91,21 @@ class _AppsState extends ConsumerState<AppsScreen> {
     }
   }
 
+  Future<void> _allow(Child child, String pkg) async {
+    if (_busy.contains(pkg)) return;
+    setState(() => _busy.add(pkg));
+    try {
+      await ref.read(apiProvider).post('/children/${child.id}/apps/allow', body: {'packageName': pkg});
+      ref.invalidate(restrictionsProvider(child.id));
+      ref.invalidate(commandsProvider(child.id));
+      if (mounted) showInfo(context, tr('Allowed. The phone unlocks it at its next sync.'));
+    } catch (e) {
+      if (mounted) showError(context, e);
+    } finally {
+      if (mounted) setState(() => _busy.remove(pkg));
+    }
+  }
+
   Future<void> _setAllowance(Child child, AppEntry app, List limits) async {
     final current = appAllowanceMinutes(limits, app.packageName);
     final picked = await showModalBottomSheet<int>(
@@ -206,6 +221,7 @@ class _AppsState extends ConsumerState<AppsScreen> {
             canSetAllowance: policy != null,
             onAllowance: () => _setAllowance(child, a, limits),
             onToggle: () => _act(child, a.packageName, !blocked.contains(a.packageName)),
+            onAllow: a.held && !blocked.contains(a.packageName) ? () => _allow(child, a.packageName) : null,
             onDetails: () { final c = latest(a.packageName); if (c != null) _showTimeline(context, c); },
           ),
         ),
@@ -219,7 +235,7 @@ class _AppsState extends ConsumerState<AppsScreen> {
 }
 
 class _AppRow extends StatelessWidget {
-  const _AppRow({required this.app, required this.used, required this.desiredBlocked, required this.command, required this.busy, required this.allowance, required this.canSetAllowance, required this.onAllowance, required this.onToggle, required this.onDetails});
+  const _AppRow({required this.app, required this.used, required this.desiredBlocked, required this.command, required this.busy, required this.allowance, required this.canSetAllowance, required this.onAllowance, required this.onToggle, required this.onDetails, this.onAllow});
   final AppEntry app;
   final num? used;
   final bool desiredBlocked, busy;
@@ -227,6 +243,7 @@ class _AppRow extends StatelessWidget {
   final int? allowance;
   final bool canSetAllowance;
   final VoidCallback onAllowance, onToggle, onDetails;
+  final VoidCallback? onAllow;
 
   @override
   Widget build(BuildContext context) => SectionCard(
@@ -240,6 +257,15 @@ class _AppRow extends StatelessWidget {
                 style: TextStyle(fontSize: 12, color: context.fg.muted)),
             const SizedBox(height: 6),
             commandChip(command, desiredBlocked: desiredBlocked),
+            if (onAllow != null) ...[
+              Text(tr('Waiting for your OK'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.fg.warn)),
+              TextButton.icon(
+                style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 36), alignment: Alignment.centerLeft),
+                onPressed: busy ? null : onAllow,
+                icon: const Icon(Icons.check_circle_outline_rounded, size: 18),
+                label: Text(tr('Allow this app')),
+              ),
+            ],
             if (!desiredBlocked)
               TextButton.icon(
                 style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 36), alignment: Alignment.centerLeft),

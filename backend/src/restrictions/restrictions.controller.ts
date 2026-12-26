@@ -77,4 +77,9 @@ export class RestrictionsController {
   unblock(@CurrentUser() u: AuthUser, @Param('childId', ParseUUIDPipe) c: string, @Body() dto: AppActionDto, @Headers('idempotency-key') key?: string) {
     return this.svc.unblockApp(u.id, c, dto, key);
   }
+
+  @Post('children/:childId/apps/allow') @HttpCode(200) @UseGuards(UserAuthGuard)
+  allow(@CurrentUser() u: AuthUser, @Param('childId', ParseUUIDPipe) c: string, @Body() dto: AppActionDto, @Headers('idempotency-key') key?: string) {
+    return this.svc.allowApp(u.id, c, dto, key);
+  }
 }

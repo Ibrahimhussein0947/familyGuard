@@ -50,7 +50,8 @@ export class WishService {
     if (raw?.trim().startsWith(UNSAFE)) {
       return { wish: null, message: 'It sounds like something may be wrong. Please talk to a parent or another trusted adult now. The SOS button alerts your family.' };
     }
-    const planned = parsePath(raw, available);
+    // a local model's sentences are only trustworthy in English, so it chooses the topics and says nothing
+    const planned = parsePath(raw, available)?.map((s) => (this.ai?.local ? { ...s, why: '' } : s));
     const steps = planned ?? simplePath(wish, available, await this.known(childId, day));
     const data = { wish, steps: steps as unknown as Prisma.InputJsonValue, byAi: !!planned, createdAt: new Date() };
     await this.prisma.learnWish.upsert({ where: { childId }, create: { childId, ...data }, update: data });

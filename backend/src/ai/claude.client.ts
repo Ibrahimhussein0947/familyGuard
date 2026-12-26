@@ -5,6 +5,8 @@ export const AI_CLIENT = 'AI_CLIENT';
 /** What the AI service needs to be asked to write something. Kept tiny so tests can fake it. */
 export interface TextWriter {
   readonly model: string;
+  /** A small model on our own machine: students get only English from it, and none of the questions it writes. */
+  readonly local?: boolean;
   /** The text the model wrote, or null when the call failed for any reason (never throws). */
   write(system: string, user: string, maxTokens: number, timeoutMs?: number): Promise<string | null>;
   /** The same about one picture (JPEG or PNG) or PDF. Absent when the writer cannot read pictures. */

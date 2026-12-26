@@ -148,6 +148,13 @@ class _ChildCardsState extends ConsumerState<_ChildCards> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
+            title: Text(tr('New apps need my OK')),
+            subtitle: Text(tr('An app installed or reinstalled from now on stays locked until you allow it on the Apps screen.')),
+            value: data['approveNewApps'] == true,
+            onChanged: (v) => _save({'approveNewApps': v}),
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
             title: Text(tr('Show the Learn button')),
             subtitle: Text(tr('Your child picks a class, practises and asks an AI tutor. 4 of 5 right earns 10 minutes. What your child types to the tutor is sent to an AI service and is not saved by FamilyGuard. The AI can be wrong.')),
             value: data['learnEnabled'] == true,

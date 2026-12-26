@@ -1,5 +1,6 @@
 /** Turning stored questions into an exam paper and marking the answers. Pure, so it is unit tested. */
 import { shuffle } from './lessons';
+import type { Label } from './skill-progress';
 
 export interface ExamQuestion {
   type: 'MULTIPLE_CHOICE' | 'TRUE_FALSE' | 'MATCHING' | 'SHORT_ANSWER' | 'ESSAY';
@@ -10,6 +11,7 @@ export interface ExamQuestion {
   accept?: string; // short answer: "Oxygen | O2"; essay: what a good answer contains
   pairs?: string[]; // matching: the right side of each left side
   unverified?: boolean; // nobody has confirmed an answer: shown, never marked
+  label?: Label; // the skill it tests; never sent to the phone
   from?: string; // where the question comes from, so practice is never mistaken for a past paper
 }
 export interface Given { choice?: number; text?: string; pairs?: string[] }
@@ -24,6 +26,7 @@ export function origin(q: { origin?: string; examYear?: number | null; examType?
 
 interface BankRow {
   type: string; topic: string; text: string; explanation: string; options: string[]; answerIndex: number | null; answerText: string | null;
+  id?: string; language?: string; skillId?: string | null; optionMistakes?: string[];
   answerStatus?: string; origin?: string; examYear?: number | null; examType?: string | null; number?: string | null;
 }
 
@@ -31,11 +34,13 @@ export function fromBankRow(q: BankRow, rand = Math.random): ExamQuestion {
   const base = { type: q.type as ExamQuestion['type'], topic: q.topic, text: q.text, why: q.explanation, ...(q.origin ? { from: origin(q) } : {}) };
   // the choices of an unanswered question keep the paper's order: there is no right one to move
   if (q.answerStatus === 'UNVERIFIED') return { ...base, options: q.options, unverified: true };
-  if (q.type === 'MULTIPLE_CHOICE') {
-    const options = shuffle(q.options, rand);
-    return { ...base, options, answer: options.indexOf(q.options[q.answerIndex!]) };
+  if (q.type === 'MULTIPLE_CHOICE' || q.type === 'TRUE_FALSE') {
+    // the mistake labels go by position, so they are moved together with the options
+    const places = q.options.map((_, i) => i);
+    const order = q.type === 'TRUE_FALSE' ? places : shuffle(places, rand);
+    const label = q.skillId ? { label: { questionId: q.id!, skillId: q.skillId, language: q.language!, mistakes: order.map((i) => q.optionMistakes?.[i] ?? '') } } : {};
+    return { ...base, options: order.map((i) => q.options[i]), answer: order.indexOf(q.answerIndex!), ...label };
   }
-  if (q.type === 'TRUE_FALSE') return { ...base, options: q.options, answer: q.answerIndex! };
   if (q.type === 'MATCHING') {
     const split = q.options.map((o) => o.split('=').map((s) => s.trim()));
     const pairs = split.map((p) => p[1]);

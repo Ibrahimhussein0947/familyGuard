@@ -98,7 +98,8 @@ class TimeRequest {
 }
 
 class AppEntry {
-  AppEntry({required this.packageName, required this.label, this.category});
+  AppEntry({required this.packageName, required this.label, this.category, this.held = false});
   final String packageName, label;
+  final bool held;
   final String? category;
 }

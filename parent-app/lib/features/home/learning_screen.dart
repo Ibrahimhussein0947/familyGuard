@@ -20,6 +20,8 @@ String _subject(Object? s) => switch (s) {
       'science' => tr('General Science'),
       _ => '${s ?? ''}'.isEmpty ? '' : '${s.toString()[0].toUpperCase()}${s.toString().substring(1)}',
     };
+/// Text a teacher wrote per language; English where there is none.
+String _local(Object? text) => '${(text as Map)[L10n.current.code] ?? text['en'] ?? ''}';
 String _topics(List list) => [for (final t in list.cast<Map>()) '${_subject(t['subject'])}: ${t['topic']}'].join(', ');
 String _badge(Object? code) => switch (code) {
       'FIRST_PRACTICE' => tr('First practice set'),
@@ -106,6 +108,7 @@ class _DashboardState extends ConsumerState<_Dashboard> {
     final before = o['percentBefore'] as int?;
     final improved = d['improved'] as List, strong = d['strong'] as List, revise = d['revise'] as List;
     final goals = (d['goals'] as List).cast<Map>();
+    final mistakes = (d['mistakes'] as List? ?? const []).cast<Map>();
     final screen = d['screenMinutesPerDay'] as int?;
     final muted = TextStyle(color: context.fg.muted);
     return [
@@ -133,6 +136,21 @@ class _DashboardState extends ConsumerState<_Dashboard> {
           if (revise.isNotEmpty) Text(tr('More practice would help: {topics}', {'topics': _topics(revise)})),
         ]),
       ),
+      if (mistakes.isNotEmpty) ...[
+        const SizedBox(height: 12),
+        SectionCard(
+          icon: Icons.handshake_rounded,
+          title: tr('Where your child needs help'),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            for (final m in mistakes) ...[
+              Text('${_subject(m['subject'])}: ${_local(m['skill'])}', style: const TextStyle(fontWeight: FontWeight.w600)),
+              Text(_local(m['description'])),
+              Text(tr('Try this: {advice}', {'advice': _local(m['advice'])})),
+              const SizedBox(height: 8),
+            ],
+          ]),
+        ),
+      ],
       const SizedBox(height: 12),
       SectionCard(
         icon: Icons.bar_chart_rounded,

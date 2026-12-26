@@ -124,6 +124,11 @@ class GuardService : Service() {
             render(Block("APP_BLOCKED", "This app is blocked by your parent", cur), cur); return
         }
 
+        // A newly installed or reinstalled app waits for the parent, on every kind of phone.
+        if (cur !in essentials && Device.isHeld(this, cur, Device.approvedApps(Store.policy(this)))) {
+            render(Block("APP_BLOCKED", "Your parent has to allow this app first", cur), cur); return
+        }
+
         // 4. Limits and schedules. Usage is re-read every 20 s; time since then is added to the foreground app.
         val eng = engine
         if (eng == null || !eng.hasRules) { render(null, null); return }

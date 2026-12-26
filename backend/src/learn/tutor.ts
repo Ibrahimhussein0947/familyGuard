@@ -1,3 +1,4 @@
+import { ServiceUnavailableException } from '@nestjs/common';
 import { PRACTICE_QUESTIONS, Question, Subject, SUBJECT_NAMES, TOPICS } from './lessons';
 
 /** What the AI is told, and the check on what it sends back. Only the class, subject, topic, language and the typed question ever leave. */
@@ -30,12 +31,18 @@ export type Style = keyof typeof STYLES;
 
 export interface Turn { question: string; answer: string }
 
-export const askSystem = (grade: number, subject: Subject, lang: Lang, level: Level = 'INTERMEDIATE', style?: Style, hard: string[] = []) =>
+/** A local model writes nonsense in Amharic and Afaan Oromo, so it is not asked to. */
+export function mustBeEnglish(ai: { local?: boolean }, language: Lang) {
+  if (ai.local && language !== 'en') throw new ServiceUnavailableException('The tutor can only answer in English for now. Choose English.');
+}
+
+export const askSystem = (grade: number, subject: Subject, lang: Lang, level: Level = 'INTERMEDIATE', style?: Style, hard: string[] = [], mistakes: string[] = []) =>
   `${rules(grade, subject, lang)} Teach the child to work it out: explain the idea, show one similar worked example, then end with one short question ` +
   `that checks they understood. When the child replies to your question, say what was right, gently explain any misunderstanding, ` +
   `then give one more exercise, or say clearly that they have understood it. ` +
   `Do not simply hand over the final answer to homework. ${LEVELS[level]} ${style ? `${STYLES[style]} ` : ''}` +
   (hard.length ? `In practice the pupil has found these topics hard: ${hard.join(', ')}. ` : '') +
+  (mistakes.length ? `The pupil keeps making these mistakes, so watch for them and help kindly, without naming them as faults: ${mistakes.join('; ')}. ` : '') +
   `Plain text, no markdown, at most 150 words.`;
 
 /** The earlier turns come from the phone, which keeps them only while the lesson is open. */

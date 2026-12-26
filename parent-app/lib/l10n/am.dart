@@ -1615,6 +1615,11 @@ const Map<String, String> amharic = {
   'No limit': 'ገደብ የለም',
   '{mb} MB a day': 'በቀን {mb} MB',
   'Learning helper': 'የትምህርት ረዳት',
+  'New apps need my OK': 'አዳዲስ መተግበሪያዎች የእኔ ፈቃድ ያስፈልጋቸዋል',
+  'An app installed or reinstalled from now on stays locked until you allow it on the Apps screen.': 'ከአሁን በኋላ የተጫነ ወይም እንደገና የተጫነ መተግበሪያ በApps ገጽ ላይ እስኪፈቅዱለት ድረስ ተቆልፎ ይቆያል።',
+  'Waiting for your OK': 'የእርስዎን ፈቃድ በመጠበቅ ላይ',
+  'Allow this app': 'ይህን መተግበሪያ ፍቀድ',
+  'Allowed. The phone unlocks it at its next sync.': 'ተፈቅዷል። ስልኩ በሚቀጥለው ማመሳሰል ይከፍተዋል።',
   'Show the Learn button': 'የ"Learn" ቁልፍን አሳይ',
   'Your child picks a class, practises and asks an AI tutor. 4 of 5 right earns 10 minutes. What your child types to the tutor is sent to an AI service and is not saved by FamilyGuard. The AI can be wrong.': 'ልጅዎ ክፍሉን መርጦ ይለማመዳል፣ የAI አስጠኚንም ይጠይቃል። ከ5 4 ትክክል 10 ደቂቃ ያስገኛል። ልጅዎ ለአስጠኚው የሚጽፈው ወደ AI አገልግሎት ይላካል፣ FamilyGuard አያስቀምጠውም። AI ሊሳሳት ይችላል።',
   'Your child has not chosen a class yet.': 'ልጅዎ ገና ክፍል አልመረጠም።',
@@ -1678,4 +1683,6 @@ const Map<String, String> amharic = {
   'Achievements: {list}': 'ስኬቶች፦ {list}',
   'Allow homework photos and documents': 'የቤት ስራ ፎቶዎችንና ሰነዶችን ፍቀድ',
   'Photos and pages are sent to an AI service. FamilyGuard keeps the text of documents, not photos. Turning this off deletes the documents.': 'ፎቶዎችና ገጾች ወደ AI አገልግሎት ይላካሉ። FamilyGuard የሰነዶችን ጽሑፍ እንጂ ፎቶዎችን አያስቀምጥም። ይህን ማጥፋት ሰነዶቹን ይሰርዛል።',
+  'Where your child needs help': 'ልጅዎ እርዳታ የሚፈልግበት',
+  'Try this: {advice}': 'ይህን ይሞክሩ፦ {advice}',
 };

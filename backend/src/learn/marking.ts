@@ -66,3 +66,13 @@ export const rightAnswer = (q: ExamQuestion) =>
     : q.type === 'SHORT_ANSWER' ? q.accept!.split('|')[0].trim()
       : q.type === 'ESSAY' ? q.accept!
         : q.options[q.answer!];
+
+/** How each topic went in one paper, best first. */
+export function topicReport(results: { topic: string; correct: boolean }[]) {
+  const topics = new Map<string, { topic: string; correct: number; of: number }>();
+  for (const r of results) {
+    const t = topics.get(r.topic) ?? { topic: r.topic, correct: 0, of: 0 };
+    topics.set(r.topic, { topic: r.topic, correct: t.correct + Number(r.correct), of: t.of + 1 });
+  }
+  return [...topics.values()].sort((a, b) => b.correct / b.of - a.correct / a.of || b.of - a.of);
+}

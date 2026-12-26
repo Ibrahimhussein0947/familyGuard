@@ -42,6 +42,7 @@ void main() {
                 'improved': [topic], 'strong': [], 'revise': [],
                 'goals': [{'subject': 'math', 'target': 3, 'done': 1, 'agreed': true}],
                 'cheer': null, 'screenMinutesPerDay': 95,
+                'understanding': [{'subject': 'math', 'skill': {'en': 'Equal fractions'}, 'level': 'SECURE'}],
                 'mistakes': [{'subject': 'math', 'skill': {'en': 'Adding fractions'}, 'description': {'en': 'Adds the bottom numbers'}, 'advice': {'en': 'Cut a bread into halves and thirds.'}}],
                 'exams': [{'subject': 'math', 'topic': null, 'score': 8, 'outOf': 10, 'late': false, 'day': '2026-03-02'}],
                 'upcomingExams': [{'subject': 'science', 'date': '2026-03-09'}], 'badges': ['FIRST_EXAM', 'EXAM_80'],
@@ -59,6 +60,8 @@ void main() {
     await settle();
     expect(find.text('Right answers: 75%'), findsOneWidget);
     expect(find.text('Math: Adding fractions'), findsOneWidget);
+    expect(find.text('Understands well'), findsOneWidget);
+    expect(find.text('Math: Equal fractions'), findsOneWidget);
     expect(find.text('Try this: Cut a bread into halves and thirds.'), findsOneWidget);
     expect(find.text('Improving: Math: Ratios'), findsOneWidget);
     expect(find.text('Coming exam: General Science on 2026-03-09'), findsOneWidget);

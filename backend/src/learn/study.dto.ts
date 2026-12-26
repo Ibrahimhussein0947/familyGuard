@@ -36,3 +36,8 @@ export class PlanDto {
   @IsInt() @Min(15) @Max(120) minutesPerDay: number;
   @IsArray() @ArrayMaxSize(3) @ValidateNested({ each: true }) @Type(() => ExamDateDto) exams: ExamDateDto[];
 }
+
+export class StartCheckDto {
+  @IsIn(SUBJECTS as unknown as string[]) subject: Subject;
+  @IsIn(Object.keys(LANGUAGES)) language: Lang;
+}

@@ -63,12 +63,24 @@ class ExamActivity : LearnScreen() {
             levels[difficulty.selectedItemPosition]?.let { body.put("difficulty", it) }
             call("POST", "/device/learn/exams", body) { showPaper(it) }
         })
+        val checks = data.optJSONArray("checkSubjects")
+        if (checks != null && checks.length() > 0) {
+            col.addView(Ui.heading(this, "Check what I know"))
+            note("A short test with no time limit, so your practice starts in the right place. Leave a question empty if you do not know it.")
+            for (i in 0 until checks.length()) {
+                val name = checks.getString(i)
+                col.addView(Ui.button(this, "Check my ${subjectName(name)}", Ui.Kind.QUIET) {
+                    val language = getSharedPreferences("learn", MODE_PRIVATE).getString("language", "en")
+                    call("POST", "/device/learn/check", JSONObject().put("subject", name).put("language", language)) { showPaper(it) }
+                })
+            }
+        }
         val history = data.optJSONArray("history")
         if (history != null && history.length() > 0) {
             col.addView(Ui.heading(this, "My exams"))
             for (i in 0 until history.length()) {
                 val e = history.getJSONObject(i)
-                val about = if (e.isNull("topic")) "" else ", ${e.getString("topic")}"
+                val about = if (e.optString("mode") == "CHECK") ", skill check" else if (e.isNull("topic")) "" else ", ${e.getString("topic")}"
                 note("${e.getString("day")}: ${e.getString("name")}$about: ${e.getInt("score")} of ${e.getInt("outOf")}" + if (e.getBoolean("late")) " (after time)" else "")
             }
         }
@@ -173,7 +185,7 @@ class ExamActivity : LearnScreen() {
         col.addView(Ui.button(this, "Hand in") { handIn() })
         timer?.cancel()
         if (exam.isNull("seconds")) {
-            clock.text = "Practice: take your time"
+            clock.text = "No time limit: take your time"
             return
         }
         timer = object : CountDownTimer(exam.getInt("seconds") * 1000L, 1000L) {
@@ -193,6 +205,7 @@ class ExamActivity : LearnScreen() {
         for (i in 0 until badges.length()) col.addView(Ui.body(this, "New achievement: ${badgeName(badges.getString(i))}", Ui.NAVY))
         val revise = r.getJSONArray("revise")
         if (revise.length() > 0) note("To revise: " + (0 until revise.length()).joinToString(", ") { revise.getString(it) })
+        r.optJSONObject("report")?.let { showReport(it) }
         val review = r.getJSONArray("review")
         for (i in 0 until review.length()) {
             val v = review.getJSONObject(i)
@@ -213,6 +226,29 @@ class ExamActivity : LearnScreen() {
             if (ready.isEmpty()) note("Ask your teacher for more on this topic.")
         }
         col.addView(Ui.button(this, "Done") { load() })
+    }
+
+    /** How it went by topic, where the skills stand, and the one thing to practise next. */
+    private fun showReport(report: JSONObject) {
+        fun list(key: String) = report.getJSONArray(key).let { a -> (0 until a.length()).map { a.getJSONObject(it) } }
+        val topics = list("topics")
+        if (topics.isNotEmpty()) col.addView(Ui.heading(this, "By topic"))
+        for (t in topics) note("${t.getString("topic")}: ${t.getInt("correct")} of ${t.getInt("of")}")
+        val skills = list("skills")
+        if (skills.isNotEmpty()) col.addView(Ui.heading(this, "My skills"))
+        for (s in skills) note("${s.getString("name")}: " + when (s.optString("level")) {
+            "SECURE" -> "you understand this well"
+            "LEARNED" -> "learned; we will check it again in a few days"
+            "LEARNING" -> "still learning"
+            else -> "answer more questions to find out"
+        })
+        val mistakes = report.getJSONArray("mistakes")
+        if (mistakes.length() > 0) col.addView(Ui.heading(this, "Watch out for"))
+        for (i in 0 until mistakes.length()) note(mistakes.getString(i))
+        report.optJSONObject("next")?.let {
+            col.addView(Ui.heading(this, "Practise next"))
+            col.addView(Ui.body(this, "${it.getString("skill")} (${it.getString("topic")})", Ui.NAVY))
+        }
     }
 
     @Deprecated("Deprecated in Java")

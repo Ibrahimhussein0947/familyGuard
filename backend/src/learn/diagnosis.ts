@@ -64,3 +64,23 @@ export function nextSkill(skills: SkillNode[], progress: Map<string, Progress>, 
   }
   return inState('TO_CHECK').find((s) => has.has(s.id) && today >= progress.get(s.id)!.last + CHECK_AFTER_DAYS * DAY)?.id ?? null;
 }
+
+export type Understanding = 'SECURE' | 'LEARNED' | 'LEARNING';
+
+/**
+ * What can honestly be said about a skill, which is not the same as a mark: secure needs right answers on a later day too.
+ * Null until there are enough answers to say anything.
+ */
+export const understanding = (state: SkillState): Understanding | null =>
+  state === 'NOT_ENOUGH' ? null : state === 'SECURE' ? 'SECURE' : state === 'TO_CHECK' ? 'LEARNED' : 'LEARNING';
+
+export const CHECK_LENGTH = 20;
+
+/**
+ * Questions for a first check of what the pupil can do: up to three a skill, the least known skills first.
+ * `answered` is how many answers each skill already has.
+ */
+export function checkPick<T extends { skillId: string | null }>(skills: { id: string; position: number }[], answered: Map<string, number>, questions: T[]): T[] {
+  const order = [...skills].sort((a, b) => (answered.get(a.id) ?? 0) - (answered.get(b.id) ?? 0) || a.position - b.position);
+  return order.flatMap((s) => questions.filter((q) => q.skillId === s.id).slice(0, ENOUGH)).slice(0, CHECK_LENGTH);
+}

@@ -8,7 +8,7 @@ import { LearnService } from './learn.service';
 import { ShelfService } from './shelf.service';
 import { WishDto } from './wish.dto';
 import { WishService } from './wish.service';
-import { PlanDto, StartExamDto, StartPaperDto, SubmitExamDto } from './study.dto';
+import { PlanDto, StartCheckDto, StartExamDto, StartPaperDto, SubmitExamDto } from './study.dto';
 import { StudyService } from './study.service';
 
 @Controller()
@@ -36,6 +36,9 @@ export class LearnController {
 
   @Post('device/learn/exams') @UseGuards(DeviceAuthGuard) @Throttle({ default: { limit: 6, ttl: 60_000 } })
   startExam(@CurrentDevice() d: AuthDevice, @Body() dto: StartExamDto) { return this.study.start(d.childId, dto); }
+
+  @Post('device/learn/check') @UseGuards(DeviceAuthGuard) @Throttle({ default: { limit: 6, ttl: 60_000 } })
+  startCheck(@CurrentDevice() d: AuthDevice, @Body() dto: StartCheckDto) { return this.study.check(d.childId, dto); }
 
   @Post('device/learn/exams/:id/submit') @HttpCode(200) @UseGuards(DeviceAuthGuard) @Throttle({ default: { limit: 10, ttl: 60_000 } })
   submitExam(@CurrentDevice() d: AuthDevice, @Param('id', ParseUUIDPipe) id: string, @Body() dto: SubmitExamDto) { return this.study.submit(d.childId, id, dto.answers); }

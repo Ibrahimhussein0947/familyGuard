@@ -8,6 +8,7 @@ import { NotificationsService } from '../notifications/notifications.service';
 import { PRACTICE_QUESTIONS, Subject, SUBJECT_NAMES, SUBJECTS } from './lessons';
 import { improved, percent, Result, topicLevels } from './mastery';
 import { skillProgress } from './skill-progress';
+import { understanding } from './diagnosis';
 
 const DAY = 86_400_000;
 const WEEKLY_HOUR = 9; // family-local hour on Monday from which last week's learning report may be announced
@@ -109,6 +110,7 @@ export class AcademicService {
       goals: await this.goals(childId, day),
       cheer: child.learnCheer,
       mistakes: await this.repeatedMistakes(childId),
+      understanding: await this.understanding(childId),
       screenMinutesPerDay: await this.screenMinutes(childId, from, day),
     };
   }
@@ -118,6 +120,16 @@ export class AcademicService {
     const ids = [...(await skillProgress(this.prisma, childId)).values()].flatMap((p) => p.mistakeId ?? []);
     const rows = ids.length ? await this.prisma.mistake.findMany({ where: { id: { in: ids } }, include: { skill: true }, orderBy: [{ skill: { subject: 'asc' } }, { skill: { position: 'asc' } }] }) : [];
     return rows.map((m) => ({ subject: m.skill.subject, skill: m.skill.name, description: m.description, advice: m.parentAdvice }));
+  }
+
+  /** Where each skill stands, from answers over time and not from one mark. */
+  private async understanding(childId: string) {
+    const progress = await skillProgress(this.prisma, childId);
+    const skills = progress.size ? await this.prisma.skill.findMany({ where: { id: { in: [...progress.keys()] } }, orderBy: [{ subject: 'asc' }, { position: 'asc' }] }) : [];
+    return skills.flatMap((s) => {
+      const level = understanding(progress.get(s.id)!.state);
+      return level ? [{ subject: s.subject, skill: s.name, level }] : [];
+    });
   }
 
   async setGoal(userId: string, childId: string, subject: string, setsPerWeek: number) {

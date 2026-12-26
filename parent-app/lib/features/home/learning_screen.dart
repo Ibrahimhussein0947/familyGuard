@@ -109,6 +109,7 @@ class _DashboardState extends ConsumerState<_Dashboard> {
     final improved = d['improved'] as List, strong = d['strong'] as List, revise = d['revise'] as List;
     final goals = (d['goals'] as List).cast<Map>();
     final mistakes = (d['mistakes'] as List? ?? const []).cast<Map>();
+    final understood = (d['understanding'] as List? ?? const []).cast<Map>();
     final screen = d['screenMinutesPerDay'] as int?;
     final muted = TextStyle(color: context.fg.muted);
     return [
@@ -136,6 +137,22 @@ class _DashboardState extends ConsumerState<_Dashboard> {
           if (revise.isNotEmpty) Text(tr('More practice would help: {topics}', {'topics': _topics(revise)})),
         ]),
       ),
+      if (understood.isNotEmpty) ...[
+        const SizedBox(height: 12),
+        SectionCard(
+          icon: Icons.psychology_rounded,
+          title: tr('What your child understands'),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(tr('From answers over several days, not from one exam mark.'), style: muted),
+            for (final (level, label) in [('SECURE', tr('Understands well')), ('LEARNED', tr('Learned, to check again in a few days')), ('LEARNING', tr('Still learning'))])
+              if (understood.any((u) => u['level'] == level)) ...[
+                const SizedBox(height: 8),
+                Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
+                for (final u in understood.where((u) => u['level'] == level)) Text('${_subject(u['subject'])}: ${_local(u['skill'])}'),
+              ],
+          ]),
+        ),
+      ],
       if (mistakes.isNotEmpty) ...[
         const SizedBox(height: 12),
         SectionCard(
@@ -195,7 +212,7 @@ class _DashboardState extends ConsumerState<_Dashboard> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           if ((d['exams'] as List? ?? const []).isEmpty) Text(tr('No exam finished in this period.')),
           for (final e in (d['exams'] as List? ?? const []).cast<Map>())
-            Text('${e['day']} · ${e['paper'] ?? _subject(e['subject'])}${e['topic'] == null ? '' : ' (${e['topic']})'}: ${tr('{right} of {total} right', {'right': e['score'], 'total': e['outOf']})}${e['late'] == true ? ' · ${tr('after time')}' : ''}'),
+            Text('${e['day']} · ${e['mode'] == 'CHECK' ? '${tr('Skill check')}: ' : ''}${e['paper'] ?? _subject(e['subject'])}${e['topic'] == null ? '' : ' (${e['topic']})'}: ${tr('{right} of {total} right', {'right': e['score'], 'total': e['outOf']})}${e['late'] == true ? ' · ${tr('after time')}' : ''}'),
           if ((d['libraryStudied'] as int? ?? 0) > 0) Text(tr('Class library lessons studied: {count}', {'count': d['libraryStudied']})),
           for (final u in (d['upcomingExams'] as List? ?? const []).cast<Map>())
             Text(tr('Coming exam: {subject} on {date}', {'subject': _subject(u['subject']), 'date': u['date']})),

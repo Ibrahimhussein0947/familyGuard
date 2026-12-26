@@ -3,6 +3,9 @@ import { APP_GUARD } from '@nestjs/core';
 import { ScheduleModule } from '@nestjs/schedule';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AdminController, AdminLoginController } from './admin/admin.controller';
+import { AnnouncementsController } from './admin/announcements.controller';
+import { AnnouncementsService } from './admin/announcements.service';
+import { MAILER, SmtpMailer } from './common/mail.client';
 import { AdminAuthGuard } from './admin/admin.guard';
 import { AdminService } from './admin/admin.service';
 import { PlansController } from './admin/plans.controller';
@@ -47,7 +50,7 @@ import { ReleaseService } from './devices/release.service';
     ScheduleModule.forRoot(),
     CommonModule, RetentionModule, AuthModule, FamiliesModule, DevicesModule, CommandsModule, RestrictionsModule, ScreenTimeModule, ReportsModule, InsightsModule, LocationModule, SafetyModule, FindModule, AiModule, CamerasModule, WebProtectionModule, RemoteCameraModule, CallsModule, ExtrasModule, LearnModule,
   ],
-  controllers: [AdminController, AdminLoginController, PlansController, ParentComplaintsController, ChildComplaintsController, AdminComplaintsController, BillingController, CheckoutController, ReleaseController],
-  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }, AdminService, AdminAuthGuard, ReleaseService, ComplaintsService, StaffAlertService, BillingService, CheckoutService, TelebirrClient],
+  controllers: [AdminController, AdminLoginController, PlansController, ParentComplaintsController, ChildComplaintsController, AdminComplaintsController, BillingController, CheckoutController, ReleaseController, AnnouncementsController],
+  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }, AdminService, AdminAuthGuard, ReleaseService, ComplaintsService, StaffAlertService, BillingService, CheckoutService, TelebirrClient, AnnouncementsService, { provide: MAILER, useFactory: () => SmtpMailer.fromEnv() }],
 })
 export class AppModule {}

@@ -545,6 +545,44 @@ const reviewButtons = (path, item, what) => {
 };
 
 const views = {
+  /** A message to everybody. It cannot be taken back, so it is confirmed with the number of people first. */
+  async announcements() {
+    const data = await api('/admin/announcements');
+    const title = el('input', { maxlength: '120', required: '' });
+    const body = el('textarea', { maxlength: '400', rows: '4', required: '' });
+    const audience = el('select', {}, el('option', { value: 'EVERYONE' }, 'Everybody'), el('option', { value: 'PARENTS' }, 'Parents only'), el('option', { value: 'CHILDREN' }, 'Children only'));
+    const check = (text, on) => {
+      const box = el('input', { type: 'checkbox' });
+      box.checked = on;
+      return { box, row: el('label', { class: 'check' }, box, el('span', {}, text)) };
+    };
+    const app = check('App alert', true);
+    const mail = check(data.emailReady ? 'Email to parents' : 'Email to parents (not set up on this server yet)', false);
+    mail.box.disabled = !data.emailReady;
+    const send = async () => {
+      const message = { title: title.value.trim(), body: body.value.trim(), audience: audience.value, byApp: app.box.checked, byEmail: mail.box.checked };
+      if (message.title.length < 2 || message.body.length < 2) return void ($('#message').textContent = 'Write a title and a message.');
+      const who = [message.audience !== 'CHILDREN' && `${data.parents} parents`, message.audience !== 'PARENTS' && `${data.childPhones} child phones`].filter(Boolean).join(' and ');
+      const asked = fill(`Send to ${who}?`, `"${message.title}" cannot be taken back after it is sent.`, []);
+      // the dialog fill() just opened, not the page's own hidden one
+      $('dialog[open] menu button[value=ok]').textContent = 'Send';
+      const sure = await asked;
+      if (!sure) return;
+      await change(() => api('/admin/announcements', message), 'Sent');
+    };
+    return el('div', { class: 'stack' },
+      el('div', { class: 'card compose' },
+        el('label', {}, 'Title', title), el('label', {}, 'Message', body), el('label', {}, 'Who', audience),
+        app.row, mail.row,
+        data.pushReady ? '' : el('p', { class: 'note' }, 'Phone pop-ups for parents are not set up: they see the alert when they open the parent app. Child phones show it at their next update.'),
+        el('button', { type: 'button', class: 'primary', onclick: send }, 'Send')),
+      el('h2', {}, 'Sent before'),
+      table(['When', 'Title', 'Message', 'Who', 'App', 'Email'], data.items.map((a) => [
+        date(a.createdAt), a.title, el('div', { class: 'wrap' }, a.body), a.audience.toLowerCase(),
+        a.byApp ? `${a.audience === 'CHILDREN' ? 0 : a.parents} parents, ${a.childPhones} phones` : '-',
+        a.byEmail ? `${a.emailsSent} of ${a.parents} sent${a.emailsFailed ? `, ${a.emailsFailed} failed` : ''}` : '-'])));
+  },
+
   /** What the tutor may teach from, the question bank, wrong answers and gaps. Only approved work reaches a child. */
   async learning(data) {
     const wrap = (text) => el('div', { class: 'wrap' }, text);
@@ -692,12 +730,12 @@ const SUBTITLES = {
   health: 'How the service is doing right now.', users: 'Parents and staff who can sign in.', families: 'Families, their plans and who controls them.',
   domains: 'Websites blocked for every child.', learning: 'What pupils learn from: books, questions, skills and reports.',
   dataset: 'Upload books and past examinations, check them, then publish them to pupils.', complaints: 'Messages waiting for an answer.',
-  breaks: 'Children asking for a break.', payments: 'Money received.', plans: 'What families can subscribe to.', audit: 'Who did what, and when.',
+  breaks: 'Children asking for a break.', payments: 'Money received.', plans: 'What families can subscribe to.', audit: 'Who did what, and when.', announcements: 'Tell everybody something, in the app or by email.',
 };
 
 async function load() {
   const current = view;
-  const paged = current !== 'health' && current !== 'dataset' && current !== 'plans' && current !== 'breaks' && !(current === 'learning' && ['overview', 'skills'].includes(learningTab));
+  const paged = current !== 'health' && current !== 'dataset' && current !== 'plans' && current !== 'breaks' && current !== 'announcements' && !(current === 'learning' && ['overview', 'skills'].includes(learningTab));
   $('#message').textContent = 'Loading...';
   $('#search').hidden = !['users', 'families', 'domains'].includes(current);
   $('#search').q.placeholder = current === 'domains' ? 'Search websites' : 'Search by email';

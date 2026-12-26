@@ -144,16 +144,33 @@ export class DatasetService {
 
   async list(q: ResourceQueryDto) {
     const page = q.page ?? 1;
-    const where: Prisma.EduResourceWhereInput = {
-      ...(q.status ? { status: q.status } : {}), ...(q.category ? { category: q.category } : {}), ...(q.grade ? { grade: q.grade } : {}), ...(q.folderId ? { folderId: q.folderId } : {}),
+    const base: Prisma.EduResourceWhereInput = {
+      ...(q.status ? { status: q.status } : {}), ...(q.folderId ? { folderId: q.folderId } : {}),
       ...(q.search ? { OR: [{ title: { contains: q.search, mode: 'insensitive' } }, { subject: { contains: q.search, mode: 'insensitive' } }] } : {}),
+    };
+    const pdf: Prisma.EduResourceWhereInput = { fileName: { endsWith: '.pdf', mode: 'insensitive' } };
+    const grade = q.grade ? { grade: q.grade } : {};
+    const kind: Prisma.EduResourceWhereInput = {
+      ...(q.category ? { category: q.category } : q.categories ? { category: { in: q.categories } } : {}), ...(q.format ? pdf : {}),
+      ...(q.folderIds ? { AND: [{ folderId: { in: q.folderIds } }] } : {}),
+    };
+    const where: Prisma.EduResourceWhereInput = { AND: [base, grade, kind] };
+    // the numbers on the shelves follow the other filters, but not the shelf that is open
+    const [byCategory, byGrade, pdfs] = await Promise.all([
+      this.prisma.eduResource.groupBy({ by: ['category'], where: { AND: [base, grade] }, _count: true }),
+      this.prisma.eduResource.groupBy({ by: ['grade'], where: { AND: [base, kind] }, _count: true }),
+      this.prisma.eduResource.count({ where: { AND: [base, grade, pdf] } }),
+    ]);
+    const shelves = {
+      categories: Object.fromEntries(byCategory.map((c) => [c.category, c._count])),
+      grades: Object.fromEntries(byGrade.map((g) => [g.grade, g._count])), pdf: pdfs,
     };
     const [total, items] = await Promise.all([
       this.prisma.eduResource.count({ where }),
       this.prisma.eduResource.findMany({ where, orderBy: [{ createdAt: 'desc' }, { id: 'asc' }], skip: (page - 1) * PAGE, take: PAGE, omit: { pages: true } }),
     ]);
     const counts = await this.prisma.learningQuestion.groupBy({ by: ['resourceId'], where: { resourceId: { in: items.map((i) => i.id) } }, _count: true });
-    return { items: items.map((i) => ({ ...i, questions: counts.find((c) => c.resourceId === i.id)?._count ?? 0 })), total, page, pageSize: PAGE };
+    return { items: items.map((i) => ({ ...i, questions: counts.find((c) => c.resourceId === i.id)?._count ?? 0 })), total, page, pageSize: PAGE, shelves };
   }
 
   private async emails(ids: (string | null)[]) {

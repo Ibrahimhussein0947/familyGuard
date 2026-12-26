@@ -1114,8 +1114,8 @@ const Map<String, String> amharic = {
       'ለዕድሜያቸው ገደቦችን ጠቁም',
   'That was the last allowed website. Without it, {child} can open any website again, except the ones you block.':
       'ይህ የመጨረሻው የተፈቀደ ድረ ገጽ ነበር። ያለሱ {child} ከምታግዷቸው በስተቀር ማንኛውንም ድረ ገጽ እንደገና መክፈት ይችላል።',
-  'The app list appears after the child\'s phone syncs. You can still block an app above by its package name.':
-      'የመተግበሪያ ዝርዝሩ የልጁ ስልክ ከተመሳሰለ በኋላ ይታያል። አሁንም ከላይ መተግበሪያን በጥቅል ስሙ ማገድ ይችላሉ።',
+  'The app list appears after the child\'s phone syncs. You can still block an app below by its package name.':
+      'የመተግበሪያ ዝርዝሩ የልጁ ስልክ ከተመሳሰለ በኋላ ይታያል። አሁንም ከታች መተግበሪያን በጥቅል ስሙ ማገድ ይችላሉ።',
   'The phone is connected and protected. Nothing needs your attention.':
       'ስልኩ ተገናኝቷል የተጠበቀም ነው። ትኩረት የሚፈልግ ምንም ነገር የለም።',
   'The phone shows that it is being rung. Both only work while the phone is switched on and online.':
@@ -1691,4 +1691,10 @@ const Map<String, String> amharic = {
   'Still learning': 'አሁንም እየተማረ ነው',
   'Skill check': 'የችሎታ ማረጋገጫ',
   'Try this: {advice}': 'ይህን ይሞክሩ፦ {advice}',
+  'Search apps': 'መተግበሪያዎችን ፈልግ',
+  'Clear search': 'ፍለጋውን አጥፋ',
+  'No apps match "{query}"': 'ከ"{query}" ጋር የሚዛመድ መተግበሪያ የለም',
+  'Check the spelling, or clear the search to see every app.': 'አጻጻፉን ያረጋግጡ፣ ወይም ሁሉንም መተግበሪያዎች ለማየት ፍለጋውን ያጥፉ።',
+  'Used today': 'ዛሬ ጥቅም ላይ የዋሉ',
+  'Other apps': 'ሌሎች መተግበሪያዎች',
 };

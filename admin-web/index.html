@@ -22,23 +22,27 @@
     <header>
       <strong>FamilyGuard Admin</strong>
       <nav>
-        <button data-view="health">Health</button>
-        <button data-view="users">Accounts</button>
-        <button data-view="families">Families</button>
-        <button data-view="domains">Blocked websites</button>
-        <button data-view="learning">Lessons</button>
-        <button data-view="dataset">AI Educational Dataset Manager</button>
-        <button data-view="complaints">Complaints</button>
-        <button data-view="breaks">Break requests</button>
-        <button data-view="payments" data-admin>Payments</button>
-        <button data-view="plans" data-admin>Plans</button>
-        <button data-view="audit">Audit log</button>
+        <button data-view="health"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>Health</button>
+        <button data-view="users"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>Accounts</button>
+        <button data-view="families"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-5.5 7-5.5s7 2 7 5.5M16 5a3.5 3.5 0 0 1 0 6.5M18 15c2.5.7 4 2.4 4 5"/></svg>Families</button>
+        <button data-view="domains"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg>Blocked websites</button>
+        <button data-view="learning"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zM12 6v14"/></svg>Lessons</button>
+        <button data-view="dataset"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>AI Educational Dataset Manager</button>
+        <button data-view="complaints"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2zM12 7v4M12 14h.01"/></svg>Complaints</button>
+        <button data-view="breaks"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/></svg>Break requests</button>
+        <button data-view="payments" data-admin><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>Payments</button>
+        <button data-view="plans" data-admin><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"/></svg>Plans</button>
+        <button data-view="audit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h8l4 4v14H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM9 12h6M9 16h6"/></svg>Audit log</button>
       </nav>
       <span id="who"></span>
       <button id="logout">Sign out</button>
     </header>
     <main>
       <button id="alarm" type="button" hidden></button>
+      <div class="hero">
+        <h1 id="title"></h1>
+        <p id="subtitle"></p>
+      </div>
       <p id="message" role="status"></p>
       <form id="add" hidden>
         <input name="domain" placeholder="example.com" required>

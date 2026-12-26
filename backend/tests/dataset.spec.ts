@@ -141,6 +141,11 @@ describe('AI educational dataset manager', () => {
     const made = (await upload('/v1/admin/dataset/resources', info('Entrance maths'), paper, 'maths-2023.txt').expect(201)).body;
     expect(made).toMatchObject({ status: 'UPLOADED', version: 1 });
     await upload('/v1/admin/dataset/resources', info('Same again'), paper, 'copy.txt').expect(409); // duplicate file
+    const shelf = async (query: string) => (await ctx.http().get(`/v1/admin/dataset/resources?search=${run}&${query}`).set(admin).expect(200)).body;
+    expect(await shelf('categories=EXAM_UNIVERSITY_ENTRANCE,EXAM_NATIONAL&grade=12')).toMatchObject({ total: 1, shelves: { categories: { EXAM_UNIVERSITY_ENTRANCE: 1 }, grades: { 12: 1 }, pdf: 0 } });
+    expect((await shelf('format=pdf')).total).toBe(0);
+    expect((await shelf('categories=VIDEO')).total).toBe(0);
+    expect((await shelf('folderIds=00000000-0000-4000-8000-000000000000')).total).toBe(0);
 
     expect((await post(`resources/${made.id}/process`).expect(200)).body).toMatchObject({ status: 'NEEDS_REVIEW', questions: 4 });
     let d = await detail(made.id);

@@ -355,7 +355,7 @@ model ChildProfile {
   /// The school class the child chose for the Learn button.
   grade                  Int?             @db.SmallInt
   /// A parent turns the Learn button on: questions the child types may be sent to an AI.
-  learnEnabled           Boolean          @default(false) @map("learn_enabled")
+  learnEnabled           Boolean          @default(true) @map("learn_enabled")
   /// Newly installed (or reinstalled) apps stay locked on the phone until a parent allows them.
   approveNewApps         Boolean          @default(false) @map("approve_new_apps")
   learnSets              LearnSet[]

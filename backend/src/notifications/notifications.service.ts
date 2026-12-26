@@ -28,6 +28,12 @@ export class NotificationsService {
     this.pushTo(ids, type, title, body, data);
   }
 
+  /** One message to many people at once. */
+  async notifyMany(userIds: string[], type: NotificationType, title: string, body: string, data?: Prisma.InputJsonValue) {
+    await this.prisma.notification.createMany({ data: userIds.map((userId) => ({ userId, type, title, body, data })) });
+    this.pushTo(userIds, type, title, body, data);
+  }
+
   /**
    * Best-effort phone alert. The stored notification is the record; push only tells the parent to look.
    * Never awaited by callers and never throws: a push problem must not fail a command acknowledgement.

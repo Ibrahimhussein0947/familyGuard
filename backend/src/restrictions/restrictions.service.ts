@@ -92,6 +92,11 @@ export class RestrictionsService {
       // The phone cuts mobile internet once today's use reaches this. An unlock or a break does not lift it: data costs money.
       dataLimitMb: child.dataLimitMb,
       phoneFree,
+      // Messages from the administrator to every child, from the last week. The phone shows each one once.
+      announcements: (await this.prisma.announcement.findMany({
+        where: { byApp: true, audience: { in: ['CHILDREN', 'EVERYONE'] }, createdAt: { gt: new Date(Date.now() - 7 * 86_400_000) } },
+        orderBy: { createdAt: 'desc' }, take: 5, select: { id: true, title: true, body: true },
+      })),
     };
     const shown = open ? body : {
       ...body, limits: [], schedules: [], blockedApps: [], websiteRules: [], webProtection: policyBlock(null),

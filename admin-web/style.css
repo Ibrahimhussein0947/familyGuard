@@ -190,3 +190,5 @@ button.shelf.add { --tint: #7c3aed; align-items: center; justify-content: center
 .slides > b { flex-basis: 100%; }
 .slides figure { margin: 0; width: 10rem; white-space: normal; font-size: .85rem; }
 .drawing { width: 10rem; height: 10rem; background: #fff; border: 1px solid #8886; border-radius: 8px; }
+.compose { display: grid; gap: .8rem; max-width: 40rem; }
+.compose button { justify-self: start; }

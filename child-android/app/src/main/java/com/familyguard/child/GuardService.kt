@@ -56,6 +56,7 @@ class GuardService : Service() {
     private val tick = object : Runnable {
         override fun run() {
             try { poll() } catch (e: Exception) { Store.log(this@GuardService, "guard error " + e.javaClass.simpleName) }
+            try { Announcements.check(this@GuardService) } catch (e: Exception) { Store.log(this@GuardService, "message error " + e.javaClass.simpleName) }
             try { DataLimit.check(this@GuardService) } catch (e: Exception) { Store.log(this@GuardService, "data limit error " + e.javaClass.simpleName) }
             bg.postDelayed(this, 500)
         }

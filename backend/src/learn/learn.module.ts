@@ -16,9 +16,11 @@ import { PDF_READER, readPdf } from './pdf-reader';
 import { StudyService } from './study.service';
 import { ToolsController } from './tools.controller';
 import { ToolsService } from './tools.service';
+import { ScriptController } from './script.controller';
+import { ScriptService } from './script.service';
 
 @Module({
-  controllers: [PictureController, LearnController, LibraryController, SkillMapController, ToolsController, DatasetController],
-  providers: [LearnService, AcademicService, StudyService, ToolsService, DatasetService, QualityService, ShelfService, WishService, { provide: AI_CLIENT, useFactory: () => aiFromEnv() }, { provide: PDF_READER, useValue: readPdf }],
+  controllers: [PictureController, LearnController, LibraryController, SkillMapController, ToolsController, ScriptController, DatasetController],
+  providers: [LearnService, AcademicService, StudyService, ToolsService, ScriptService, DatasetService, QualityService, ShelfService, WishService, { provide: AI_CLIENT, useFactory: () => aiFromEnv() }, { provide: PDF_READER, useValue: readPdf }],
 })
 export class LearnModule {}

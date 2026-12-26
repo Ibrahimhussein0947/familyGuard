@@ -184,3 +184,9 @@ button.shelf.on span { color: inherit; }
 button.chip { border-radius: 999px; padding: .3rem .8rem; font-size: .85rem; }
 button.chip.on { border-color: transparent; color: #fff; background: linear-gradient(135deg, #4f46e5, #7c3aed); }
 button.shelf.add { --tint: #7c3aed; align-items: center; justify-content: center; border: 2px dashed #7c3aed88; background: transparent; }
+
+/* picture lessons */
+.slides { display: flex; flex-wrap: wrap; gap: .6rem; max-width: 34rem; }
+.slides > b { flex-basis: 100%; }
+.slides figure { margin: 0; width: 10rem; white-space: normal; font-size: .85rem; }
+.drawing { width: 10rem; height: 10rem; background: #fff; border: 1px solid #8886; border-radius: 8px; }

@@ -56,3 +56,19 @@ export function earnedBadges(f: { sets: number; streak: number; strong: number; 
   ];
   return rules.filter(([, ok]) => ok).map(([code]) => code);
 }
+
+export interface PathTopic { topic: string; asked: number; years: number; lessons: number; questions: number; level: string | null }
+
+/**
+ * The order to learn a subject in: what past examinations asked most comes first, and every other topic still follows,
+ * so nothing is left out because it was not examined. "NOW" is the first topic not yet strong that there is something to do for.
+ */
+export function learningPath(topics: PathTopic[], minQuestions: number) {
+  const ordered = [...topics].sort((a, b) => b.asked - a.asked || b.years - a.years); // ties keep the curriculum's order
+  const ready = (t: PathTopic) => t.lessons > 0 || t.questions >= minQuestions;
+  const now = ordered.findIndex((t) => t.level !== 'STRONG' && ready(t));
+  return ordered.map((t, i) => ({
+    ...t, lesson: t.lessons > 0, practice: t.questions >= minQuestions,
+    status: t.level === 'STRONG' ? 'DONE' as const : i === now ? 'NOW' as const : ready(t) ? 'LATER' as const : 'WAITING' as const,
+  }));
+}

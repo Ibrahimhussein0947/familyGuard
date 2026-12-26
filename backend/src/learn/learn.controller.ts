@@ -8,7 +8,7 @@ import { LearnService } from './learn.service';
 import { ShelfService } from './shelf.service';
 import { WishDto } from './wish.dto';
 import { WishService } from './wish.service';
-import { PlanDto, StartExamDto, StartPaperDto, SubmitExamDto } from './study.dto';
+import { PlanDto, LessonQueryDto, PathQueryDto, StudiedDto, StartCheckDto, StartExamDto, StartPaperDto, SubmitExamDto } from './study.dto';
 import { StudyService } from './study.service';
 
 @Controller()
@@ -36,6 +36,18 @@ export class LearnController {
 
   @Post('device/learn/exams') @UseGuards(DeviceAuthGuard) @Throttle({ default: { limit: 6, ttl: 60_000 } })
   startExam(@CurrentDevice() d: AuthDevice, @Body() dto: StartExamDto) { return this.study.start(d.childId, dto); }
+
+  @Get('device/learn/path') @UseGuards(DeviceAuthGuard)
+  path(@CurrentDevice() d: AuthDevice, @Query() q: PathQueryDto) { return this.study.path(d.childId, q); }
+
+  @Get('device/learn/path/lesson') @UseGuards(DeviceAuthGuard)
+  pathLesson(@CurrentDevice() d: AuthDevice, @Query() q: LessonQueryDto) { return this.study.lesson(d.childId, q); }
+
+  @Post('device/learn/path/studied') @HttpCode(200) @UseGuards(DeviceAuthGuard) @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  pathStudied(@CurrentDevice() d: AuthDevice, @Body() dto: StudiedDto) { return this.study.studied(d.childId, dto); }
+
+  @Post('device/learn/check') @UseGuards(DeviceAuthGuard) @Throttle({ default: { limit: 6, ttl: 60_000 } })
+  startCheck(@CurrentDevice() d: AuthDevice, @Body() dto: StartCheckDto) { return this.study.check(d.childId, dto); }
 
   @Post('device/learn/exams/:id/submit') @HttpCode(200) @UseGuards(DeviceAuthGuard) @Throttle({ default: { limit: 10, ttl: 60_000 } })
   submitExam(@CurrentDevice() d: AuthDevice, @Param('id', ParseUUIDPipe) id: string, @Body() dto: SubmitExamDto) { return this.study.submit(d.childId, id, dto.answers); }

@@ -108,9 +108,9 @@ class MainActivity : Activity() {
     }
 
     private fun openLearn() {
-        if (Store.policy(this)?.optBoolean("learnEnabled", false) == true) { startActivity(Intent(this, LearnActivity::class.java)); return }
-        AlertDialog.Builder(this).setTitle("Learn is not on yet")
-            .setMessage("Ask your parent to open the parent app, tap Family extras and turn on \"Show the Learn button\". Then tap Sync now here.")
+        if (Store.policy(this)?.optBoolean("learnEnabled", true) == true) { startActivity(Intent(this, LearnActivity::class.java)); return }
+        AlertDialog.Builder(this).setTitle("Learn is turned off")
+            .setMessage("Your parent turned the Learn button off. They can turn it on again in the parent app under Family extras.")
             .setPositiveButton("OK", null).show()
     }
 

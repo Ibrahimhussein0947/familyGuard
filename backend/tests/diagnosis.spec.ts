@@ -1,4 +1,7 @@
-import { diagnose, nextSkill, Progress, SkillAnswer, SkillState } from '../src/learn/diagnosis';
+import { checkPick, diagnose, nextSkill, Progress, SkillAnswer, SkillState, understanding } from '../src/learn/diagnosis';
+import { topicReport } from '../src/learn/marking';
+import { learningPath } from '../src/learn/planner';
+import { bestMethod, Row } from '../src/learn/study-method';
 import { auth, createCtx, Ctx, destroyCtx, familyWithDevice, PASSWORD, registerParent } from './helpers';
 
 const DAY = 86_400_000;
@@ -34,6 +37,56 @@ describe('diagnosis rules', () => {
 
   it('does not count one question answered three times as learned', () => {
     expect(diagnose(answers('CCC').map((a) => ({ ...a, questionId: 'same' }))).state).toBe('PRACTISING');
+  });
+});
+
+describe('understanding, first check and report', () => {
+  it('does not call a skill secure from one sitting', () => {
+    expect(understanding(diagnose(answers('CCC')).state)).toBe('LEARNED');
+    expect(understanding(diagnose(answers('CCCC', [0, 0, 0, 3])).state)).toBe('SECURE');
+    expect(understanding(diagnose(answers('CC')).state)).toBeNull();
+    expect(understanding(diagnose(answers('MMC')).state)).toBe('LEARNING');
+  });
+
+  it('asks up to three questions a skill, the least known skills first', () => {
+    const questions = ['a', 'a', 'a', 'a', 'b', 'b'].map((skillId, n) => ({ skillId, n }));
+    const picked = checkPick([{ id: 'a', position: 1 }, { id: 'b', position: 2 }], new Map([['a', 5]]), questions);
+    expect(picked.map((q) => q.skillId)).toEqual(['b', 'b', 'a', 'a', 'a']);
+  });
+
+  it('adds up each topic, best first', () => {
+    const results = [{ topic: 'A', correct: false }, { topic: 'B', correct: true }, { topic: 'A', correct: true }];
+    expect(topicReport(results)).toEqual([{ topic: 'B', correct: 1, of: 1 }, { topic: 'A', correct: 1, of: 2 }]);
+  });
+});
+
+describe('learning path', () => {
+  const t = (topic: string, asked: number, extra: object = {}) => ({ topic, asked, years: asked ? 1 : 0, lessons: 1, questions: 0, level: null, ...extra });
+
+  it('puts the most examined first, keeps the rest, and marks where the pupil is', () => {
+    const path = learningPath([t('a', 0), t('b', 2, { level: 'STRONG' }), t('c', 9, { lessons: 0 }), t('d', 2, { questions: 5 })], 5);
+    expect(path.map((p) => [p.topic, p.status])).toEqual([['c', 'WAITING'], ['b', 'DONE'], ['d', 'NOW'], ['a', 'LATER']]);
+    expect(path[2]).toMatchObject({ lesson: true, practice: true });
+  });
+});
+
+describe('which way of studying works', () => {
+  let at = 0;
+  const study = (method: string): Row => ({ kind: 'STUDY', subject: 'math', topic: 'a', correct: null, of: 5, day: 1, at: at++, method });
+  const practise = (correct: number): Row => ({ kind: 'PRACTICE', subject: 'math', topic: 'a', correct, of: 5, day: 1, at: at++ });
+  const times = (n: number, make: () => Row[]) => Array.from({ length: n }, make).flat();
+
+  it('says nothing until two ways have enough tries and one is clearly ahead', () => {
+    const video = times(3, () => [study('LESSON'), study('VIDEO'), practise(5)]);
+    expect(bestMethod(video).best).toBeNull();
+    expect(bestMethod([...video, ...times(3, () => [study('LESSON'), practise(2)])])).toEqual({
+      best: 'VIDEO', scores: [{ method: 'LESSON', tries: 3, percent: 40 }, { method: 'VIDEO', tries: 3, percent: 100 }],
+    });
+    expect(bestMethod([...video, ...times(3, () => [practise(5)])]).best).toBeNull();
+  });
+
+  it('credits a study only to the next practice', () => {
+    expect(bestMethod([study('VIDEO'), practise(5), practise(1)]).scores).toEqual([{ method: 'VIDEO', tries: 1, percent: 100 }, { method: 'PRACTICE', tries: 1, percent: 20 }]);
   });
 });
 
@@ -140,6 +193,29 @@ describe('recording skill results from practice', () => {
     await practise('bottom');
     const again = (await ctx.http().post('/v1/device/learn/practice').set(f.deviceAuth).send({ subject: 'math', topic, language: 'en' }).expect(201)).body;
     expect(again.questions[0].text).toBe('The earlier step');
+
+    // a first check of the subject: a few questions on each skill, then a report; nothing about it is timed
+    await ctx.prisma.skillResult.deleteMany({ where: { childId: f.child.id } });
+    expect((await ctx.http().get('/v1/device/learn/exams').set(f.deviceAuth).expect(200)).body.checkSubjects).toContain('math');
+    const check = (await ctx.http().post('/v1/device/learn/check').set(f.deviceAuth).send({ subject: 'math', language: 'en' }).expect(201)).body;
+    expect(check.seconds).toBeNull();
+    expect(check.questions).toHaveLength(4); // three of the second skill's five, and the first skill's one
+    expect(JSON.stringify(check)).not.toContain(mistakeId);
+    const right = check.questions.map((q: { options: string[] }) => ({ choice: q.options.findIndex((o) => o.startsWith('right')) }));
+    const report = (await ctx.http().post(`/v1/device/learn/exams/${check.id}/submit`).set(f.deviceAuth).send({ answers: right }).expect(200)).body.report;
+    expect(report.topics).toEqual([{ topic, correct: 4, of: 4 }]);
+    expect(report.skills).toHaveLength(2); // both have the same place in the list, so in either order
+    expect(report.skills).toEqual(expect.arrayContaining([{ name: 'Adding fractions', level: 'LEARNED' }, { name: 'Equal fractions', level: null }]));
+    expect(report.mistakes).toEqual([]);
+    const seen = (await ctx.http().get(`/v1/children/${f.child.id}/learn/dashboard`).set(auth(f.parent.token)).expect(200)).body;
+    expect(seen.understanding).toEqual([{ subject: 'math', skill: { en: 'Adding fractions' }, level: 'LEARNED' }]);
+
+    // the path and its lesson come from approved material only
+    const path = (await ctx.http().get('/v1/device/learn/path?subject=math&language=en').set(f.deviceAuth).expect(200)).body;
+    expect(path.topics.find((x: { topic: string }) => x.topic === topic)).toMatchObject({ practice: true, lesson: false, asked: 0 });
+    expect((await ctx.http().get(`/v1/device/learn/path/lesson?subject=math&topic=${encodeURIComponent(topic)}`).set(f.deviceAuth).expect(200)).body).toEqual({ topic, passages: [], pictures: [], best: null });
+    await ctx.http().post('/v1/device/learn/path/studied').set(f.deviceAuth).send({ subject: 'math', topic, method: 'VIDEO' }).expect(200);
+    await ctx.http().post('/v1/device/learn/path/studied').set(f.deviceAuth).send({ subject: 'math', topic, method: 'GUESS' }).expect(400);
 
     await ctx.prisma.learningQuestion.deleteMany({ where: { id: { in: ids } } });
     await ctx.prisma.skill.delete({ where: { id: firstId } });

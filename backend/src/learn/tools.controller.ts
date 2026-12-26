@@ -3,7 +3,7 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { Throttle } from '@nestjs/throttler';
 import { AuthDevice, CurrentDevice, DeviceAuthGuard } from '../common/guards';
 import { MAX_PDF_BYTES } from './pdf-reader';
-import { CoachDto, DocAskDto, DocUploadDto, HomeworkDto } from './tools.dto';
+import { CoachDto, DocAskDto, DocUploadDto, DocVideoDto, HomeworkDto } from './tools.dto';
 import { ToolsService } from './tools.service';
 
 type Upload = { buffer: Buffer } | undefined;
@@ -29,6 +29,9 @@ export class ToolsController {
 
   @Post('documents/:id/ask') @HttpCode(200) @Throttle({ default: { limit: 6, ttl: 60_000 } })
   ask(@CurrentDevice() d: AuthDevice, @Param('id', ParseUUIDPipe) id: string, @Body() dto: DocAskDto) { return this.svc.askDocument(d.childId, id, dto); }
+
+  @Post('documents/:id/video') @HttpCode(200) @Throttle({ default: { limit: 3, ttl: 60_000 } })
+  video(@CurrentDevice() d: AuthDevice, @Param('id', ParseUUIDPipe) id: string, @Body() dto: DocVideoDto) { return this.svc.videoDocument(d.childId, id, dto); }
 
   @Get('skills')
   skills(@CurrentDevice() d: AuthDevice) { return this.svc.tracks(d.childId); }

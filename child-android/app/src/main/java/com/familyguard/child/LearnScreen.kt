@@ -87,6 +87,31 @@ abstract class LearnScreen : Activity() {
         show()
     }
 
+    /**
+     * A picture lesson, one step at a time: the drawing and its words. While playing, each step is read aloud and then the
+     * next one comes. It is in English.
+     */
+    protected fun watch(picture: JSONObject, backLabel: String, at: Int = 0, playing: Boolean = false, back: () -> Unit) {
+        voice.stop()
+        val slides = picture.getJSONArray("slides")
+        val slide = slides.getJSONObject(at)
+        page(picture.getString("title"))
+        note("Step ${at + 1} of ${slides.length()}" + when (picture.optString("origin")) {
+            "AI" -> ". Drawn by a computer (AI) and checked by a teacher."
+            "NOTES" -> ". Made by a computer (AI) from your notes. No teacher has checked it, so it can be wrong."
+            else -> ""
+        })
+        col.addView(PictureView(this, slide.getJSONArray("shapes")))
+        col.addView(Ui.body(this, slide.getString("say"), Ui.NAVY))
+        val last = at == slides.length() - 1
+        fun go(step: Int, play: Boolean) = watch(picture, backLabel, step, play, back)
+        col.addView(Ui.button(this, if (playing) "Stop" else "Play with voice") { go(at, !playing) })
+        if (!last) col.addView(Ui.button(this, "Next step", Ui.Kind.QUIET) { go(at + 1, false) })
+        if (at > 0) col.addView(Ui.button(this, "Step before", Ui.Kind.QUIET) { go(at - 1, false) })
+        col.addView(Ui.button(this, backLabel, Ui.Kind.QUIET) { voice.stop(); back() })
+        if (playing) voice.say(slide.getString("say"), "en") { go(if (last) at else at + 1, !last) }
+    }
+
     companion object { const val DICTATE = 41 }
 
     override fun onCreate(b: Bundle?) {

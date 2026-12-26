@@ -5,7 +5,8 @@ import { ASKS_PER_DAY, LearnService } from './learn.service';
 import { bestPassages } from './passages';
 import { MAX_PDF_PAGES, PDF_READER, PdfReader } from './pdf-reader';
 import { coachTask, LANGUAGE_MODES, TRACKS } from './skills';
-import { CoachDto, DocAskDto, HomeworkDto } from './tools.dto';
+import { CoachDto, DocAskDto, DocVideoDto, HomeworkDto } from './tools.dto';
+import { parseLesson, pictureSystem } from './picture';
 import { askMessage, LANGUAGES, rules, mustBeEnglish } from './tutor';
 
 export const MAX_DOCS = 5;
@@ -116,6 +117,23 @@ export class ToolsService {
     const message = used.map((p) => `<page number="${p.page}">\n${p.text.replace(/<\/?page/gi, '')}\n</page>`).join('\n') + (dto.question ? `\n\nQuestion: ${dto.question}` : '');
     const r = await this.spend(childId, day, 'document', (ai) => ai.write(system, message, 3000));
     return { ...r, pages: used.map((p) => p.page), cut: size > SENT_CHARS || used.length < (picked.length || inRange.length) };
+  }
+
+  /**
+   * A narrated picture lesson from the pupil's own pages. Nobody reviews it, which the phone says, and it is not kept:
+   * it is made for this pupil and shown once.
+   */
+  async videoDocument(childId: string, id: string, dto: DocVideoDto) {
+    const { grade, day } = await this.allowed(childId);
+    const doc = await this.prisma.learnDoc.findFirst({ where: { id, childId } });
+    if (!doc) throw new NotFoundException('That document is not here any more.');
+    if (this.ai?.local) throw new ServiceUnavailableException('This server cannot make videos yet.');
+    const text = doc.pages.slice((dto.from ?? 1) - 1, dto.to ?? doc.pages.length).join('\n').trim();
+    if (!text) throw new BadRequestException('There is no text on those pages.');
+    const system = `${rules(grade, 'english', 'en')} The pupil's notes may be on any school subject. ` + pictureSystem(grade, 'school work');
+    const message = `Make a picture lesson that explains these notes:\n<material>\n${text.slice(0, SENT_CHARS).replace(/<\/?material/gi, '')}\n</material>`;
+    const r = await this.spend(childId, day, 'document', async (ai) => parseLesson(await ai.write(system, message, 8000, 90_000)));
+    return { ...r.answer, origin: 'NOTES', asksLeft: r.asksLeft, cut: text.length > SENT_CHARS };
   }
 
   async tracks(childId: string) {

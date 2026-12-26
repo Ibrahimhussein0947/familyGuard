@@ -16,7 +16,11 @@ class Voice(private val activity: Activity) {
 
     private fun tag(language: String) = when (language) { "am" -> "am-ET"; "om" -> "om-ET"; else -> "en-US" }
 
-    fun say(text: String, language: String) {
+    private var finished: (() -> Unit)? = null
+
+    /** `done` is called on the main thread when the last words have been spoken. It is dropped by `stop`. */
+    fun say(text: String, language: String, done: (() -> Unit)? = null) {
+        finished = done
         val t = tts ?: TextToSpeech(activity) { status ->
             ready = status == TextToSpeech.SUCCESS
             if (ready) waiting?.let { speak(it.first, it.second) }
@@ -32,7 +36,16 @@ class Voice(private val activity: Activity) {
             Toast.makeText(activity, "This phone has no voice for that language.", Toast.LENGTH_LONG).show()
             return
         }
-        text.chunked(3500).forEachIndexed { i, part -> t.speak(part, if (i == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD, null, "fg$i") }
+        val parts = text.chunked(3500)
+        t.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
+            override fun onStart(id: String?) {}
+            @Deprecated("Deprecated in Java")
+            override fun onError(id: String?) {}
+            override fun onDone(id: String?) {
+                if (id == "fg${parts.lastIndex}") activity.runOnUiThread { finished?.also { finished = null }?.invoke() }
+            }
+        })
+        parts.forEachIndexed { i, part -> t.speak(part, if (i == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD, null, "fg$i") }
     }
 
     fun listen(language: String, requestCode: Int) {
@@ -45,6 +58,6 @@ class Voice(private val activity: Activity) {
 
     fun heard(data: Intent?) = data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
 
-    fun stop() { tts?.stop() }
+    fun stop() { finished = null; tts?.stop() }
     fun close() { tts?.shutdown(); tts = null }
 }

@@ -481,9 +481,61 @@ async function labelQuestion(q) {
   if (v) await save({ skillId: skill.id, optionMistakes: q.options.map((_, i) => v[`o${i}`] || '') });
 }
 
+// ── picture lessons: drawn from data, the same way the phone draws them ──
+const COLOURS = { blue: '#3b82f6', green: '#22c55e', orange: '#f97316', red: '#ef4444', yellow: '#facc15', grey: '#94a3b8' };
+
+function svg(tag, attributes = {}, text) {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
+  if (text) node.textContent = text;
+  return node;
+}
+
+function drawing(shapes) {
+  const sheet = svg('svg', { viewBox: '0 0 100 100', class: 'drawing' });
+  const ink = { stroke: '#1f2937', 'stroke-width': 0.8, 'stroke-linecap': 'round' };
+  for (const s of shapes) {
+    const look = { ...ink, fill: COLOURS[s.fill] || 'none' };
+    const at = (degrees) => [s.x + s.r * Math.sin((degrees * Math.PI) / 180), s.y - s.r * Math.cos((degrees * Math.PI) / 180)];
+    if (s.t === 'circle') sheet.append(svg('circle', { cx: s.x, cy: s.y, r: s.r, ...look }));
+    if (s.t === 'rect') sheet.append(svg('rect', { x: s.x, y: s.y, width: s.w, height: s.h, ...look }));
+    if (s.t === 'slice') {
+      sheet.append(s.to - s.from >= 360 ? svg('circle', { cx: s.x, cy: s.y, r: s.r, ...look })
+        : svg('path', { d: `M ${s.x} ${s.y} L ${at(s.from)} A ${s.r} ${s.r} 0 ${s.to - s.from > 180 ? 1 : 0} 1 ${at(s.to)} Z`, ...look }));
+    }
+    if (s.t === 'line' || s.t === 'arrow') sheet.append(svg('line', { x1: s.x1, y1: s.y1, x2: s.x2, y2: s.y2, ...ink }));
+    if (s.t === 'arrow') {
+      const angle = Math.atan2(s.y2 - s.y1, s.x2 - s.x1);
+      const side = (turn) => `${s.x2 - 4 * Math.cos(angle + turn)},${s.y2 - 4 * Math.sin(angle + turn)}`;
+      sheet.append(svg('polyline', { points: `${side(0.5)} ${s.x2},${s.y2} ${side(-0.5)}`, fill: 'none', ...ink }));
+    }
+    if (s.t === 'text') sheet.append(svg('text', { x: s.x, y: s.y, 'font-size': s.size || 6, 'text-anchor': 'middle', 'dominant-baseline': 'middle', fill: '#111827' }, s.text));
+  }
+  return sheet;
+}
+
+const EXAMPLE_STEPS = [
+  { say: 'This circle is one whole.', shapes: [{ t: 'circle', x: 50, y: 45, r: 30 }, { t: 'text', x: 50, y: 90, text: '1 whole' }] },
+  { say: 'Cut it into two equal parts. Each part is one half.', shapes: [{ t: 'circle', x: 50, y: 45, r: 30 }, { t: 'slice', x: 50, y: 45, r: 30, from: 0, to: 180, fill: 'blue' }, { t: 'text', x: 50, y: 90, text: '1/2' }] },
+];
+
+async function writePicture(passageId, lesson) {
+  const v = await fill(lesson ? 'Edit picture lesson' : 'Write a picture lesson', 'Each step has the words to say and the shapes to draw on a sheet 100 wide and 100 high. It needs approval before pupils see it.', [
+    { name: 'title', label: 'Title', value: lesson?.title || '' },
+    { name: 'slides', label: 'Steps (JSON)', multiline: true, value: JSON.stringify(lesson?.slides || EXAMPLE_STEPS, null, 1) },
+  ]);
+  if (!v) return;
+  await change(async () => {
+    let slides;
+    try { slides = JSON.parse(v.slides); } catch { throw new Error('The steps are not valid JSON.'); }
+    if (lesson) await api(`/admin/learning/pictures/${lesson.id}`, { title: v.title, slides }, 'PUT');
+    else await api('/admin/learning/pictures', { passageId, title: v.title, slides });
+  }, 'Picture lesson saved for review');
+}
+
 function learningPage(...content) {
   const tab = (name, label) => el('button', { ...(learningTab === name && { class: 'on' }), onclick: () => { learningTab = name; page = 1; load(); } }, label);
-  return el('div', {}, el('div', { class: 'actions tabs' }, tab('material', 'Material'), tab('questions', 'Questions'), tab('skills', 'Skills and mistakes'), tab('reports', 'Reported answers'), tab('overview', 'Coverage')), ...content);
+  return el('div', {}, el('div', { class: 'actions tabs' }, tab('material', 'Material'), tab('questions', 'Questions'), tab('pictures', 'Picture lessons'), tab('skills', 'Skills and mistakes'), tab('reports', 'Reported answers'), tab('overview', 'Coverage')), ...content);
 }
 
 const reviewButtons = (path, item, what) => {
@@ -522,6 +574,16 @@ const views = {
             ...(canReview() && s.status === 'DRAFT' ? [review(s, 'REJECTED', 'Reject')] : []),
             ...(canWrite() ? [el('button', { onclick: () => editSkill(s, data) }, 'Edit'), el('button', { onclick: () => editMistake(s, null) }, 'Add mistake')] : []))])));
     }
+    if (learningTab === 'pictures') {
+      return learningPage(el('p', {}, 'Drawn lessons a pupil can watch and hear on the learning path. Make one from an approved passage on the Material tab. Check every drawing before approving.'),
+        table(['Where', 'Lesson', 'Status', 'Actions'], data.items.map((l) => [
+          wrap(`Grade ${l.passage.grade} ${SUBJECT_NAMES[l.passage.subject] || l.passage.subject}: ${l.passage.topic}
+From ${l.passage.source}
+${l.origin === 'AI' ? 'AI draft' : 'Written by staff'}`),
+          el('div', { class: 'slides' }, el('b', {}, l.title), ...l.slides.map((s, i) => el('figure', {}, drawing(s.shapes), el('figcaption', {}, `${i + 1}. ${s.say}`)))),
+          l.status,
+          el('span', { class: 'actions' }, ...reviewButtons('pictures/', l, 'Picture lesson'), ...(canWrite() ? [el('button', { onclick: () => writePicture(null, l) }, 'Edit')] : []))])));
+    }
     if (learningTab === 'reports') {
       const close = (r, status, label) => el('button', { onclick: () => change(() => api(`/admin/learning/reports/${r.id}/review`, { status }), `Report ${status.toLowerCase()}`) }, label);
       return learningPage(el('p', {}, 'A child said these tutor answers look wrong. Correct the lesson material, then close the report.'),
@@ -551,7 +613,9 @@ const views = {
         wrap(p.page ? `${p.source}, page ${p.page}` : p.source),
         el('div', { class: 'wrap passage' }, p.text),
         p.status,
-        el('span', { class: 'actions' }, ...reviewButtons('', p, 'Passage'), edit(p), ...(p.status === 'APPROVED' && canWrite() ? [draft(p)] : []))])));
+        el('span', { class: 'actions' }, ...reviewButtons('', p, 'Passage'), edit(p), ...(p.status === 'APPROVED' && canWrite() ? [draft(p),
+          el('button', { onclick: () => change(() => api('/admin/learning/pictures/generate', { passageId: p.id }), 'Picture lesson drafted. Review it under Picture lessons.') }, 'Picture lesson (AI)'),
+          el('button', { onclick: () => writePicture(p.id, null) }, 'Write picture lesson')] : []))])));
   },
   async health() {
     const [stats, commands] = await Promise.all([api('/admin/stats'), api('/admin/command-health')]);

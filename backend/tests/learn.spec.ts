@@ -18,11 +18,13 @@ describe('learn button', () => {
     }
   });
 
-  it('works only once a parent allows it and a class is chosen, and earns time within the daily cap', async () => {
+  it('is on unless a parent turns it off, needs a class, and earns time within the daily cap', async () => {
     const f = await familyWithDevice(ctx);
     const extras = `/v1/children/${f.child.id}/extras`;
     const home = () => ctx.http().get('/v1/device/learn').set(f.deviceAuth);
     const make = () => ctx.http().post('/v1/device/learn/practice').set(f.deviceAuth).send({ subject: 'science', topic: 'Cells', language: 'en' });
+    await home().expect(200); // on for a new child
+    await ctx.http().put(extras).set(auth(f.parent.token)).send({ learnEnabled: false }).expect(200);
     await home().expect(409);
     await ctx.http().put(extras).set(auth(f.parent.token)).send({ learnEnabled: true }).expect(200);
     await make().expect(409); // no class yet

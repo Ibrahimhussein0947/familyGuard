@@ -624,6 +624,13 @@ const views = {
   },
 };
 
+const SUBTITLES = {
+  health: 'How the service is doing right now.', users: 'Parents and staff who can sign in.', families: 'Families, their plans and who controls them.',
+  domains: 'Websites blocked for every child.', learning: 'What pupils learn from: books, questions, skills and reports.',
+  dataset: 'Upload books and past examinations, check them, then publish them to pupils.', complaints: 'Messages waiting for an answer.',
+  breaks: 'Children asking for a break.', payments: 'Money received.', plans: 'What families can subscribe to.', audit: 'Who did what, and when.',
+};
+
 async function load() {
   const current = view;
   const paged = current !== 'health' && current !== 'dataset' && current !== 'plans' && current !== 'breaks' && !(current === 'learning' && ['overview', 'skills'].includes(learningTab));
@@ -633,6 +640,7 @@ async function load() {
   $('#add').hidden = current !== 'domains' || role !== 'ADMIN';
   document.querySelectorAll('nav button').forEach((b) => b.classList.toggle('on', b.dataset.view === current));
   $('#title').textContent = $(`nav button[data-view=${current}]`).textContent.trim();
+  $('#subtitle').textContent = SUBTITLES[current] || '';
   try {
     const query = new URLSearchParams({ page, ...(search && { search }) });
     const path = current === 'learning' ? `learning${learningTab === 'material' ? '' : `/${learningTab}`}` : current;

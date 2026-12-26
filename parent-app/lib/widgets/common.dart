@@ -336,7 +336,8 @@ void showInfo(BuildContext context, String msg) => ScaffoldMessenger.of(context)
   ..hideCurrentSnackBar()
   ..showSnackBar(SnackBar(content: Text(msg), behavior: SnackBarBehavior.floating));
 
-/// Child selector shown at the top of every tab.
+/// Child selector shown at the top of every tab: one chip per child, the selected one filled and ticked.
+/// The chips wrap onto more lines, so with several children none is squeezed or hidden off screen.
 class ChildSwitcher extends ConsumerWidget {
   const ChildSwitcher({super.key});
   @override
@@ -347,10 +348,49 @@ class ChildSwitcher extends ConsumerWidget {
     if (kids.length < 2) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: SegmentedButton<String>(
-        segments: [for (final c in kids) ButtonSegment(value: c.id, label: Text(c.name))],
-        selected: {current?.id ?? kids.first.id},
-        onSelectionChanged: (s) => ref.read(selectedChildIdProvider.notifier).state = s.first,
+      child: Wrap(spacing: 8, runSpacing: 8, children: [
+        for (final c in kids)
+          _ChildChip(name: c.name, selected: c.id == current?.id, onTap: () => ref.read(selectedChildIdProvider.notifier).state = c.id),
+      ]),
+    );
+  }
+}
+
+class _ChildChip extends StatelessWidget {
+  const _ChildChip({required this.name, required this.selected, required this.onTap});
+  final String name;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final text = selected ? Colors.white : scheme.onSurface;
+    return Semantics(
+      button: true, selected: selected, label: name, onTap: onTap, excludeSemantics: true,
+      child: Material(
+        color: selected ? scheme.primary : scheme.surface,
+        shape: StadiumBorder(side: BorderSide(color: selected ? scheme.primary : context.fg.border, width: 1.2)),
+        child: InkWell(
+          customBorder: const StadiumBorder(), onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(6, 6, 14, 6),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              CircleAvatar(
+                radius: 16,
+                backgroundColor: selected ? Colors.white : context.fg.accentBg,
+                child: selected
+                    ? Icon(Icons.check_rounded, size: 20, color: scheme.primary)
+                    : Text(name.isEmpty ? '?' : name.characters.first.toUpperCase(), style: TextStyle(color: scheme.primary, fontWeight: FontWeight.w800)),
+              ),
+              const SizedBox(width: 8),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 180),
+                child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: text, fontWeight: selected ? FontWeight.w700 : FontWeight.w500)),
+              ),
+            ]),
+          ),
+        ),
       ),
     );
   }

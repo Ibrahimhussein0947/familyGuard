@@ -70,13 +70,13 @@ class PathActivity : LearnScreen() {
         }
     }
 
-    private fun lesson(topic: String) =
+    private fun lesson(topic: String): Unit =
         call("GET", "/device/learn/path/lesson?subject=${subjects[subject]}&topic=${android.net.Uri.encode(topic)}", null) {
             page(topic)
             val pictures = it.optJSONArray("pictures")
             for (i in 0 until (pictures?.length() ?: 0)) {
                 val p = pictures!!.getJSONObject(i)
-                col.addView(Ui.button(this, "Watch: ${p.getString("title")}") { watch(topic, p, 0, false) })
+                col.addView(Ui.button(this, "Watch: ${p.getString("title")}") { watch(p, "Back to the lesson") { lesson(topic) } })
             }
             val passages = it.getJSONArray("passages")
             for (i in 0 until passages.length()) {
@@ -86,23 +86,4 @@ class PathActivity : LearnScreen() {
             }
             col.addView(Ui.button(this, "Back to my path") { voice.stop(); load() })
         }
-
-    /** One step at a time: the drawing and its words. While playing, each step is read aloud and then the next one comes. */
-    private fun watch(topic: String, picture: JSONObject, at: Int, playing: Boolean) {
-        voice.stop()
-        val slides = picture.getJSONArray("slides")
-        val slide = slides.getJSONObject(at)
-        page(picture.getString("title"))
-        note("Step ${at + 1} of ${slides.length()}" + if (picture.optString("origin") == "AI") ". Drawn by a computer (AI) and checked by a teacher." else "")
-        col.addView(PictureView(this, slide.getJSONArray("shapes")))
-        col.addView(Ui.body(this, slide.getString("say"), Ui.NAVY))
-        val last = at == slides.length() - 1
-        // picture lessons are written in English
-        fun speak() = voice.say(slide.getString("say"), "en") { watch(topic, picture, if (last) at else at + 1, !last) }
-        col.addView(Ui.button(this, if (playing) "Stop" else "Play with voice") { if (playing) watch(topic, picture, at, false) else watch(topic, picture, at, true) })
-        if (!last) col.addView(Ui.button(this, "Next step", Ui.Kind.QUIET) { watch(topic, picture, at + 1, false) })
-        if (at > 0) col.addView(Ui.button(this, "Step before", Ui.Kind.QUIET) { watch(topic, picture, at - 1, false) })
-        col.addView(Ui.button(this, "Back to the lesson", Ui.Kind.QUIET) { voice.stop(); lesson(topic) })
-        if (playing) speak()
-    }
 }

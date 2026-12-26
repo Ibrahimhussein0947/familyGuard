@@ -57,3 +57,34 @@ describe('picture lessons', () => {
     expect(await pictures()).toEqual([]);
   });
 });
+
+describe('a video from a pupil\'s own notes', () => {
+  let ctx: Ctx;
+  let reply: string | null = null;
+  const asked: string[] = [];
+  const ai: TextWriter = { model: 'fake', write: async (_system, user) => { asked.push(user); return reply; } };
+  beforeAll(async () => { ctx = await createCtx((b) => b.overrideProvider(AI_CLIENT).useValue(ai)); });
+  afterAll(async () => { await destroyCtx(ctx); });
+
+  it('needs the parent to allow uploads, uses the pupil\'s pages and keeps nothing', async () => {
+    const f = await familyWithDevice(ctx);
+    const extras = (body: object) => ctx.http().put(`/v1/children/${f.child.id}/extras`).set(auth(f.parent.token)).send(body).expect(200);
+    await extras({ learnEnabled: true });
+    await ctx.http().put('/v1/device/learn/grade').set(f.deviceAuth).send({ grade: 7 }).expect(200);
+    const doc = await ctx.prisma.learnDoc.create({ data: { childId: f.child.id, title: 'Notes', pages: ['Water evaporates.', 'Clouds make rain.'] } });
+    const video = (code: number, body: object = {}, id = doc.id) => ctx.http().post(`/v1/device/learn/documents/${id}/video`).set(f.deviceAuth).send(body).expect(code);
+    await video(409);
+
+    await extras({ learnEnabled: true, uploadsEnabled: true });
+    reply = 'no';
+    await video(503);
+    reply = JSON.stringify({ title: 'Rain', slides: [slide] });
+    const made = (await video(200, { from: 2 })).body;
+    expect(made).toMatchObject({ title: 'Rain', origin: 'NOTES', cut: false });
+    expect(made.slides).toHaveLength(1);
+    expect(asked.at(-1)).toContain('Clouds make rain.');
+    expect(asked.at(-1)).not.toContain('Water evaporates.');
+    await video(404, {}, '00000000-0000-0000-0000-000000000000');
+    expect(await ctx.prisma.pictureLesson.count({ where: { title: 'Rain' } })).toBe(0);
+  });
+});

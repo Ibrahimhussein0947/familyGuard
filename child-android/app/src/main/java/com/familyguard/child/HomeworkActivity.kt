@@ -134,6 +134,16 @@ class HomeworkActivity : LearnScreen() {
                 backButton { document(d) }
             }
         }
+        col.addView(Ui.button(this, "Make a video from my notes") {
+            val body = JSONObject()
+            from.text.toString().toIntOrNull()?.takeIf { it in 1..200 }?.let { body.put("from", it) }
+            to.text.toString().toIntOrNull()?.takeIf { it in 1..200 }?.let { body.put("to", it) }
+            Toast.makeText(this, "Making your video. This can take a minute.", Toast.LENGTH_LONG).show()
+            call("POST", "/device/learn/documents/${d.getString("id")}/video", body) {
+                watch(it, "Back to my notes") { document(d) }
+                if (it.getBoolean("cut")) Toast.makeText(this, "Your notes were long, so the video covers the first part. Choose pages for the rest.", Toast.LENGTH_LONG).show()
+            }
+        })
         col.addView(Ui.button(this, "Answer my question") { ask("ASK", "Answer") })
         for ((mode, name) in listOf("SUMMARY" to "Summarise", "EXPLAIN" to "Explain", "CONCEPTS" to "Key ideas", "NOTES" to "Revision notes", "VOCABULARY" to "Hard words", "QUESTIONS" to "Practice questions")) {
             col.addView(Ui.button(this, name, Ui.Kind.QUIET) { ask(mode, name) })

@@ -35,3 +35,9 @@ export class CoachDto {
   @IsOptional() @IsInt() @Min(0) @Max(9) step?: number;
   @IsOptional() @IsArray() @ArrayMaxSize(4) @ValidateNested({ each: true }) @Type(() => TurnDto) history?: TurnDto[];
 }
+
+/** A video from the pages of the pupil's own document; without a range, from its start. */
+export class DocVideoDto {
+  @IsOptional() @IsInt() @Min(1) @Max(200) from?: number;
+  @IsOptional() @IsInt() @Min(1) @Max(200) to?: number;
+}

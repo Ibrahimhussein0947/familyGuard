@@ -103,6 +103,9 @@ abstract class LearnScreen : Activity() {
         })
         col.addView(PictureView(this, slide.getJSONArray("shapes")))
         col.addView(Ui.body(this, slide.getString("say"), Ui.NAVY))
+        val pages = slide.optJSONArray("pages")
+        if (slide.optBoolean("extra")) note("Extra explanation from the computer, not from your notes.")
+        else if (pages != null && pages.length() > 0) note("From page " + (0 until pages.length()).joinToString(", ") { pages.getInt(it).toString() })
         val last = at == slides.length() - 1
         fun go(step: Int, play: Boolean) = watch(picture, backLabel, step, play, back)
         col.addView(Ui.button(this, if (playing) "Stop" else "Play with voice") { go(at, !playing) })

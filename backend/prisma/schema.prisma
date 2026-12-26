@@ -1617,10 +1617,30 @@ model LearnDoc {
   pages     String[]
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
-  child ChildProfile @relation(fields: [childId], references: [id], onDelete: Cascade)
+  child   ChildProfile  @relation(fields: [childId], references: [id], onDelete: Cascade)
+  lessons LearnLesson[]
 
   @@index([childId])
   @@map("learn_docs")
+}
+
+/// A longer lesson made from a chapter of a pupil's own document. Deleted with the document.
+model LearnLesson {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  docId     String   @map("doc_id") @db.Uuid
+  childId   String   @map("child_id") @db.Uuid
+  title     String   @db.VarChar(120)
+  fromPage  Int      @map("from_page")
+  toPage    Int      @map("to_page")
+  level     String   @db.VarChar(12)
+  status    String   @default("MAKING") @db.VarChar(8)
+  lesson    Json?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  doc LearnDoc @relation(fields: [docId], references: [id], onDelete: Cascade)
+
+  @@index([docId])
+  @@map("learn_lessons")
 }
 
 /// A skills lesson the child marked as done.

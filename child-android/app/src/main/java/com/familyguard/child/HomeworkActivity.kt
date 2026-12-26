@@ -134,16 +134,7 @@ class HomeworkActivity : LearnScreen() {
                 backButton { document(d) }
             }
         }
-        col.addView(Ui.button(this, "Make a video from my notes") {
-            val body = JSONObject()
-            from.text.toString().toIntOrNull()?.takeIf { it in 1..200 }?.let { body.put("from", it) }
-            to.text.toString().toIntOrNull()?.takeIf { it in 1..200 }?.let { body.put("to", it) }
-            Toast.makeText(this, "Making your video. This can take a minute.", Toast.LENGTH_LONG).show()
-            call("POST", "/device/learn/documents/${d.getString("id")}/video", body) {
-                watch(it, "Back to my notes") { document(d) }
-                if (it.getBoolean("cut")) Toast.makeText(this, "Your notes were long, so the video covers the first part. Choose pages for the rest.", Toast.LENGTH_LONG).show()
-            }
-        })
+        col.addView(Ui.button(this, "Make a video lesson from a chapter") { chapters(d) })
         col.addView(Ui.button(this, "Answer my question") { ask("ASK", "Answer") })
         for ((mode, name) in listOf("SUMMARY" to "Summarise", "EXPLAIN" to "Explain", "CONCEPTS" to "Key ideas", "NOTES" to "Revision notes", "VOCABULARY" to "Hard words", "QUESTIONS" to "Practice questions")) {
             col.addView(Ui.button(this, name, Ui.Kind.QUIET) { ask(mode, name) })
@@ -154,6 +145,52 @@ class HomeworkActivity : LearnScreen() {
                 .setNegativeButton("Keep", null).show()
         })
         backButton { documents() }
+    }
+
+    // ---- lessons from a chapter
+
+    private val levels = listOf("BEGINNER" to "I am a complete beginner", "BASIC" to "I know a little", "INTERMEDIATE" to "I know the basics", "ADVANCED" to "Challenge me")
+
+    private fun chapters(d: JSONObject) {
+        val id = d.getString("id")
+        call("GET", "/device/learn/documents/$id/chapters", null) { data ->
+            page("Video lessons")
+            val lessons = data.getJSONArray("lessons")
+            for (i in 0 until lessons.length()) {
+                val l = lessons.getJSONObject(i)
+                val state = when (l.getString("status")) { "READY" -> "Watch"; "MAKING" -> "Still being made"; else -> "Did not work" }
+                col.addView(Ui.button(this, "$state: ${l.getString("title")}", Ui.Kind.QUIET) { openLesson(d, l.getString("id")) })
+            }
+            note("Make a new one. Choose how much you know, then a chapter. It takes a few minutes.")
+            val level = picker(levels.map { it.second })
+            level.setSelection(1)
+            val chapters = data.getJSONArray("chapters")
+            for (i in 0 until chapters.length()) {
+                val c = chapters.getJSONObject(i)
+                col.addView(Ui.button(this, c.getString("title")) {
+                    val body = JSONObject().put("from", c.getInt("from")).put("to", c.getInt("to")).put("level", levels[level.selectedItemPosition].first)
+                    call("POST", "/device/learn/documents/$id/lessons", body) {
+                        Toast.makeText(this, "Your lesson is being made.", Toast.LENGTH_LONG).show()
+                        chapters(d)
+                    }
+                })
+            }
+            col.addView(Ui.button(this, "Check again", Ui.Kind.QUIET) { chapters(d) })
+            backButton { document(d) }
+        }
+    }
+
+    private fun openLesson(d: JSONObject, id: String) {
+        call("GET", "/device/learn/scripts/$id", null) {
+            when (it.getString("status")) {
+                "READY" -> {
+                    watch(it, "Back to my lessons") { chapters(d) }
+                    if (it.getBoolean("cut")) Toast.makeText(this, "This chapter is long, so the lesson covers its first part.", Toast.LENGTH_LONG).show()
+                }
+                "MAKING" -> Toast.makeText(this, "Not ready yet. Try again in a minute.", Toast.LENGTH_LONG).show()
+                else -> Toast.makeText(this, "That lesson did not work. Make it again.", Toast.LENGTH_LONG).show()
+            }
+        }
     }
 
     private fun backButton(go: (() -> Unit)?) {

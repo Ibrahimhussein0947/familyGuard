@@ -74,7 +74,12 @@ export class StudyService {
       where: { grade, subject: q.subject, topic: q.topic, status: 'APPROVED' }, orderBy: [{ source: 'asc' }, { createdAt: 'asc' }], take: 10,
       select: { text: true, source: true, chapter: true, page: true },
     });
-    return { topic: q.topic, passages };
+    // a picture lesson is shown only while the passage it was made from is still approved
+    const pictures = await this.prisma.pictureLesson.findMany({
+      where: { status: 'APPROVED', passage: { grade, subject: q.subject, topic: q.topic, status: 'APPROVED' } }, orderBy: { createdAt: 'asc' }, take: 5,
+      select: { title: true, slides: true, origin: true },
+    });
+    return { topic: q.topic, passages, pictures };
   }
 
   /** Questions of this class that a computer can mark. */

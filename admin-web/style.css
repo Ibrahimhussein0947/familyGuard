@@ -37,3 +37,7 @@ menu { display: flex; justify-content: flex-end; gap: .5rem; padding: 0; margin:
 dialog { max-height: 90vh; }
 .preview { display: block; max-width: 100%; max-height: 24rem; }
 pre { white-space: pre-wrap; max-height: 24rem; overflow: auto; border: 1px solid #8884; border-radius: 6px; padding: .6rem; }
+.slides { display: flex; flex-wrap: wrap; gap: .6rem; max-width: 34rem; }
+.slides > b { flex-basis: 100%; }
+.slides figure { margin: 0; width: 10rem; white-space: normal; font-size: .85rem; }
+.drawing { width: 10rem; height: 10rem; background: #fff; border: 1px solid #8886; border-radius: 8px; }

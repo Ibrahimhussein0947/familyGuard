@@ -84,3 +84,7 @@ Collaborative classrooms, virtual laboratories beyond the current lab, project s
 ## Exam-based learning path
 
 Built, not yet tried on a phone. **My Learning Path** (child phone) orders a subject by how often each topic was asked in published past and model papers, then keeps every other topic. Each topic has its lesson (approved book text), practice and a short test. It needs no AI key. Books and exam questions are matched by the **same topic name**, so staff must use one spelling. Drawn pictures and video understanding are still to do.
+
+## Picture lessons
+
+Built, not yet tried on a phone. Staff make a picture lesson from an approved passage (drafted by the AI, or written by hand), check the drawings and approve it. The child phone plays it step by step with the phone's voice, from the learning path. Drawings are plain shape data, never code. English only. Lessons from a pupil's own uploads are not built.

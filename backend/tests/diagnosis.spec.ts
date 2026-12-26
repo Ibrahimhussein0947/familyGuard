@@ -192,7 +192,7 @@ describe('recording skill results from practice', () => {
     // the path and its lesson come from approved material only
     const path = (await ctx.http().get('/v1/device/learn/path?subject=math&language=en').set(f.deviceAuth).expect(200)).body;
     expect(path.topics.find((x: { topic: string }) => x.topic === topic)).toMatchObject({ practice: true, lesson: false, asked: 0 });
-    expect((await ctx.http().get(`/v1/device/learn/path/lesson?subject=math&topic=${encodeURIComponent(topic)}`).set(f.deviceAuth).expect(200)).body).toEqual({ topic, passages: [] });
+    expect((await ctx.http().get(`/v1/device/learn/path/lesson?subject=math&topic=${encodeURIComponent(topic)}`).set(f.deviceAuth).expect(200)).body).toEqual({ topic, passages: [], pictures: [] });
 
     await ctx.prisma.learningQuestion.deleteMany({ where: { id: { in: ids } } });
     await ctx.prisma.skill.delete({ where: { id: firstId } });

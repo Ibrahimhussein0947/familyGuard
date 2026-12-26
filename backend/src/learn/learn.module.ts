@@ -1,3 +1,4 @@
+import { PictureController } from './picture.controller';
 import { Module } from '@nestjs/common';
 import { AI_CLIENT } from '../ai/claude.client';
 import { aiFromEnv } from '../ai/ollama.client';
@@ -17,7 +18,7 @@ import { ToolsController } from './tools.controller';
 import { ToolsService } from './tools.service';
 
 @Module({
-  controllers: [LearnController, LibraryController, SkillMapController, ToolsController, DatasetController],
+  controllers: [PictureController, LearnController, LibraryController, SkillMapController, ToolsController, DatasetController],
   providers: [LearnService, AcademicService, StudyService, ToolsService, DatasetService, QualityService, ShelfService, WishService, { provide: AI_CLIENT, useFactory: () => aiFromEnv() }, { provide: PDF_READER, useValue: readPdf }],
 })
 export class LearnModule {}

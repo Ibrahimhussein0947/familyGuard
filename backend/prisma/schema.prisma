@@ -1411,6 +1411,8 @@ model LearningPassage {
   createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   resourceId String?   @map("resource_id") @db.Uuid // set when publishing an uploaded resource made it
 
+  pictures PictureLesson[]
+
   @@unique([grade, subject, textHash])
   @@index([status, grade, subject])
   @@index([resourceId])
@@ -1774,4 +1776,22 @@ model EduTestRun {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
   @@map("edu_test_runs")
+}
+
+model PictureLesson {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  passageId  String    @map("passage_id") @db.Uuid
+  title      String    @db.VarChar(120)
+  slides     Json // [{say, shapes}], see learn/picture.ts
+  origin     String    @db.VarChar(6) // AI, STAFF
+  status     String    @default("DRAFT") @db.VarChar(10)
+  createdBy  String    @map("created_by") @db.Uuid
+  reviewedBy String?   @map("reviewed_by") @db.Uuid
+  reviewedAt DateTime? @map("reviewed_at") @db.Timestamptz(6)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  passage LearningPassage @relation(fields: [passageId], references: [id], onDelete: Cascade)
+
+  @@index([passageId])
+  @@map("picture_lessons")
 }

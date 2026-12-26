@@ -376,7 +376,7 @@ async function resourcesView() {
   search.addEventListener('change', () => { datasetFilter.search = search.value.trim(); datasetPage = 1; load(); });
   const pages = Math.max(1, Math.ceil(data.total / data.pageSize));
   return el('div', { class: 'stack' },
-    el('div', { class: 'actions' }, canWrite() ? button('Upload resources', () => uploadResources(null)) : '', select('status', 'Every status', STATUS_NAMES), select('category', 'Every category', CATEGORY_NAMES), search),
+    el('div', { class: 'actions' }, canWrite() ? button('Upload resources', () => uploadResources(null), { class: 'primary' }) : '', select('status', 'Every status', STATUS_NAMES), select('category', 'Every category', CATEGORY_NAMES), search),
     table(['Title', 'Category', 'Where', 'Year', 'Version', 'Status', 'Questions', ''], data.items.map((r) => [
       wrapped(r.title), CATEGORY_NAMES[r.category], wrapped(`${r.country}, grade ${r.grade}, ${r.subject}`), String(r.examYear || '-'), String(r.version), STATUS_NAMES[r.status], String(r.questions),
       button('Open', () => { datasetOpen = r.id; load(); })])),
@@ -504,7 +504,7 @@ views.dataset = async () => {
   const tab = (name, label) => button(label, () => { datasetTab = name; datasetOpen = null; datasetRun = null; load(); }, datasetTab === name ? { class: 'on' } : {});
   const body = await ({ classes: classesView, resources: resourcesView, analysis: analysisView, knowledge: knowledgeView, tests: testsView }[datasetTab])();
   return el('div', { class: 'stack' },
-    el('div', { class: 'actions' }, tab('classes', 'Classes'), tab('resources', 'Resources'), tab('analysis', 'Examination analysis'), tab('knowledge', 'Knowledge base'), tab('tests', 'Quality testing'),
+    el('div', { class: 'actions tabs' }, tab('classes', 'Classes'), tab('resources', 'Resources'), tab('analysis', 'Examination analysis'), tab('knowledge', 'Knowledge base'), tab('tests', 'Quality testing'),
       role === 'ADMIN' ? button('Export training data', exportTrainingData) : ''),
     body);
 };

@@ -44,7 +44,7 @@ function signOut(message = '') {
 const date = (value) => (value ? new Date(value).toLocaleString() : '-');
 
 function table(headings, rows) {
-  if (!rows.length) return el('p', {}, 'Nothing to show.');
+  if (!rows.length) return el('p', { class: 'empty' }, 'Nothing to show.');
   return el('div', { class: 'scroll' }, el('table', {},
     el('thead', {}, el('tr', {}, ...headings.map((h) => el('th', {}, h)))),
     el('tbody', {}, ...rows.map((cells) => el('tr', {}, ...cells.map((c) => el('td', {}, c)))))));
@@ -483,7 +483,7 @@ async function labelQuestion(q) {
 
 function learningPage(...content) {
   const tab = (name, label) => el('button', { ...(learningTab === name && { class: 'on' }), onclick: () => { learningTab = name; page = 1; load(); } }, label);
-  return el('div', {}, el('div', { class: 'actions' }, tab('material', 'Material'), tab('questions', 'Questions'), tab('skills', 'Skills and mistakes'), tab('reports', 'Reported answers'), tab('overview', 'Coverage')), ...content);
+  return el('div', {}, el('div', { class: 'actions tabs' }, tab('material', 'Material'), tab('questions', 'Questions'), tab('skills', 'Skills and mistakes'), tab('reports', 'Reported answers'), tab('overview', 'Coverage')), ...content);
 }
 
 const reviewButtons = (path, item, what) => {
@@ -512,7 +512,7 @@ const views = {
       const mistake = (s, m) => el('div', {}, el('div', {}, `${m.code} ${m.description.en}`), el('div', {}, `Chosen ${m.answers} time(s) by ${m.pupils} pupil(s)`), el('div', {}, `Pupil: ${m.pupilHint.en}`), el('div', {}, `Parent: ${m.parentAdvice.en}`),
         canWrite() ? el('span', { class: 'actions' }, el('button', { onclick: () => editMistake(s, m) }, 'Edit mistake'), el('button', { onclick: () => removeMistake(m) }, 'Remove')) : '');
       return learningPage(el('p', {}, 'Break a topic into small skills, say what each needs first and list the usual mistakes. Then use Label on the Questions tab. After a wrong answer the pupil reads the hint of an approved skill. A parent is told when their child repeats a mistake. The counts are totals, never names.'),
-        canWrite() ? el('button', { onclick: () => editSkill(null, data) }, 'Add skill') : el('span', {}),
+        canWrite() ? el('button', { class: 'primary', onclick: () => editSkill(null, data) }, 'Add skill') : el('span', {}),
         table(['Skill', 'Needs first', 'Mistakes', 'Approved questions', 'Status', 'Actions'], data.map((s) => [
           wrap(`${skillName(s)} (${s.topic})`),
           wrap(s.needs.map((id) => data.find((x) => x.id === id)?.code).join(', ') || '-'),
@@ -530,7 +530,7 @@ const views = {
           el('span', { class: 'actions' }, el('span', {}, r.status), ...(r.status === 'OPEN' && canReview() ? [close(r, 'FIXED', 'Fixed'), close(r, 'DISMISSED', 'Dismiss')] : []))])));
     }
     if (learningTab === 'questions') {
-      return learningPage(canWrite() ? el('button', { onclick: () => editQuestion(null) }, 'Add question') : el('span', {}),
+      return learningPage(canWrite() ? el('button', { class: 'primary', onclick: () => editQuestion(null) }, 'Add question') : el('span', {}),
         table(['Where', 'Question and answer', 'Type', 'Status', 'Actions'], data.items.map((q) => [
           wrap(`Grade ${q.grade} ${SUBJECT_NAMES[q.subject] || q.subject}: ${q.topic}`),
           el('div', { class: 'wrap passage' }, [q.text, ...q.options.map((o, i) => `${i + 1}. ${o}${i === q.answerIndex ? '  (right)' : ''}`), q.answerText && `Answer: ${q.answerText}`, `Why: ${q.explanation}`, q.skillId && `Labelled: ${q.optionMistakes.filter(Boolean).length} wrong choice(s)`, q.source && `Reference: ${q.source}`].filter(Boolean).join('\n')),
@@ -545,7 +545,7 @@ const views = {
       },
     }, 'Edit');
     const draft = (p) => el('button', { onclick: () => change(() => api('/admin/learning/questions/generate', { passageId: p.id }), 'Draft questions added for review') }, 'Draft questions (AI)');
-    return learningPage(canWrite() ? el('div', { class: 'actions' }, el('button', { onclick: () => addMaterial(false) }, 'Add text'), el('button', { onclick: () => addMaterial(true) }, 'Upload PDF')) : el('span', {}),
+    return learningPage(canWrite() ? el('div', { class: 'actions' }, el('button', { class: 'primary', onclick: () => addMaterial(false) }, 'Add text'), el('button', { onclick: () => addMaterial(true) }, 'Upload PDF')) : el('span', {}),
       table(['Where', 'Source', 'Text', 'Status', 'Actions'], data.items.map((p) => [
         wrap(`Grade ${p.grade} ${SUBJECT_NAMES[p.subject] || p.subject}: ${p.topic}${p.chapter ? `, chapter ${p.chapter}` : ''} (${p.country}, ${p.curriculum})`),
         wrap(p.page ? `${p.source}, page ${p.page}` : p.source),
@@ -614,7 +614,7 @@ const views = {
         p.planCode, money(p.amountCents, p.currency), String(p.months), p.method, p.reference, p.voidedAt ? 'Cancelled' : voidButton(p)])));
   },
   async plans(data) {
-    return el('div', {}, el('button', { onclick: () => editPlan(null) }, 'New plan'),
+    return el('div', {}, el('button', { class: 'primary', onclick: () => editPlan(null) }, 'New plan'),
       table(['Code', 'Name', 'Price a month', 'Children', 'Offered', 'Actions'], data.map((p) => [p.code, p.name, money(p.priceCents, p.currency),
         String(p.maxChildren), p.active ? 'Yes' : 'No', el('button', { onclick: () => editPlan(p) }, 'Edit')])));
   },
@@ -632,6 +632,7 @@ async function load() {
   $('#search').q.placeholder = current === 'domains' ? 'Search websites' : 'Search by email';
   $('#add').hidden = current !== 'domains' || role !== 'ADMIN';
   document.querySelectorAll('nav button').forEach((b) => b.classList.toggle('on', b.dataset.view === current));
+  $('#title').textContent = $(`nav button[data-view=${current}]`).textContent.trim();
   try {
     const query = new URLSearchParams({ page, ...(search && { search }) });
     const path = current === 'learning' ? `learning${learningTab === 'material' ? '' : `/${learningTab}`}` : current;

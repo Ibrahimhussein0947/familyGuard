@@ -361,6 +361,37 @@ async function classesView() {
       button('Next', () => { datasetPage += 1; load(); }, data.page >= pages ? { disabled: '' } : {})) : '');
 }
 
+/** A line icon drawn from path data; the page's security policy allows no inline styles or outside images. */
+function icon(d) {
+  const make = (tag, attributes) => {
+    const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const [k, v] of Object.entries(attributes)) node.setAttribute(k, v);
+    return node;
+  };
+  const svg = make('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' });
+  svg.append(make('path', { d }));
+  return svg;
+}
+
+const KINDS = [
+  ['Textbooks', 'The book the lessons come from', 'M4 5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2zM4 20a2 2 0 0 0 2 1h13v-3'],
+  ['Past examinations', 'Show which topics are asked most', 'M9 4h6v3H9zM9 5H5v16h14V5h-4M8 13l3 3 5-6'],
+  ['Notes and handouts', 'Short explanations from teachers', 'M5 3h10l4 4v14H5zM14 3v5h5M8 12h8M8 16h6'],
+  ['Video and audio', 'Lessons pupils can watch or hear', 'M3 5h18v14H3zM10 9l5 3-5 3z'],
+];
+
+/** What the list shows before there is anything in it, or when a filter matches nothing. */
+function noResources() {
+  const filtered = Object.values(datasetFilter).some(Boolean);
+  return el('div', { class: 'welcome' },
+    el('div', { class: 'welcome-icon' }, icon('M12 16V4M7 9l5-5 5 5M4 16v4h16v-4')),
+    el('h2', {}, filtered ? 'Nothing matches these filters' : 'Add your first book or past paper'),
+    el('p', {}, filtered ? 'Choose "Every status" and "Every category", or clear the search.' : 'Pupils learn only from what you upload, check and publish.'),
+    filtered ? '' : el('ul', { class: 'kinds' }, ...KINDS.map(([name, about, d]) => el('li', {}, icon(d), el('b', {}, name), el('span', {}, about)))),
+    !filtered && canWrite() ? button('Upload resources', () => uploadResources(null), { class: 'primary big' }) : '',
+    filtered ? '' : el('p', {}, 'PDF, Word, Excel, CSV, text, pictures, video or audio, up to 10 MB each.'));
+}
+
 async function resourcesView() {
   if (datasetOpen) return resourceView(datasetOpen);
   const query = new URLSearchParams({ page: datasetPage, ...Object.fromEntries(Object.entries(datasetFilter).filter(([, v]) => v)) });
@@ -377,10 +408,10 @@ async function resourcesView() {
   const pages = Math.max(1, Math.ceil(data.total / data.pageSize));
   return el('div', { class: 'stack' },
     el('div', { class: 'actions toolbar' }, canWrite() ? button('Upload resources', () => uploadResources(null), { class: 'primary' }) : '', select('status', 'Every status', STATUS_NAMES), select('category', 'Every category', CATEGORY_NAMES), search),
-    table(['Title', 'Category', 'Where', 'Year', 'Version', 'Status', 'Questions', ''], data.items.map((r) => [
+    !data.total ? noResources() : table(['Title', 'Category', 'Where', 'Year', 'Version', 'Status', 'Questions', ''], data.items.map((r) => [
       wrapped(r.title), CATEGORY_NAMES[r.category], wrapped(`${r.country}, grade ${r.grade}, ${r.subject}`), String(r.examYear || '-'), String(r.version), STATUS_NAMES[r.status], String(r.questions),
       button('Open', () => { datasetOpen = r.id; load(); })])),
-    el('div', { class: 'actions' },
+    !data.total ? '' : el('div', { class: 'actions' },
       button('Previous', () => { datasetPage -= 1; load(); }, data.page <= 1 ? { disabled: '' } : {}),
       el('span', {}, `Page ${data.page} of ${pages} (${data.total})`),
       button('Next', () => { datasetPage += 1; load(); }, data.page >= pages ? { disabled: '' } : {})));

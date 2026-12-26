@@ -146,3 +146,28 @@ body { background-image: radial-gradient(60rem 30rem at 100% -10%, #7c3aed1f, tr
 #content > * { animation: rise .25s ease-out; }
 @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* slim scrollbars, a menu that fits, connected steps and a welcome panel */
+* { scrollbar-width: thin; scrollbar-color: #8b8fb855 transparent; }
+nav { gap: .05rem; }
+nav button { padding-block: .45rem; }
+.journey { gap: 1.4rem; }
+.journey li { position: relative; transition: transform .15s, border-color .15s; }
+.journey li:hover { transform: translateY(-3px); border-color: var(--tint, #4f46e5); }
+.journey li:not(:last-child)::after { content: ''; position: absolute; right: -1rem; top: calc(50% - .25rem); width: .5rem; height: .5rem; border: solid var(--muted); border-width: 2px 2px 0 0; transform: rotate(45deg); }
+.welcome { display: grid; justify-items: center; gap: .6rem; text-align: center; padding: 2.2rem 1.2rem; border: 2px dashed #7c3aed66; border-radius: 20px; background: radial-gradient(32rem 16rem at 50% 0, #7c3aed24, transparent 75%), var(--surface); }
+.welcome h2 { margin: .3rem 0 0; font-size: 1.35rem; }
+.welcome p { margin: 0; color: var(--muted); }
+.welcome svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.welcome-icon { display: grid; place-items: center; width: 4.6rem; height: 4.6rem; border-radius: 22px; color: #fff; background: linear-gradient(135deg, #4f46e5, #db2777); box-shadow: 0 14px 30px #7c3aed66; animation: float 3s ease-in-out infinite; }
+.welcome-icon svg { width: 2.2rem; height: 2.2rem; }
+.kinds { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: .8rem; width: 100%; max-width: 56rem; margin: .8rem 0; padding: 0; list-style: none; }
+.kinds li { --tint: #6366f1; display: grid; justify-items: center; gap: .25rem; padding: 1rem .8rem; border: 1px solid var(--line); border-radius: var(--radius); background: color-mix(in srgb, var(--tint) 12%, var(--surface)); }
+.kinds li:nth-child(2) { --tint: #06b6d4; }
+.kinds li:nth-child(3) { --tint: #22c55e; }
+.kinds li:nth-child(4) { --tint: #ec4899; }
+.kinds svg { width: 1.8rem; height: 1.8rem; color: var(--tint); }
+.kinds span { color: var(--muted); font-size: .84rem; }
+.welcome button.big { padding: .75rem 1.8rem; font-size: 1.02rem; border-radius: 999px; }
+@keyframes float { 50% { transform: translateY(-6px); } }
+@media (max-width: 800px) { .journey li::after { display: none; } }

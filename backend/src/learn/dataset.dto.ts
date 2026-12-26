@@ -63,6 +63,11 @@ export class ResourceQueryDto {
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(100000) page?: number;
   @IsOptional() @IsIn(RESOURCE_STATUSES as unknown as string[]) status?: string;
   @IsOptional() @IsIn(CATEGORIES as unknown as string[]) category?: string;
+  /** Several categories at once, separated by commas: one shelf of the resources page. */
+  @IsOptional() @Transform(({ value }) => (typeof value === 'string' ? value.split(',') : value)) @IsArray() @ArrayMaxSize(20) @IsIn(CATEGORIES as unknown as string[], { each: true }) categories?: string[];
+  @IsOptional() @IsIn(['pdf']) format?: 'pdf';
+  /** One of the staff's own categories, which has a folder in each class that uses it. */
+  @IsOptional() @Transform(({ value }) => (typeof value === 'string' ? value.split(',') : value)) @IsArray() @ArrayMaxSize(12) @IsUUID(undefined, { each: true }) folderIds?: string[];
   @IsOptional() @IsString() @Length(0, 100) search?: string;
   @IsOptional() @IsUUID() folderId?: string;
   @IsOptional() @Type(() => Number) @IsIn(ALL_GRADES as unknown as number[]) grade?: number;

@@ -7,7 +7,7 @@ let datasetPage = 1;
 let datasetClass = 6; // the class being arranged
 let datasetFolder = null; // the category of it that is open
 let datasetFolders = []; // every class's categories, for the pickers
-let datasetFilter = { status: '', category: '', search: '' };
+let datasetFilter = { status: '', categories: '', format: '', folder: '', grade: '', search: '' };
 let analysisFilter = { subject: '', grade: '', examType: '' };
 
 const CATEGORY_NAMES = {
@@ -386,15 +386,92 @@ function noResources() {
   return el('div', { class: 'welcome' },
     el('div', { class: 'welcome-icon' }, icon('M12 16V4M7 9l5-5 5 5M4 16v4h16v-4')),
     el('h2', {}, filtered ? 'Nothing matches these filters' : 'Add your first book or past paper'),
-    el('p', {}, filtered ? 'Choose "Every status" and "Every category", or clear the search.' : 'Pupils learn only from what you upload, check and publish.'),
+    el('p', {}, filtered ? 'Choose "Every status", "Everything" and class "All", or clear the search.' : 'Pupils learn only from what you upload, check and publish.'),
     filtered ? '' : el('ul', { class: 'kinds' }, ...KINDS.map(([name, about, d]) => el('li', {}, icon(d), el('b', {}, name), el('span', {}, about)))),
     !filtered && canWrite() ? button('Upload resources', () => uploadResources(null), { class: 'primary big' }) : '',
     filtered ? '' : el('p', {}, 'PDF, Word, Excel, CSV, text, pictures, video or audio, up to 10 MB each.'));
 }
 
+const SHELVES = [
+  ['Everything', '', '#6366f1'],
+  ['Books', 'TEXTBOOK,CURRICULUM,COURSE_MATERIAL', '#8b5cf6'],
+  ['Notes and handouts', 'LECTURE_NOTES,HANDOUT', '#22c55e'],
+  ['Videos', 'VIDEO', '#ec4899'],
+  ['Audio', 'AUDIO', '#f97316'],
+  ['Pictures', 'PICTURE', '#14b8a6'],
+  ['Exams', 'EXAM_MODEL,EXAM_PREVIOUS', '#06b6d4'],
+  ['Final-year and national exams', 'EXAM_NATIONAL,EXAM_UNIVERSITY_ENTRANCE', '#ef4444'],
+  ['Answers and marking', 'ANSWER_KEY,MARKING_GUIDE', '#eab308'],
+  ['Exercises and questions', 'EXERCISE,LAB,PROGRAMMING,QA_COLLECTION', '#3b82f6'],
+  ['Research and data', 'RESEARCH,DATASET', '#94a3b8'],
+];
+
+/** The staff's own categories of the chosen class, or of every class; one name is one box. */
+function ownCategories() {
+  const byName = new Map();
+  for (const f of datasetFolders.filter((x) => !datasetFilter.grade || String(x.grade) === datasetFilter.grade)) {
+    const key = f.name.toLowerCase();
+    const c = byName.get(key) || { key, name: f.name, ids: [], resources: 0 };
+    c.ids.push(f.id);
+    c.resources += f.resources;
+    byName.set(key, c);
+  }
+  return [...byName.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+async function addCategory() {
+  const v = await fill('Add a category', 'For example "Biology videos", "Maths practice" or "Revision posters". Choose it when you upload, and the material appears in its box.', [
+    { name: 'name', label: 'Name' },
+    { name: 'about', label: 'What students find in it', optional: true },
+    { name: 'grade', label: 'For which class', options: [['', 'Every class'], ...Array.from({ length: 12 }, (_, i) => [String(i + 1), `Grade ${i + 1}`])], value: datasetFilter.grade },
+  ]);
+  if (!v) return;
+  const grades = v.grade ? [Number(v.grade)] : Array.from({ length: 12 }, (_, i) => i + 1);
+  await datasetChange(async () => {
+    let made = 0;
+    let problem = null;
+    for (const grade of grades) {
+      // a class that already has the name is skipped, so the others still get it
+      try { await api('/admin/dataset/folders', { name: v.name, about: v.about, grade }, 'POST'); made += 1; } catch (e) { problem = e; }
+    }
+    if (!made) throw problem;
+    return made;
+  }, (made) => `Category added to ${made} ${made === 1 ? 'class' : 'classes'}`);
+}
+
+/** Everything uploaded, sorted onto shelves by kind and class, each with how much is on it. */
+function shelves(counts) {
+  const open = (change) => () => { Object.assign(datasetFilter, change); datasetPage = 1; load(); };
+  const total = Object.values(counts.categories).reduce((a, b) => a + b, 0);
+  const shelf = (name, number, on, colour, change) => {
+    const b = button('', open(change), { class: on ? 'shelf on' : 'shelf' });
+    b.append(el('b', {}, String(number)), el('span', {}, name));
+    b.style.setProperty('--tint', colour);
+    return b;
+  };
+  const kinds = SHELVES.map(([name, list, colour]) => shelf(name,
+    list ? list.split(',').reduce((n, c) => n + (counts.categories[c] || 0), 0) : total,
+    !datasetFilter.format && !datasetFilter.folder && datasetFilter.categories === list, colour, { categories: list, format: '', folder: '' }));
+  kinds.push(shelf('PDF files', counts.pdf, datasetFilter.format === 'pdf', '#f43f5e', { categories: '', format: 'pdf', folder: '' }));
+  for (const c of ownCategories()) kinds.push(shelf(c.name, c.resources, datasetFilter.folder === c.key, '#a855f7', { categories: '', format: '', folder: c.key }));
+  if (canWrite()) {
+    const add = button('', addCategory, { class: 'shelf add' });
+    add.append(el('b', {}, '+'), el('span', {}, 'Add category'));
+    kinds.push(add);
+  }
+  const chip = (grade, label) => button(label, open({ grade }), { class: datasetFilter.grade === grade ? 'chip on' : 'chip' });
+  return el('div', { class: 'stack' }, el('div', { class: 'shelves' }, ...kinds),
+    el('div', { class: 'chips' }, el('span', {}, 'Class'), chip('', 'All'),
+      ...Array.from({ length: 12 }, (_, i) => chip(String(i + 1), `Grade ${i + 1} (${counts.grades[i + 1] || 0})`))));
+}
+
 async function resourcesView() {
   if (datasetOpen) return resourceView(datasetOpen);
-  const query = new URLSearchParams({ page: datasetPage, ...Object.fromEntries(Object.entries(datasetFilter).filter(([, v]) => v)) });
+  await loadFolders();
+  const own = ownCategories().find((c) => c.key === datasetFilter.folder);
+  if (!own) datasetFilter.folder = ''; // the chosen class does not have it
+  const { folder, ...filter } = datasetFilter;
+  const query = new URLSearchParams({ page: datasetPage, ...Object.fromEntries(Object.entries(filter).filter(([, v]) => v)), ...(own ? { folderIds: own.ids.join(',') } : {}) });
   const data = await api(`/admin/dataset/resources?${query}`);
   const select = (name, all, names) => {
     const s = el('select', { name }, el('option', { value: '' }, all), ...pairs(names).map(([v, l]) => el('option', { value: v }, l)));
@@ -407,7 +484,8 @@ async function resourcesView() {
   search.addEventListener('change', () => { datasetFilter.search = search.value.trim(); datasetPage = 1; load(); });
   const pages = Math.max(1, Math.ceil(data.total / data.pageSize));
   return el('div', { class: 'stack' },
-    el('div', { class: 'actions toolbar' }, canWrite() ? button('Upload resources', () => uploadResources(null), { class: 'primary' }) : '', select('status', 'Every status', STATUS_NAMES), select('category', 'Every category', CATEGORY_NAMES), search),
+    el('div', { class: 'actions toolbar' }, canWrite() ? button('Upload resources', () => uploadResources(null), { class: 'primary' }) : '', select('status', 'Every status', STATUS_NAMES), search),
+    shelves(data.shelves),
     !data.total ? noResources() : table(['Title', 'Category', 'Where', 'Year', 'Version', 'Status', 'Questions', ''], data.items.map((r) => [
       wrapped(r.title), CATEGORY_NAMES[r.category], wrapped(`${r.country}, grade ${r.grade}, ${r.subject}`), String(r.examYear || '-'), String(r.version), STATUS_NAMES[r.status], String(r.questions),
       button('Open', () => { datasetOpen = r.id; load(); })])),

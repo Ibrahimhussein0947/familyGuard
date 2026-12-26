@@ -8,7 +8,7 @@ import { LearnService } from './learn.service';
 import { ShelfService } from './shelf.service';
 import { WishDto } from './wish.dto';
 import { WishService } from './wish.service';
-import { PlanDto, LessonQueryDto, PathQueryDto, StartCheckDto, StartExamDto, StartPaperDto, SubmitExamDto } from './study.dto';
+import { PlanDto, LessonQueryDto, PathQueryDto, StudiedDto, StartCheckDto, StartExamDto, StartPaperDto, SubmitExamDto } from './study.dto';
 import { StudyService } from './study.service';
 
 @Controller()
@@ -42,6 +42,9 @@ export class LearnController {
 
   @Get('device/learn/path/lesson') @UseGuards(DeviceAuthGuard)
   pathLesson(@CurrentDevice() d: AuthDevice, @Query() q: LessonQueryDto) { return this.study.lesson(d.childId, q); }
+
+  @Post('device/learn/path/studied') @HttpCode(200) @UseGuards(DeviceAuthGuard) @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  pathStudied(@CurrentDevice() d: AuthDevice, @Body() dto: StudiedDto) { return this.study.studied(d.childId, dto); }
 
   @Post('device/learn/check') @UseGuards(DeviceAuthGuard) @Throttle({ default: { limit: 6, ttl: 60_000 } })
   startCheck(@CurrentDevice() d: AuthDevice, @Body() dto: StartCheckDto) { return this.study.check(d.childId, dto); }

@@ -92,3 +92,7 @@ Built, not yet tried on a phone. Staff make a picture lesson from an approved pa
 ## Videos from a pupil's own notes
 
 Built, not yet tried on a phone or with a real AI. Under AI Textbook Assistant, **Make a video from my notes** turns pages of the pupil's own PDF or text file into a narrated picture lesson. It needs the parent's consent for uploads and an AI key, counts against the day's AI questions, is in English, is not reviewed by a teacher (the phone says so) and is not saved.
+
+## Which way of studying works
+
+Built, not yet tried on a phone. On the learning path the server notes whether a pupil read the lesson, watched the picture video, or went straight to practice, and compares the practice scores that followed on the same day. It suggests a way only after two ways have at least 3 practice sets each and one is at least 10 points ahead; all ways stay on offer. Topics differ in difficulty, so this is a rough guide. The thresholds are starting guesses.

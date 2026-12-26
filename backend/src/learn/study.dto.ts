@@ -51,3 +51,9 @@ export class LessonQueryDto {
   @IsIn(SUBJECTS as unknown as string[]) subject: Subject;
   @IsString() @Length(1, 80) topic: string;
 }
+
+export class StudiedDto {
+  @IsIn(SUBJECTS as unknown as string[]) subject: Subject;
+  @IsString() @Length(1, 80) topic: string;
+  @IsIn(['LESSON', 'VIDEO']) method: 'LESSON' | 'VIDEO';
+}

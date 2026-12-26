@@ -73,17 +73,33 @@ class PathActivity : LearnScreen() {
     private fun lesson(topic: String): Unit =
         call("GET", "/device/learn/path/lesson?subject=${subjects[subject]}&topic=${android.net.Uri.encode(topic)}", null) {
             page(topic)
+            val best = it.optString("best")
             val pictures = it.optJSONArray("pictures")
+            val videos = (pictures?.length() ?: 0) > 0
+            // every way stays on offer; the one that has gone best for this child is only suggested
+            when {
+                best == "VIDEO" && videos -> note("Videos have helped you most. Watch one first.")
+                best == "LESSON" -> note("Reading the lesson has helped you most.")
+                best == "PRACTICE" -> note("Trying questions has helped you most. Go back and tap Practise when you are ready.")
+            }
+            if (!videos) studied(topic, "LESSON")
             for (i in 0 until (pictures?.length() ?: 0)) {
                 val p = pictures!!.getJSONObject(i)
-                col.addView(Ui.button(this, "Watch: ${p.getString("title")}") { watch(p, "Back to the lesson") { lesson(topic) } })
+                col.addView(Ui.button(this, "Watch: ${p.getString("title")}") { studied(topic, "VIDEO"); watch(p, "Back to the lesson") { lesson(topic) } })
             }
             val passages = it.getJSONArray("passages")
+            // with a video on offer, reading is counted only when the child goes on from the text
             for (i in 0 until passages.length()) {
                 val p = passages.getJSONObject(i)
                 answerView(p.getString("text"))
                 col.addView(Ui.body(this, "From ${p.getString("source")}" + if (p.isNull("page")) "" else ", page ${p.getString("page")}", Ui.MUTED))
             }
-            col.addView(Ui.button(this, "Back to my path") { voice.stop(); load() })
+            col.addView(Ui.button(this, "Back to my path") { voice.stop(); if (videos) studied(topic, "LESSON"); load() })
         }
+
+    /** Told to the server so it can see which way of studying goes best. Nothing is shown if it fails. */
+    private fun studied(topic: String, method: String) {
+        val body = JSONObject().put("subject", subjects[subject]).put("topic", topic).put("method", method)
+        kotlin.concurrent.thread { runCatching { Api.obj(this, "POST", "/device/learn/path/studied", body) } }
+    }
 }

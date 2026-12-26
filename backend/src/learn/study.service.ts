@@ -8,8 +8,10 @@ import { bankQuestions, shuffle, Subject, SUBJECT_NAMES, SUBJECTS, TOPICS } from
 import { ExamQuestion, fromBankRow, Given, mark, paper, rightAnswer, topicReport } from './marking';
 import { checkPick, nextSkill, understanding } from './diagnosis';
 import { improved, MIXED, topicLevels } from './mastery';
+import { bestMethod } from './study-method';
+import { PRACTICE_QUESTIONS } from './lessons';
 import { earnedBadges, learningPath, MINUTES_PER_TASK, TopicState, weekPlan } from './planner';
-import { LessonQueryDto, PathQueryDto, PlanDto, StartCheckDto, StartExamDto, StartPaperDto } from './study.dto';
+import { LessonQueryDto, PathQueryDto, StudiedDto, PlanDto, StartCheckDto, StartExamDto, StartPaperDto } from './study.dto';
 import { SHAREABLE } from './dataset.dto';
 import { markSkills, skillProgress } from './skill-progress';
 import { analyse, DISCLAIMER, UNCLASSIFIED } from './analysis';
@@ -67,6 +69,22 @@ export class StudyService {
     };
   }
 
+  private async method(childId: string, day: Date) {
+    const rows = await this.prisma.learnSet.findMany({
+      where: { childId, day: { gte: new Date(day.getTime() - 89 * DAY) }, kind: { in: ['STUDY', 'PRACTICE'] } },
+      select: { kind: true, subject: true, topic: true, correct: true, notes: true, day: true, createdAt: true, usedAt: true },
+    });
+    // a practice set counts from when it was answered
+    return bestMethod(rows.map((r) => ({ ...r, of: PRACTICE_QUESTIONS, day: r.day.getTime(), at: (r.usedAt ?? r.createdAt).getTime(), method: r.notes[0] })));
+  }
+
+  /** Notes how a topic was studied. Kept with the other learning records and deleted with them. */
+  async studied(childId: string, dto: StudiedDto) {
+    const { day } = await this.learn.studying(childId);
+    await this.prisma.learnSet.create({ data: { childId, day, kind: 'STUDY', subject: dto.subject, topic: dto.topic, answers: [], notes: [dto.method] } });
+    return { saved: true };
+  }
+
   /** The book text staff approved for one topic, with where it comes from. Needs no AI. */
   async lesson(childId: string, q: LessonQueryDto) {
     const { grade } = await this.learn.studying(childId);
@@ -79,7 +97,8 @@ export class StudyService {
       where: { status: 'APPROVED', passage: { grade, subject: q.subject, topic: q.topic, status: 'APPROVED' } }, orderBy: { createdAt: 'asc' }, take: 5,
       select: { title: true, slides: true, origin: true },
     });
-    return { topic: q.topic, passages, pictures };
+    const { day } = await this.learn.studying(childId);
+    return { topic: q.topic, passages, pictures, best: (await this.method(childId, day)).best };
   }
 
   /** Questions of this class that a computer can mark. */

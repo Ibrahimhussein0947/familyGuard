@@ -564,11 +564,9 @@ const views = {
       if (message.title.length < 2 || message.body.length < 2) return void ($('#message').textContent = 'Write a title and a message.');
       const who = [message.audience !== 'CHILDREN' && `${data.parents} parents`, message.audience !== 'PARENTS' && `${data.childPhones} child phones`].filter(Boolean).join(' and ');
       const asked = fill(`Send to ${who}?`, `"${message.title}" cannot be taken back after it is sent.`, []);
-      const ok = $('dialog menu button[value=ok]');
-      const label = ok.textContent;
-      ok.textContent = 'Send';
+      // the dialog fill() just opened, not the page's own hidden one
+      $('dialog[open] menu button[value=ok]').textContent = 'Send';
       const sure = await asked;
-      ok.textContent = label;
       if (!sure) return;
       await change(() => api('/admin/announcements', message), 'Sent');
     };

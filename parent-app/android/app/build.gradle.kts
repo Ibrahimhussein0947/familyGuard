@@ -35,6 +35,14 @@ android {
         versionName = flutter.versionName
     }
 
+    // Compress the native libraries inside the APK: the file people download from GitHub is much smaller.
+    // The phone unpacks them when installing, so the app takes a little more space there.
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
+
     buildTypes {
         release {
             // TODO: Add your own signing config for the release build.

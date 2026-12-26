@@ -43,6 +43,14 @@ h2 { font-size: 1.1rem; margin: 0; }
 #login { display: grid; gap: 1rem; width: min(380px, 92vw); margin: 10vh auto; padding: 2rem; box-shadow: var(--shadow); }
 #login h1 { margin: 0; text-align: center; }
 #login h1::before { content: ''; display: block; width: 3rem; height: 3rem; margin: 0 auto .75rem; border-radius: 14px; background: linear-gradient(135deg, var(--accent), var(--accent-2)); }
+.field { display: grid; gap: .3rem; }
+.password { position: relative; display: grid; }
+.password input { padding-right: 3rem; }
+/* the eye sits inside the field and does not look like the Sign in button */
+#login .password button, #login .password button:hover { position: absolute; top: 50%; right: .25rem; transform: translateY(-50%); display: grid; place-items: center; padding: .4rem; border: 0; background: none; box-shadow: none; filter: none; color: inherit; }
+.password svg { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.password .slash { display: none; }
+.password [aria-pressed=true] .slash { display: inline; }
 .error { color: var(--danger); margin: 0; }
 
 /* shell: sidebar and page */

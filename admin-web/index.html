@@ -11,7 +11,15 @@
   <form id="login" class="card" autocomplete="off">
     <h1>FamilyGuard Admin</h1>
     <label>Email <input name="email" type="email" required autocomplete="username"></label>
-    <label>Password <input name="password" type="password" required autocomplete="current-password"></label>
+    <div class="field">
+      <label for="password">Password</label>
+      <div class="password">
+        <input id="password" name="password" type="password" required autocomplete="current-password">
+        <button id="show-password" type="button" aria-label="Show password" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M4 4l16 16"/></svg>
+        </button>
+      </div>
+    </div>
     <label id="code-field" hidden>6-digit code <input name="code" inputmode="numeric" pattern="\d{6}" maxlength="6" autocomplete="one-time-code"></label>
     <label class="check"><input name="remember" type="checkbox"> Keep me signed in for 12 hours</label>
     <button>Sign in</button>

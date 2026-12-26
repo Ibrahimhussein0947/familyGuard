@@ -792,6 +792,14 @@ async function start(session) {
   if (!contentOnly) checkAlarm();
 }
 
+const showPassword = (show) => {
+  $('#login').password.type = show ? 'text' : 'password';
+  $('#show-password').setAttribute('aria-pressed', String(show));
+};
+$('#show-password').addEventListener('click', () => showPassword($('#login').password.type === 'password'));
+// the form is reset after signing in, so the password is hidden again
+$('#login').addEventListener('reset', () => showPassword(false));
+
 $('#login').addEventListener('submit', async (event) => {
   event.preventDefault();
   const form = event.target;

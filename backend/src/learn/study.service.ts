@@ -8,11 +8,11 @@ import { bankQuestions, shuffle, Subject, SUBJECT_NAMES, SUBJECTS, TOPICS } from
 import { ExamQuestion, fromBankRow, Given, mark, paper, rightAnswer, topicReport } from './marking';
 import { checkPick, nextSkill, understanding } from './diagnosis';
 import { improved, MIXED, topicLevels } from './mastery';
-import { earnedBadges, MINUTES_PER_TASK, TopicState, weekPlan } from './planner';
-import { PlanDto, StartCheckDto, StartExamDto, StartPaperDto } from './study.dto';
+import { earnedBadges, learningPath, MINUTES_PER_TASK, TopicState, weekPlan } from './planner';
+import { LessonQueryDto, PathQueryDto, PlanDto, StartCheckDto, StartExamDto, StartPaperDto } from './study.dto';
 import { SHAREABLE } from './dataset.dto';
 import { markSkills, skillProgress } from './skill-progress';
-import { UNCLASSIFIED } from './analysis';
+import { analyse, DISCLAIMER, UNCLASSIFIED } from './analysis';
 
 const DAY = 86_400_000;
 export const EXAMS_PER_DAY = 5;
@@ -37,6 +37,44 @@ export class StudyService {
     const { grade } = await this.learn.studying(childId);
     const checks = await this.prisma.learningQuestion.groupBy({ by: ['subject'], where: { ...this.bank(grade), skill: { grade, status: 'APPROVED' } } });
     return { topics: (await this.learn.catalogue()).get(grade) ?? null, checkSubjects: checks.map((c) => c.subject), history: await this.history(childId) };
+  }
+
+  /** A subject's topics in the order to learn them, worked out from the past papers staff have published. */
+  async path(childId: string, q: PathQueryDto) {
+    const { grade, day } = await this.learn.studying(childId);
+    const [catalogue, past, lessons, questions, history] = await Promise.all([
+      this.learn.catalogue(),
+      this.prisma.learningQuestion.findMany({ where: { grade, subject: q.subject, origin: 'ORIGINAL', live: true, status: 'APPROVED' }, take: 20_000 }),
+      this.prisma.learningPassage.groupBy({ by: ['topic'], where: { grade, subject: q.subject, status: 'APPROVED' }, _count: true }),
+      this.prisma.learningQuestion.groupBy({ by: ['topic'], where: { ...this.bank(grade), subject: q.subject, language: q.language }, _count: true }),
+      this.academic.history(childId, new Date(day.getTime() - 89 * DAY)),
+    ]);
+    const examined = analyse(past.map((r) => ({ ...r, paper: r.resourceId ?? '' })), catalogue.get(grade)?.[q.subject] ?? []);
+    const levels = topicLevels(history).filter((t) => t.subject === q.subject);
+    const names = [...new Set([...examined.topics.map((t) => t.topic), ...lessons.map((l) => l.topic)])].filter((t) => t !== UNCLASSIFIED);
+    // curriculum topics first in their own order, so equally examined ones stay in that order
+    const inOrder = [...new Set([...(catalogue.get(grade)?.[q.subject] ?? []), ...names])];
+    return {
+      papers: examined.papers, years: examined.years, note: DISCLAIMER,
+      topics: learningPath(inOrder.map((topic) => {
+        const asked = examined.topics.find((t) => t.topic === topic);
+        return {
+          topic, asked: asked?.questions ?? 0, years: asked?.years.length ?? 0,
+          lessons: lessons.find((l) => l.topic === topic)?._count ?? 0, questions: questions.find((x) => x.topic === topic)?._count ?? 0,
+          level: levels.find((t) => t.topic === topic)?.level ?? null,
+        };
+      }), MIN_QUESTIONS),
+    };
+  }
+
+  /** The book text staff approved for one topic, with where it comes from. Needs no AI. */
+  async lesson(childId: string, q: LessonQueryDto) {
+    const { grade } = await this.learn.studying(childId);
+    const passages = await this.prisma.learningPassage.findMany({
+      where: { grade, subject: q.subject, topic: q.topic, status: 'APPROVED' }, orderBy: [{ source: 'asc' }, { createdAt: 'asc' }], take: 10,
+      select: { text: true, source: true, chapter: true, page: true },
+    });
+    return { topic: q.topic, passages };
   }
 
   /** Questions of this class that a computer can mark. */

@@ -27,7 +27,13 @@ class LearnActivity : LearnScreen() {
         load()
     }
 
-    private fun load() = call("GET", "/device/learn", null) { home = it; showHome() }
+    // the learning path opens this screen straight into practice on one topic
+    private fun load() = call("GET", "/device/learn", null) {
+        home = it
+        val topic = intent.getStringExtra("topic")
+        intent.removeExtra("topic") // once only: "Back" then leads to the Learn home as usual
+        if (topic == null || it.isNull("grade")) showHome() else practise(intent.getStringExtra("subject")!!, topic)
+    }
 
     private fun showClasses() {
         page("Which class are you in?")
@@ -75,6 +81,7 @@ class LearnActivity : LearnScreen() {
         }
         goals(h)
         col.addView(Ui.heading(this, "Learn"))
+        entry("My Learning Path", "What to learn next, with the most examined topics first.") { startActivity(android.content.Intent(this, PathActivity::class.java)) }
         entry("My Wish", "Say what you want to achieve and follow your path to it.") { startActivity(android.content.Intent(this, WishActivity::class.java)) }
         entry("My AI Tutor", "Ask about a lesson and answer the tutor's questions.") { showTutorSubjects() }
         entry("My Subjects", "Practise a topic and earn time.") { showSubjects() }

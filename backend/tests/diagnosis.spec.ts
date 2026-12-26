@@ -1,5 +1,6 @@
 import { checkPick, diagnose, nextSkill, Progress, SkillAnswer, SkillState, understanding } from '../src/learn/diagnosis';
 import { topicReport } from '../src/learn/marking';
+import { learningPath } from '../src/learn/planner';
 import { auth, createCtx, Ctx, destroyCtx, familyWithDevice, PASSWORD, registerParent } from './helpers';
 
 const DAY = 86_400_000;
@@ -55,6 +56,16 @@ describe('understanding, first check and report', () => {
   it('adds up each topic, best first', () => {
     const results = [{ topic: 'A', correct: false }, { topic: 'B', correct: true }, { topic: 'A', correct: true }];
     expect(topicReport(results)).toEqual([{ topic: 'B', correct: 1, of: 1 }, { topic: 'A', correct: 1, of: 2 }]);
+  });
+});
+
+describe('learning path', () => {
+  const t = (topic: string, asked: number, extra: object = {}) => ({ topic, asked, years: asked ? 1 : 0, lessons: 1, questions: 0, level: null, ...extra });
+
+  it('puts the most examined first, keeps the rest, and marks where the pupil is', () => {
+    const path = learningPath([t('a', 0), t('b', 2, { level: 'STRONG' }), t('c', 9, { lessons: 0 }), t('d', 2, { questions: 5 })], 5);
+    expect(path.map((p) => [p.topic, p.status])).toEqual([['c', 'WAITING'], ['b', 'DONE'], ['d', 'NOW'], ['a', 'LATER']]);
+    expect(path[2]).toMatchObject({ lesson: true, practice: true });
   });
 });
 
@@ -177,6 +188,11 @@ describe('recording skill results from practice', () => {
     expect(report.mistakes).toEqual([]);
     const seen = (await ctx.http().get(`/v1/children/${f.child.id}/learn/dashboard`).set(auth(f.parent.token)).expect(200)).body;
     expect(seen.understanding).toEqual([{ subject: 'math', skill: { en: 'Adding fractions' }, level: 'LEARNED' }]);
+
+    // the path and its lesson come from approved material only
+    const path = (await ctx.http().get('/v1/device/learn/path?subject=math&language=en').set(f.deviceAuth).expect(200)).body;
+    expect(path.topics.find((x: { topic: string }) => x.topic === topic)).toMatchObject({ practice: true, lesson: false, asked: 0 });
+    expect((await ctx.http().get(`/v1/device/learn/path/lesson?subject=math&topic=${encodeURIComponent(topic)}`).set(f.deviceAuth).expect(200)).body).toEqual({ topic, passages: [] });
 
     await ctx.prisma.learningQuestion.deleteMany({ where: { id: { in: ids } } });
     await ctx.prisma.skill.delete({ where: { id: firstId } });

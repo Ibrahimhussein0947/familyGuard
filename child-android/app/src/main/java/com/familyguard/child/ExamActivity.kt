@@ -20,7 +20,10 @@ class ExamActivity : LearnScreen() {
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
-        load()
+        val topic = intent.getStringExtra("topic")
+        if (topic == null) load()
+        // from the learning path: a short test on that one topic
+        else call("POST", "/device/learn/exams", JSONObject().put("subject", intent.getStringExtra("subject")).put("topic", topic).put("length", 5).put("language", language), { load() }) { showPaper(it) }
     }
 
     override fun onDestroy() {

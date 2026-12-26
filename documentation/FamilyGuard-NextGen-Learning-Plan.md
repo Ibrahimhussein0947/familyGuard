@@ -80,3 +80,7 @@ Collaborative classrooms, virtual laboratories beyond the current lab, project s
 - **University students:** they are adults and need an account without parental controls.
 - **Content:** every adaptive feature depends on a teacher's skills and labelled questions. This is the main limit, not the code.
 - **AI cost and language:** the local model answers in English only; Amharic and Afaan Oromo need a stronger one.
+
+## Exam-based learning path
+
+Built, not yet tried on a phone. **My Learning Path** (child phone) orders a subject by how often each topic was asked in published past and model papers, then keeps every other topic. Each topic has its lesson (approved book text), practice and a short test. It needs no AI key. Books and exam questions are matched by the **same topic name**, so staff must use one spelling. Drawn pictures and video understanding are still to do.

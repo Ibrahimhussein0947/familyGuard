@@ -41,3 +41,13 @@ export class StartCheckDto {
   @IsIn(SUBJECTS as unknown as string[]) subject: Subject;
   @IsIn(Object.keys(LANGUAGES)) language: Lang;
 }
+
+export class PathQueryDto {
+  @IsIn(SUBJECTS as unknown as string[]) subject: Subject;
+  @IsIn(Object.keys(LANGUAGES)) language: Lang;
+}
+
+export class LessonQueryDto {
+  @IsIn(SUBJECTS as unknown as string[]) subject: Subject;
+  @IsString() @Length(1, 80) topic: string;
+}

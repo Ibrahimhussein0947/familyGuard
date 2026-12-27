@@ -1,6 +1,8 @@
-import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException, Optional, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, ConflictException, HttpException, Inject, Injectable, NotFoundException, Optional, ServiceUnavailableException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { learnPlan } from '../billing/learn-membership';
 import { AccessService } from '../common/access.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../common/prisma.service';
 import { localDate } from '../common/time';
 import { AI_CLIENT, TextWriter } from '../ai/claude.client';
@@ -22,14 +24,35 @@ export const PASS_MARK = 4;
 export class LearnService {
   constructor(
     private readonly prisma: PrismaService, private readonly access: AccessService, private readonly academic: AcademicService,
+    private readonly notifications: NotificationsService,
     @Optional() @Inject(AI_CLIENT) private readonly ai: TextWriter | null,
   ) {}
 
   private async pupil(childId: string) {
     const child = await this.prisma.childProfile.findUniqueOrThrow({ where: { id: childId } });
     if (!child.learnEnabled) throw new ConflictException('Your parent has not turned on the Learn button.');
+    if (await this.locked(child.familyId)) {
+      throw new HttpException({ statusCode: 402, code: 'LEARN_MEMBERSHIP', message: 'Learn needs a family membership. Ask your parent.' }, 402);
+    }
     const day = localDate(await this.access.familyTimezone(child.familyId));
     return { child, day };
+  }
+
+  private async locked(familyId: string) {
+    if (!(await learnPlan(this.prisma))) return false;
+    const family = await this.prisma.familyAccount.findUniqueOrThrow({ where: { id: familyId }, select: { learnUntil: true } });
+    return !family.learnUntil || family.learnUntil <= new Date();
+  }
+
+  /** The child asks; only a parent can pay. At most one notice a day, however often the button is pressed. */
+  async askParent(childId: string) {
+    const child = await this.prisma.childProfile.findUniqueOrThrow({ where: { id: childId }, include: { family: { select: { ownerId: true } } } });
+    if (!child.learnEnabled || !(await this.locked(child.familyId))) return { asked: false };
+    const sent = await this.prisma.childProfile.updateMany({
+      where: { id: childId, OR: [{ learnAskedAt: null }, { learnAskedAt: { lt: new Date(Date.now() - 86_400_000) } }] }, data: { learnAskedAt: new Date() },
+    });
+    if (sent.count) await this.notifications.create(child.family.ownerId, 'SYSTEM', 'Learn membership', `${child.displayName} is asking for Learn.`, { kind: 'LEARN_REQUEST' });
+    return { asked: true };
   }
 
   async studying(childId: string) {

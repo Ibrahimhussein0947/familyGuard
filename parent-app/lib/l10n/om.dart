@@ -1697,4 +1697,24 @@ const Map<String, String> oromo = {
   'Check the spelling, or clear the search to see every app.': 'Qubeessa isaa mirkaneessi, yookiin appii hunda arguuf barbaacha haqi.',
   'Used today': 'Har\'a kan fayyadan',
   'Other apps': 'Appii biroo',
+  'Invite code added.':
+      'Koodiin affeerraa dabalameera.',
+  'Learn membership':
+      'Miseensummaa barnootaa',
+  'Lessons, practice and exams for every child in your family.':
+      'Barnoota, shaakala fi qormaata ijoollee maatii keessanii hundaaf.',
+  'Not active':
+      'Hojii irra hin jiru',
+  '{price} ETB a month':
+      'Ji\'atti qarshii {price}',
+  'Your invite code':
+      'Koodii affeerraa keessan',
+  'When a parent you invite makes a first payment, you get {days} free days. Earned {count} of {max}.':
+      'Maatiin isin affeertan kaffaltii jalqabaa yoo raawwatan guyyoota bilisaa {days} argattu. {max} keessaa {count} argattaniittu.',
+  'Copy code':
+      'Koodii koppii godhi',
+  'Code from the parent who invited you':
+      'Koodii maatii isin affeeree',
+  'Add invite code':
+      'Koodii affeerraa dabali',
 };

@@ -136,11 +136,25 @@ abstract class LearnScreen : Activity() {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 result.onSuccess(done).onFailure { e ->
                     failed()
+                    // the family has no Learn membership: only a parent can pay, the child can only ask
+                    if ((e as? ApiException)?.status == 402) { showMembership(); return@onFailure }
                     val said = (e as? ApiException)?.let { runCatching { JSONObject(it.body).getString("message") }.getOrNull() }
                     Toast.makeText(this, said ?: "No connection. Try again.", Toast.LENGTH_LONG).show()
                 }
             }
         }
+    }
+
+    private fun showMembership() {
+        page("Learn membership")
+        col.addView(Ui.body(this, "Learn gives you a tutor, practice, exams and a study plan. A parent can turn it on for your family.", Ui.NAVY))
+        col.addView(Ui.button(this, "Ask my parent") {
+            call("POST", "/device/learn/ask-parent", JSONObject()) {
+                Toast.makeText(this, "Your parent has been asked.", Toast.LENGTH_LONG).show()
+                finish()
+            }
+        })
+        col.addView(Ui.button(this, "Close", Ui.Kind.QUIET) { finish() })
     }
 
     protected fun page(title: String) {

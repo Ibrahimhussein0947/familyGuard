@@ -4,6 +4,7 @@ import { AuditService } from '../common/audit.service';
 import { AuthUser } from '../common/guards';
 import { PrismaService } from '../common/prisma.service';
 import { PaymentDto, PlanEditDto } from './billing.dto';
+import { extendLearn, LEARN_PLAN } from './learn-membership';
 
 const PAGE_SIZE = 25;
 const LIVE = ['ACTIVE', 'TRIALING', 'PAST_DUE'] as const;
@@ -60,6 +61,7 @@ export class BillingService {
         await tx.payment.create({
           data: { familyId, planCode: plan.code, amountCents: Math.round(dto.amount * 100), currency: plan.currency, months: dto.months, method: dto.method, reference, recordedBy: actor.id },
         });
+        if (plan.code === LEARN_PLAN) return (await extendLearn(tx, familyId, dto.months)).until;
         return extendPlan(tx, familyId, plan.id, dto.months);
       });
       await this.audit.record({ actorUserId: actor.id, familyId, action: 'ADMIN_PAYMENT_RECORDED', entity: 'payments', metadata: { plan: plan.code, reason: reference }, ip });

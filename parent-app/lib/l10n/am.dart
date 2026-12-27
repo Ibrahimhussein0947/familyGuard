@@ -1697,4 +1697,24 @@ const Map<String, String> amharic = {
   'Check the spelling, or clear the search to see every app.': 'አጻጻፉን ያረጋግጡ፣ ወይም ሁሉንም መተግበሪያዎች ለማየት ፍለጋውን ያጥፉ።',
   'Used today': 'ዛሬ ጥቅም ላይ የዋሉ',
   'Other apps': 'ሌሎች መተግበሪያዎች',
+  'Invite code added.':
+      'የግብዣ ኮድ ተጨምሯል።',
+  'Learn membership':
+      'የትምህርት አባልነት',
+  'Lessons, practice and exams for every child in your family.':
+      'ለቤተሰብዎ ልጅ ሁሉ ትምህርቶች፣ ልምምድ እና ፈተናዎች።',
+  'Not active':
+      'አልነቃም',
+  '{price} ETB a month':
+      'በወር {price} ብር',
+  'Your invite code':
+      'የእርስዎ የግብዣ ኮድ',
+  'When a parent you invite makes a first payment, you get {days} free days. Earned {count} of {max}.':
+      'የጋበዙት ወላጅ የመጀመሪያ ክፍያ ሲፈጽም {days} ነፃ ቀናት ያገኛሉ። ከ{max} ውስጥ {count} አግኝተዋል።',
+  'Copy code':
+      'ኮዱን ቅዳ',
+  'Code from the parent who invited you':
+      'የጋበዘዎት ወላጅ ኮድ',
+  'Add invite code':
+      'የግብዣ ኮድ ጨምር',
 };

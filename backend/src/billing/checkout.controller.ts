@@ -4,6 +4,10 @@ import { IsInt, IsString, Length, Max, Min } from 'class-validator';
 import { AuthUser, CurrentUser, UserAuthGuard } from '../common/guards';
 import { CheckoutService } from './checkout.service';
 
+export class InviteDto {
+  @IsString() @Length(4, 12) code: string;
+}
+
 export class OrderDto {
   @IsString() @Length(1, 30) planCode: string;
   @IsInt() @Min(1) @Max(12) months: number;
@@ -15,6 +19,13 @@ export class CheckoutController {
 
   @Get() @UseGuards(UserAuthGuard)
   offer(@CurrentUser() u: AuthUser) { return this.svc.offer(u.id); }
+
+  @Get('learn') @UseGuards(UserAuthGuard)
+  learn(@CurrentUser() u: AuthUser) { return this.svc.learn(u.id); }
+
+  // tight, so codes cannot be guessed
+  @Post('learn/invite') @HttpCode(200) @UseGuards(UserAuthGuard) @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  invite(@CurrentUser() u: AuthUser, @Body() dto: InviteDto) { return this.svc.useInvite(u.id, dto.code); }
 
   @Post('orders') @UseGuards(UserAuthGuard) @Throttle({ default: { limit: 5, ttl: 60_000 } })
   start(@CurrentUser() u: AuthUser, @Body() dto: OrderDto) { return this.svc.start(u.id, dto.planCode, dto.months); }

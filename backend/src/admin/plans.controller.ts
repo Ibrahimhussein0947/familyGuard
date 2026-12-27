@@ -10,7 +10,7 @@ export class PlansController {
   @Get('plans')
   plans() {
     return this.prisma.subscriptionPlan.findMany({
-      where: { active: true }, orderBy: { priceCents: 'asc' },
+      where: { active: true, code: { not: 'LEARN' } }, orderBy: { priceCents: 'asc' },
       select: { code: true, name: true, priceCents: true, currency: true, maxChildren: true, features: true },
     });
   }

@@ -298,6 +298,14 @@ model FamilyAccount {
    */
   supportAccessUntil DateTime? @map("support_access_until") @db.Timestamptz(6)
 
+  /// Learn membership is paid until this time; the invite fields give the inviting family free days once.
+  learnUntil        DateTime? @map("learn_until") @db.Timestamptz(6)
+  inviteCode        String?   @unique @map("invite_code") @db.VarChar(12)
+  invitedByFamilyId String?   @map("invited_by_family_id") @db.Uuid
+  inviteRewardedAt  DateTime? @map("invite_rewarded_at") @db.Timestamptz(6)
+
+  @@index([invitedByFamilyId])
+
   /**
    * Set by the owner: until this time staff may change limits, app blocks, bedtime and website rules (never location, camera or calls).
    */
@@ -346,6 +354,8 @@ model ChildProfile {
   removalPinHash         String?          @map("removal_pin_hash") // PBKDF2 hash, never the password itself
   removalPinIterations   Int?             @map("removal_pin_iterations")
   removalPinSetAt        DateTime?        @map("removal_pin_set_at") @db.Timestamptz(6)
+  /// When the child last asked a parent for Learn membership.
+  learnAskedAt           DateTime?        @map("learn_asked_at") @db.Timestamptz(6)
   trustedContactsOnly    Boolean          @default(false) @map("trusted_contacts_only") // young-child mode: calls and messages only with approved numbers
   supportBreakUntil      DateTime?        @map("support_break_until") @db.Timestamptz(6) // staff gave this child a break from schedules and limits until then
   quizEnabled            Boolean          @default(false) @map("quiz_enabled") // "Answer to unlock": questions can earn extra minutes

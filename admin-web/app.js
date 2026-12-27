@@ -245,7 +245,11 @@ function fill(title, text, fields) {
     else if (f.multiline) { input = el('textarea', { name: f.name, rows: String(f.rows || 12) }); input.required = !f.optional; input.value = f.value || ''; }
     else input = el('input', { name: f.name, type: f.type || 'text' });
     if (f.options && f.value !== undefined) input.value = String(f.value);
-    if (f.type === 'file') { input.accept = f.accept; input.required = true; input.multiple = !!f.multiple; }
+    if (f.type === 'file') {
+      input.accept = f.accept; input.required = true; input.multiple = !!f.multiple;
+      // files that were dropped on the page arrive already chosen
+      if (f.value?.length) { const chosen = new DataTransfer(); for (const file of f.value) chosen.items.add(file); input.files = chosen.files; }
+    }
     else if (f.type === 'checkbox') input.checked = f.value;
     else if (!f.options && !f.multiline) {
       input.required = !f.optional;
@@ -297,6 +301,58 @@ function paymentButton(family) {
     },
   }, 'Record payment');
 }
+
+// ── paying by bank or Telebirr: staff set the accounts, parents send a receipt, staff check it ──
+const METHOD_KINDS = [['TELEBIRR', 'Telebirr'], ['CBE', 'Commercial Bank of Ethiopia (CBE)'], ['BANK', 'Another bank'], ['OTHER', 'Other']];
+
+async function editMethod(m) {
+  const values = await fill(m ? 'Edit payment method' : 'Add payment method', 'Parents see this and send money to it, so check the number twice.', [
+    { name: 'kind', label: 'Kind', options: METHOD_KINDS, value: m?.kind || 'TELEBIRR' },
+    { name: 'name', label: 'Name parents see (for example CBE or Telebirr)', value: m?.name },
+    { name: 'accountName', label: 'Account holder name', value: m?.accountName },
+    { name: 'accountNumber', label: 'Account or phone number', value: m?.accountNumber },
+    { name: 'instructions', label: 'Extra instructions', multiline: true, rows: 2, optional: true, value: m?.instructions || '' },
+    { name: 'active', label: 'Shown to parents', type: 'checkbox', value: m ? m.active : true },
+  ]);
+  if (values) await change(() => api('/admin/payment-methods', m ? { id: m.id, ...values } : values), 'Payment method saved');
+}
+
+const methodsTable = (methods) => table(['Name', 'Account holder', 'Number', 'Shown', 'Actions'],
+  methods.map((m) => [m.name, m.accountName, m.accountNumber, m.active ? 'Yes' : 'No', el('button', { onclick: () => editMethod(m) }, 'Edit')]));
+
+/** The receipt is fetched with the staff token, so it is opened from memory and never from a public address. */
+async function showReceipt(c) {
+  const res = await fetch(`${window.API_BASE}/admin/payment-claims/${c.id}/receipt`, { headers: { Authorization: `Bearer ${token}` } }).catch(() => null);
+  if (!res?.ok) { $('#message').textContent = 'The receipt could not be opened.'; return; }
+  const url = URL.createObjectURL(await res.blob());
+  if (c.receiptMime === 'application/pdf') {
+    el('a', { href: url, download: `receipt-${c.transactionNo}.pdf` }).click();
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    return;
+  }
+  const box = el('dialog', { class: 'receipt' }, el('img', { src: url, alt: `Receipt for ${c.transactionNo}` }), el('button', { onclick: () => box.close() }, 'Close'));
+  box.addEventListener('close', () => { box.remove(); URL.revokeObjectURL(url); });
+  document.body.append(box);
+  box.showModal();
+}
+
+const claimsTable = (claims) => table(['Sent', 'Parent', 'Plan', 'Amount', 'Paid to', 'Transaction number', 'Receipt', 'Decision'], claims.map((c) => [
+  date(c.createdAt), c.ownerEmail, `${c.planCode}, ${c.months} month(s)`, money(c.amountCents, 'ETB'), c.paidTo, c.transactionNo,
+  el('button', { onclick: () => showReceipt(c) }, 'Open receipt'),
+  c.status !== 'PENDING' ? `Rejected: ${c.reason}` : el('div', {},
+    el('button', {
+      class: 'primary', onclick: async () => {
+        const yes = await fill('Approve this payment?', `First check in your bank or Telebirr that ${money(c.amountCents, 'ETB')} arrived with number ${c.transactionNo}. The plan turns on at once.`, []);
+        if (yes) await change(() => api(`/admin/payment-claims/${c.id}/approve`, {}), 'Payment approved');
+      },
+    }, 'Approve'), ' ',
+    el('button', {
+      onclick: async () => {
+        const values = await fill('Reject this receipt?', 'The parent is told the reason.', [{ name: 'reason', label: 'Reason' }]);
+        if (values) await change(() => api(`/admin/payment-claims/${c.id}/reject`, values), 'Receipt rejected');
+      },
+    }, 'Reject')),
+]));
 
 async function editPlan(plan) {
   const values = await fill(plan ? `Edit plan: ${plan.code}` : 'New plan', 'A new price applies to payments recorded from now on.', [
@@ -704,6 +760,7 @@ ${l.origin === 'AI' ? 'AI draft' : 'Written by staff'}`),
       el('div', {}, el('button', { onclick: () => decide(r, true) }, 'Give a break'), ' ', el('button', { onclick: () => decide(r, false) }, 'Decline'))]));
   },
   async payments(data) {
+    const [methods, claims] = await Promise.all([api('/admin/payment-methods'), api('/admin/payment-claims')]);
     const totals = (label, list) => el('div', { class: 'card' }, el('b', {}, list.map((t) => money(t.cents, t.currency)).join(', ') || '0'), el('span', {}, label));
     const voidButton = (p) => el('button', {
       onclick: async () => {
@@ -712,6 +769,12 @@ ${l.origin === 'AI' ? 'AI draft' : 'Written by staff'}`),
       },
     }, 'Cancel');
     return el('div', {}, el('div', { class: 'cards' }, totals('Received this month', data.thisMonth), totals('Received in total', data.allTime)),
+      el('h3', {}, 'Receipts to check'),
+      claimsTable(claims),
+      el('h3', {}, 'Where parents pay'),
+      el('button', { class: 'primary', onclick: () => editMethod(null) }, 'Add payment method'),
+      methodsTable(methods),
+      el('h3', {}, 'Money received'),
       table(['When', 'Family', 'Plan', 'Amount', 'Months', 'Paid by', 'Receipt', 'Status'], data.items.map((p) => [date(p.createdAt), p.ownerEmail || p.familyName,
         p.planCode, money(p.amountCents, p.currency), String(p.months), p.method, p.reference, p.voidedAt ? 'Cancelled' : voidButton(p)])));
   },

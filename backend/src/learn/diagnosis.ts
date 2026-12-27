@@ -43,11 +43,12 @@ export interface Progress extends Diagnosis { last: number /* day of the latest 
 const learned = (p?: Progress) => p?.state === 'TO_CHECK' || p?.state === 'SECURE';
 
 /**
- * The skill to practise now, or null. `has` are the skills there are questions for.
+ * The skill to practise now, or null. `has` are the skills there are questions for; `from` are those being practised, when a step
+ * back may lead outside them.
  * A repeated mistake comes before low scores, then a learned skill that is due to be checked again.
  * Where a struggling skill needs one that is not learned yet, that one comes first (go back a step).
  */
-export function nextSkill(skills: SkillNode[], progress: Map<string, Progress>, has: Set<string>, today: number): string | null {
+export function nextSkill(skills: SkillNode[], progress: Map<string, Progress>, has: Set<string>, today: number, from: Set<string> = has): string | null {
   const ordered = [...skills].sort((a, b) => a.position - b.position);
   const inState = (state: SkillState) => ordered.filter((s) => progress.get(s.id)?.state === state);
   const back = (skill: SkillNode, seen: Set<string>): string | null => {
@@ -58,11 +59,11 @@ export function nextSkill(skills: SkillNode[], progress: Map<string, Progress>, 
     }
     return has.has(skill.id) ? skill.id : null;
   };
-  for (const skill of [...inState('HAS_MISTAKE'), ...inState('NEEDS_PRACTICE')]) {
+  for (const skill of [...inState('HAS_MISTAKE'), ...inState('NEEDS_PRACTICE')].filter((s) => from === has || from.has(s.id))) {
     const found = back(skill, new Set());
     if (found) return found;
   }
-  return inState('TO_CHECK').find((s) => has.has(s.id) && today >= progress.get(s.id)!.last + CHECK_AFTER_DAYS * DAY)?.id ?? null;
+  return inState('TO_CHECK').find((s) => from.has(s.id) && today >= progress.get(s.id)!.last + CHECK_AFTER_DAYS * DAY)?.id ?? null;
 }
 
 export type Understanding = 'SECURE' | 'LEARNED' | 'LEARNING';

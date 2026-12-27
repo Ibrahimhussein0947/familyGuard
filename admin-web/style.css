@@ -110,7 +110,8 @@ pre { white-space: pre-wrap; max-height: 24rem; overflow: auto; border: 1px soli
 /* dialogs */
 dialog { width: min(460px, 94vw); max-height: 90vh; padding: 1.5rem; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 24px 60px #0006; }
 dialog::backdrop { background: #0b0d1a99; backdrop-filter: blur(3px); }
-dialog form { display: grid; gap: .9rem; }
+dialog form { display: grid; grid-template-columns: minmax(0, 1fr); gap: .9rem; } /* a long choice must not widen the dialog */
+dialog label > input:not([type=checkbox]), dialog label > select, dialog label > textarea { width: 100%; min-width: 0; }
 dialog p { margin: 0; color: var(--muted); }
 dialog p:empty { display: none; }
 menu { display: flex; justify-content: flex-end; gap: .5rem; padding: 0; margin: .25rem 0 0; }
@@ -200,3 +201,17 @@ button.shelf.add { --tint: #7c3aed; align-items: center; justify-content: center
 .drawing { width: 10rem; height: 10rem; background: #fff; border: 1px solid #8886; border-radius: 8px; }
 .compose { display: grid; gap: .8rem; max-width: 40rem; }
 .compose button { justify-self: start; }
+
+/* upload by dropping files */
+.dropzone { display: grid; justify-items: center; gap: .5rem; text-align: center; padding: 1.6rem 1.2rem; border: 2px dashed #7c3aed88; border-radius: 18px; background: var(--surface); }
+.dropzone.over { border-color: var(--accent); background: var(--accent-soft); }
+.dropzone b { font-size: 1.15rem; }
+.dropzone > span { color: var(--muted); max-width: 40rem; }
+.recent { width: 100%; max-width: 40rem; margin: .5rem 0 0; padding: 0; list-style: none; text-align: left; }
+.recent li { display: flex; justify-content: space-between; align-items: center; gap: .8rem; padding: .4rem 0; border-top: 1px solid var(--line); }
+
+/* a payment receipt, large enough to read */
+dialog.receipt img { display: block; max-width: min(80vw, 640px); max-height: 75vh; margin-bottom: .8rem; }
+
+/* the camera */
+dialog.camera-box video { display: block; width: min(80vw, 720px); max-height: 65vh; background: #000; border-radius: 12px; margin-bottom: .8rem; }

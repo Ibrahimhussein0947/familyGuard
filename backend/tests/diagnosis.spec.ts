@@ -96,6 +96,14 @@ describe('what to practise next', () => {
   const next = (states: Record<string, SkillState>, has = all, today = 0) =>
     nextSkill(skills, new Map(Object.entries(states).map(([id, state]): [string, Progress] => [id, { state, mistakeId: null, last: 0 }])), has, today * DAY);
 
+  it('steps outside the topic only from a skill in it', () => {
+    const map = [{ id: 'mult', needs: [], position: 0 }, { id: 'frac', needs: ['mult'], position: 1 }, { id: 'other', needs: [], position: 2 }];
+    const progress = (id: string) => new Map<string, Progress>([[id, { state: 'NEEDS_PRACTICE', mistakeId: null, last: 0 }]]);
+    const all = new Set(['mult', 'frac', 'other']);
+    expect(nextSkill(map, progress('frac'), all, 0, new Set(['frac']))).toBe('mult');
+    expect(nextSkill(map, progress('other'), all, 0, new Set(['frac']))).toBeNull(); // another topic's trouble stays there
+  });
+
   it('goes back to the earliest needed skill that is not learned', () => {
     expect(next({ F5: 'HAS_MISTAKE' })).toBe('F1');
     expect(next({ F5: 'HAS_MISTAKE', F1: 'SECURE' })).toBe('F4');

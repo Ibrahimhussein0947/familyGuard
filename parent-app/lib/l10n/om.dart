@@ -196,6 +196,9 @@ const Map<String, String> oromo = {
       'Yeroo fuula guyyaa',
   'Daily summary':
       'Cuunfaa guyyaa',
+  'Hours': 'Saʼaatii',
+  'Minutes': 'Daqiiqaa',
+  'Choose between 1 minute and 24 hours.': 'Daqiiqaa 1 hanga saʼaatii 24 filadhaa.',
   'Daily time for {label}':
       'Yeroo guyyaa {label} f',
   'Day':
@@ -1679,6 +1682,10 @@ const Map<String, String> oromo = {
   'Class library lessons studied: {count}': 'Barnoota kuusaa kitaabaa daree irraa qoʼatame: {count}',
   'Your child\'s wish': 'Hawwii mucaa keessanii',
   '{done} of {total} steps fulfilled': 'Tarkaanfiiwwan {total} keessaa {done} milkaaʼaniiru',
+  'Your child\'s goal': 'Galma mucaa keessanii',
+  '{done} of {total} skills learned': 'Dandeettiiwwan {total} keessaa {done} baratameera',
+  'Goal reached': 'Galmi gaʼameera',
+  'The date has passed': 'Guyyaan darbeera',
   'Coming exam: {subject} on {date}': 'Qormaata dhufu: {subject}, {date}',
   'Achievements: {list}': 'Milkaaʼinaalee: {list}',
   'Allow homework photos and documents': 'Suuraa hojii manaa fi galmeewwan hayyami',
@@ -1717,4 +1724,46 @@ const Map<String, String> oromo = {
       'Koodii maatii isin affeeree',
   'Add invite code':
       'Koodii affeerraa dabali',
+  'Pay by bank or Telebirr':
+      'Baankii yookiin Telebirriin kaffalaa',
+  '1. Send the money to one of these accounts. 2. Send us the receipt below.':
+      '1. Maallaqa herrega kanneen keessaa tokkotti ergaa. 2. Nagahee armaan gaditti nuuf ergaa.',
+  'Copy number':
+      'Lakkoofsa garagalchi',
+  'Number copied.':
+      'Lakkoofsi garagalfameera.',
+  'What you are paying for':
+      'Wanta kaffaltan',
+  'Amount to send':
+      'Hanga ergamu',
+  'Account you paid into':
+      'Herrega itti kaffaltan',
+  'Transaction number':
+      'Lakkoofsa daldalaa',
+  'Receipt photo':
+      'Suuraa nagahee',
+  'Receipt PDF':
+      'PDF nagahee',
+  'Attached':
+      'Maxxanfameera',
+  'Send receipt':
+      'Nagahee ergi',
+  'Sending...':
+      'Ergamaa jira...',
+  'Receipt sent. Your plan turns on when we confirm the payment.':
+      'Nagaheen ergameera. Kaffaltii yommuu mirkaneessinu karoorri keessan ni banama.',
+  'That file is too large. Send a screenshot of it instead.':
+      'Faayiliin sun baay’ee guddaadha. Qooda isaa suuraa iskiriinii ergaa.',
+  'Enter the transaction number from your receipt.':
+      'Lakkoofsa daldalaa nagahee keessan irraa galchaa.',
+  'Attach your receipt first.':
+      'Dura nagahee keessan maxxansaa.',
+  'Confirmed':
+      'Mirkanaa’eera',
+  'Not confirmed':
+      'Hin mirkanoofne',
+  'Being checked':
+      'Mirkaneeffamaa jira',
+  'My receipts':
+      'Nagaheewwan koo',
 };

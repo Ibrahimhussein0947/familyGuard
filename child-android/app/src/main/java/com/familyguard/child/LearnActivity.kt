@@ -56,18 +56,14 @@ class LearnActivity : LearnScreen() {
         return (0 until list.length()).map { list.getString(it) }
     }
 
-    /** A large button with one line under it saying what is inside. */
-    private fun entry(title: String, about: String, open: () -> Unit) {
-        col.addView(Ui.button(this, title, Ui.Kind.QUIET, open))
-        col.addView(Ui.body(this, about, Ui.MUTED))
-    }
+    private fun open(screen: Class<*>) = startActivity(android.content.Intent(this, screen))
 
     private fun showHome() {
         val h = home ?: return
         if (h.isNull("grade")) { showClasses(); return }
-        page("My Learning Companion")
-        note("Grade ${h.getInt("grade")}. Study days in a row: ${h.getInt("streak")}.")
-        note("Get ${h.getInt("passMark")} of 5 right to earn ${h.getInt("minutes")} minutes. Rewards left today: ${h.getInt("rewardsLeft")}.")
+        col.removeAllViews()
+        col.addView(LearnTiles.header(this, h.getInt("grade"), h.getInt("streak"), h.getInt("rewardsLeft"),
+            "Get ${h.getInt("passMark")} of 5 right to earn ${h.getInt("minutes")} minutes.") { showClasses() })
         h.optJSONObject("weakest")?.let { w ->
             val subject = w.getString("subject")
             val topic = w.getString("topic")
@@ -80,30 +76,38 @@ class LearnActivity : LearnScreen() {
             col.addView(Ui.body(this, it, Ui.NAVY))
         }
         goals(h)
-        col.addView(Ui.heading(this, "Learn"))
-        entry("My Learning Path", "What to learn next, with the most examined topics first.") { startActivity(android.content.Intent(this, PathActivity::class.java)) }
-        entry("My Wish", "Say what you want to achieve and follow your path to it.") { startActivity(android.content.Intent(this, WishActivity::class.java)) }
-        entry("My AI Tutor", "Ask about a lesson and answer the tutor's questions.") { showTutorSubjects() }
-        entry("My Subjects", "Practise a topic and earn time.") { showSubjects() }
-        val uploads = home!!.optBoolean("uploads")
-        entry("AI Homework Assistant", if (uploads) "Photograph a question and get a hint." else "Ask your parent to turn on homework photos.") {
-            if (uploads) startActivity(android.content.Intent(this, HomeworkActivity::class.java)) else load()
+        val uploads = h.optBoolean("uploads")
+        fun homework(docs: Boolean) {
+            if (uploads) startActivity(android.content.Intent(this, HomeworkActivity::class.java).putExtra("docs", docs)) else load()
         }
-        entry("AI Textbook Assistant", if (uploads) "Add a chapter and ask about it." else "Ask your parent to turn on documents.") {
-            if (uploads) startActivity(android.content.Intent(this, HomeworkActivity::class.java).putExtra("docs", true)) else load()
-        }
-        entry("My Class Library", "Videos, pictures and reading for your class.") { startActivity(android.content.Intent(this, LibraryActivity::class.java)) }
-        entry("Examinations", "Timed exams on a subject or a topic.") { startActivity(android.content.Intent(this, ExamActivity::class.java)) }
-        entry("My Study Plan", "What to study today and this week.") { startActivity(android.content.Intent(this, PlanActivity::class.java)) }
-        entry("My Achievements", "What you have reached.") { showAchievements() }
-        entry("Language Learning", "Practise English, Amharic or Afaan Oromo.") { area("language") }
-        entry("Future Skills Academy", "Programming, AI, technology and life skills.") { area("skills") }
-        entry("Science Laboratory", "Try experiments on your phone.") { startActivity(android.content.Intent(this, LabActivity::class.java)) }
-        entry("Research Helper", "Questions, structure and notes.") { area("research") }
-        entry("Career Discovery", "Explore what you could become.") { area("career") }
-        entry("My Learning Progress", "What you have practised in the last 30 days.") { showProgress() }
-        col.addView(Ui.heading(this, "My class"))
-        col.addView(Ui.button(this, "Change class", Ui.Kind.QUIET) { showClasses() })
+        listOf(
+            LearnTiles.Group("My lessons", "#2F6BFF", listOf(
+                LearnTiles.Tile("📚", "My Subjects", "Practise and earn time") { showSubjects() },
+                LearnTiles.Tile("🃏", "Flashcards", "Remember it longer") { open(CardsActivity::class.java) },
+                LearnTiles.Tile("🧭", "Learning Path", "What to learn next") { open(PathActivity::class.java) },
+                LearnTiles.Tile("🎬", "Class Library", "Videos and reading") { open(LibraryActivity::class.java) },
+                LearnTiles.Tile("🔬", "Science Lab", "Try experiments") { open(LabActivity::class.java) },
+            )),
+            LearnTiles.Group("AI helpers", "#7B3FE4", listOf(
+                LearnTiles.Tile("🤖", "AI Tutor", "Ask about a lesson") { showTutorSubjects() },
+                LearnTiles.Tile("📷", "Homework", if (uploads) "Get a hint from a photo" else "🔒 Ask your parent") { homework(false) },
+                LearnTiles.Tile("📖", "Textbook", if (uploads) "Ask about a chapter" else "🔒 Ask your parent") { homework(true) },
+                LearnTiles.Tile("🔎", "Research", "Questions and notes") { area("research") },
+            )),
+            LearnTiles.Group("Exams and progress", "#E8710A", listOf(
+                LearnTiles.Tile("📝", "Examinations", "Timed exams") { open(ExamActivity::class.java) },
+                LearnTiles.Tile("📅", "Study Plan", "Today and this week") { open(PlanActivity::class.java) },
+                LearnTiles.Tile("📈", "My Progress", "The last 30 days") { showProgress() },
+                LearnTiles.Tile("🏆", "Achievements", "What you reached") { showAchievements() },
+            )),
+            LearnTiles.Group("Grow and explore", "#0F9D6E", listOf(
+                LearnTiles.Tile("⭐", "My Wish", "Follow your goal") { open(WishActivity::class.java) },
+                LearnTiles.Tile("🎯", "My Goal", "Learn it by a date") { open(TargetActivity::class.java) },
+                LearnTiles.Tile("💬", "Languages", "English, አማርኛ, Oromoo") { area("language") },
+                LearnTiles.Tile("💻", "Future Skills", "Coding, AI and life") { area("skills") },
+                LearnTiles.Tile("🚀", "Careers", "What you could become") { area("career") },
+            )),
+        ).forEach { LearnTiles.add(col, it) }
         col.addView(Ui.button(this, "Close", Ui.Kind.QUIET) { finish() })
     }
 
@@ -211,12 +215,14 @@ class LearnActivity : LearnScreen() {
         val input = EditText(this).apply { hint = "Ask, or answer the tutor's question"; filters = arrayOf(InputFilter.LengthFilter(500)); minLines = 3 }
         val follow = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE }
         var wrong: Button? = null
+        var mode: String? = null // set by a ready-made button, and kept while the child replies
 
         fun send(question: String, style: String? = null, at: String = level) {
             if (question.isEmpty() || busy) return
             status.text = "Thinking..."
             val body = JSONObject().put("subject", subject).put("question", question).put("language", language).put("level", at)
             if (style != null) body.put("style", style)
+            mode?.let { body.put("mode", it) }
             body.put("history", JSONArray(history.takeLast(4).map { JSONObject().put("question", it.first).put("answer", it.second) }))
             call("POST", "/device/learn/ask", body, { status.text = "" }) {
                 val answer = it.getString("answer")
@@ -234,8 +240,32 @@ class LearnActivity : LearnScreen() {
             }
         }
 
+        col.addView(Ui.heading(this, "Quick start"))
+        val list = topics(subject)
+        val topic = if (list.isEmpty()) null else picker(list)
+        // a button begins a new conversation
+        fun start(with: String, question: String) {
+            if (busy) return
+            history.clear()
+            mode = with
+            send(question)
+        }
+        fun chosen() = topic?.selectedItem as String? ?: name
+        col.addView(Ui.button(this, "Teach me from the start", Ui.Kind.QUIET) { start("TEACH", "Teach me ${chosen()} from the start.") })
+        col.addView(Ui.button(this, "Test me", Ui.Kind.QUIET) { start("TEST", "Test me on ${chosen()}.") })
+        col.addView(Ui.button(this, "Compare these", Ui.Kind.QUIET) {
+            val things = input.text.toString().trim()
+            if (things.isEmpty()) Toast.makeText(this, "First write the two things to compare in the box below.", Toast.LENGTH_LONG).show()
+            else start("COMPARE", "Compare these: $things".take(500))
+        })
+        col.addView(Ui.button(this, "Help with my mistakes", Ui.Kind.QUIET) { start("MISTAKES", "Help me with my mistakes.") })
+        col.addView(Ui.heading(this, "Or ask your own question"))
+
         col.addView(input)
-        col.addView(Ui.button(this, "Send") { send(input.text.toString().trim()) })
+        col.addView(Ui.button(this, "Send") {
+            if (history.isEmpty()) mode = null // a button that got no answer does not colour the child's own question
+            send(input.text.toString().trim())
+        })
         speakButton(input)
         col.addView(status)
         follow.addView(Ui.button(this, "Explain more simply", Ui.Kind.QUIET) { send("Explain that again more simply.", at = "VERY_SIMPLE") })
@@ -264,6 +294,7 @@ class LearnActivity : LearnScreen() {
 
     private fun showQuestions(set: JSONObject, topic: String) {
         page(set.optString("topic", topic))
+        if (!set.isNull("stepBack")) note("The first questions go back a step, to ${set.getString("stepBack")}. It will help you with this topic.")
         val questions = set.getJSONArray("questions")
         val groups = ArrayList<RadioGroup>()
         for (i in 0 until questions.length()) {

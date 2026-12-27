@@ -4,7 +4,7 @@ import { Throttle } from '@nestjs/throttler';
 import { tmpdir } from 'node:os';
 import { AdminAuthGuard } from '../admin/admin.guard';
 import { AuthUser, ClientIp, CurrentUser, Roles, RolesGuard } from '../common/guards';
-import { AnalysisQueryDto, AnswerKeyDto, CopyFoldersDto, DecisionDto, EduQuestionDto, FolderDto, QuestionIdsDto, ResourceInfoDto, ResourceQueryDto, TestCaseDto, TestRunDto, VerdictDto } from './dataset.dto';
+import { AnalysisQueryDto, AnswerKeyDto, CopyFoldersDto, DecisionDto, EduQuestionDto, FolderDto, QuestionIdsDto, ResourceInfoDto, ResourceQueryDto, TestCaseDto, TestRunDto, VerdictDto, LinkDto } from './dataset.dto';
 import { DatasetService, MAX_MEDIA_BYTES, MAX_UPLOAD_BYTES } from './dataset.service';
 import { QualityService } from './quality.service';
 
@@ -36,6 +36,9 @@ export class DatasetController {
   newVersion(@CurrentUser() u: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: ResourceInfoDto, @UploadedFile() file: Upload, @ClientIp() ip: string | null) {
     return this.svc.upload(u, dto, file, ip, id);
   }
+
+  @Post('link') @Roles(...AUTHORS) @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  link(@CurrentUser() u: AuthUser, @Body() dto: LinkDto, @ClientIp() ip: string | null) { return this.svc.importLink(u, dto, ip); }
 
   @Post('media') @Roles(...AUTHORS) @Throttle({ default: { limit: 30, ttl: 60_000 } }) @MEDIA()
   media(@CurrentUser() u: AuthUser, @Body() dto: ResourceInfoDto, @UploadedFile() file: Stored, @ClientIp() ip: string | null) { return this.svc.uploadMedia(u, dto, file, ip); }
@@ -79,6 +82,9 @@ export class DatasetController {
 
   @Post('resources/:id/process') @HttpCode(200) @Roles(...AUTHORS) @Throttle({ default: { limit: 60, ttl: 60_000 } })
   process(@CurrentUser() u: AuthUser, @Param('id', ParseUUIDPipe) id: string, @ClientIp() ip: string | null) { return this.svc.process(u, id, ip); }
+
+  @Post('resources/:id/similar-questions') @HttpCode(200) @Roles(...AUTHORS) @Throttle({ default: { limit: 4, ttl: 60_000 } })
+  similar(@CurrentUser() u: AuthUser, @Param('id', ParseUUIDPipe) id: string, @ClientIp() ip: string | null) { return this.svc.similarQuestions(u, id, ip); }
 
   @Post('resources/:id/questions') @Roles(...AUTHORS)
   addQuestion(@CurrentUser() u: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: EduQuestionDto, @ClientIp() ip: string | null) { return this.svc.addQuestion(u, id, dto, ip); }

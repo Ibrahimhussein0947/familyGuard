@@ -61,7 +61,11 @@ class CamerasScreen extends ConsumerWidget {
         ]),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Cancel'))),
-          FilledButton(onPressed: nameCtl.text.trim().isEmpty ? null : () => Navigator.pop(ctx, true), child: Text(tr('Add'))),
+          // the button follows the name as it is typed; the dialog does not rebuild by itself
+          ValueListenableBuilder<TextEditingValue>(
+            valueListenable: nameCtl,
+            builder: (_, name, __) => FilledButton(onPressed: name.text.trim().isEmpty ? null : () => Navigator.pop(ctx, true), child: Text(tr('Add'))),
+          ),
         ],
       ),
     );

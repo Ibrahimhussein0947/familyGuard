@@ -7,6 +7,7 @@ import '../../core/theme.dart';
 import '../../l10n/l10n.dart';
 import '../../state/providers.dart';
 import '../../widgets/common.dart';
+import 'manual_payment.dart';
 
 /// The family owner picks a plan and pays on Telebirr's own page. The app never sees a PIN or a balance.
 class PlanScreen extends ConsumerStatefulWidget {
@@ -115,7 +116,8 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
         if (billing.isLoading && data == null) const Center(child: CircularProgressIndicator()),
         if (billing.hasError) Text(tr('Only the family owner can pay.')),
         if (current != null) ListTile(title: Text('${current['name']}'), subtitle: until == null ? null : Text('${tr('Paid until')} ${until.year}-${until.month}-${until.day}')),
-        if (data != null && data['available'] != true) Text(tr('Payment is not available yet.'), style: TextStyle(color: context.fg.muted)),
+        if (data != null && data['available'] != true && ((ref.watch(manualBillingProvider).valueOrNull?['methods'] as List?)?.isEmpty ?? true))
+          Text(tr('Payment is not available yet.'), style: TextStyle(color: context.fg.muted)),
         if (data != null && data['available'] == true) ...[
           DropdownButtonFormField<int>(
             value: _months,
@@ -134,6 +136,7 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
             ),
         ],
         ..._learn(learn, data?['available'] == true),
+        const ManualPayment(),
         if (_orderId != null) OutlinedButton(onPressed: _busy ? null : _check, child: Text(tr('I have paid. Check now'))),
       ]),
     );

@@ -123,6 +123,11 @@ abstract class LearnScreen : Activity() {
         val scroll = ScrollView(this).apply { addView(col) }
         Ui.applyInsets(scroll)
         setContentView(scroll)
+        // dark clock and battery icons: the screen behind them is light
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            val light = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+            window.insetsController?.setSystemBarsAppearance(light, light)
+        }
     }
 
     /** Off the main thread; the server's own words are shown when it says no. */

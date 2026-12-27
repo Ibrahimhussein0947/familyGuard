@@ -1,7 +1,7 @@
 import { Type } from 'class-transformer';
 import { ArrayMaxSize, IsArray, IsIn, IsInt, IsOptional, IsString, Length, Max, Min, ValidateNested } from 'class-validator';
 import { ALL_GRADES, SUBJECTS, Subject } from './lessons';
-import { LANGUAGES, Lang, LEVELS, Level, STYLES, Style } from './tutor';
+import { LANGUAGES, Lang, LEVELS, Level, MODES, Mode, STYLES, Style } from './tutor';
 
 export class GradeDto {
   @IsIn(ALL_GRADES as unknown as number[]) grade: number;
@@ -24,6 +24,7 @@ export class AskDto {
   @IsIn(Object.keys(LANGUAGES)) language: Lang;
   @IsOptional() @IsIn(Object.keys(LEVELS)) level?: Level;
   @IsOptional() @IsIn(Object.keys(STYLES)) style?: Style;
+  @IsOptional() @IsIn(Object.keys(MODES)) mode?: Mode;
   @IsOptional() @IsArray() @ArrayMaxSize(4) @ValidateNested({ each: true }) @Type(() => TurnDto) history?: TurnDto[];
 }
 

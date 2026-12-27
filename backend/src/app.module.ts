@@ -31,6 +31,7 @@ import { ExtrasModule } from './extras/extras.module';
 import { LearnModule } from './learn/learn.module';
 import { BillingController } from './billing/billing.controller';
 import { BillingService } from './billing/billing.service';
+import { ManualPaymentService } from './billing/manual-payment.service';
 import { CheckoutController } from './billing/checkout.controller';
 import { CheckoutService } from './billing/checkout.service';
 import { TelebirrClient } from './billing/telebirr.client';
@@ -51,6 +52,6 @@ import { ReleaseService } from './devices/release.service';
     CommonModule, RetentionModule, AuthModule, FamiliesModule, DevicesModule, CommandsModule, RestrictionsModule, ScreenTimeModule, ReportsModule, InsightsModule, LocationModule, SafetyModule, FindModule, AiModule, CamerasModule, WebProtectionModule, RemoteCameraModule, CallsModule, ExtrasModule, LearnModule,
   ],
   controllers: [AdminController, AdminLoginController, PlansController, ParentComplaintsController, ChildComplaintsController, AdminComplaintsController, BillingController, CheckoutController, ReleaseController, AnnouncementsController],
-  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }, AdminService, AdminAuthGuard, ReleaseService, ComplaintsService, StaffAlertService, BillingService, CheckoutService, TelebirrClient, AnnouncementsService, { provide: MAILER, useFactory: () => SmtpMailer.fromEnv() }],
+  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }, AdminService, AdminAuthGuard, ReleaseService, ComplaintsService, StaffAlertService, BillingService, ManualPaymentService, CheckoutService, TelebirrClient, AnnouncementsService, { provide: MAILER, useFactory: () => SmtpMailer.fromEnv() }],
 })
 export class AppModule {}

@@ -1,8 +1,11 @@
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { Throttle } from '@nestjs/throttler';
 import { IsInt, IsString, Length, Max, Min } from 'class-validator';
 import { AuthUser, CurrentUser, UserAuthGuard } from '../common/guards';
+import { ClaimDto } from './billing.dto';
 import { CheckoutService } from './checkout.service';
+import { MAX_RECEIPT_BYTES, ManualPaymentService } from './manual-payment.service';
 
 export class InviteDto {
   @IsString() @Length(4, 12) code: string;
@@ -15,7 +18,14 @@ export class OrderDto {
 
 @Controller('billing')
 export class CheckoutController {
-  constructor(private readonly svc: CheckoutService) {}
+  constructor(private readonly svc: CheckoutService, private readonly manual: ManualPaymentService) {}
+
+  @Get('manual') @UseGuards(UserAuthGuard)
+  manualOffer(@CurrentUser() u: AuthUser) { return this.manual.offer(u.id); }
+
+  @Post('claims') @UseGuards(UserAuthGuard) @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @UseInterceptors(FileInterceptor('receipt', { limits: { fileSize: MAX_RECEIPT_BYTES, files: 1 } }))
+  claim(@CurrentUser() u: AuthUser, @Body() dto: ClaimDto, @UploadedFile() file?: { buffer: Buffer }) { return this.manual.claim(u.id, dto, file?.buffer); }
 
   @Get() @UseGuards(UserAuthGuard)
   offer(@CurrentUser() u: AuthUser) { return this.svc.offer(u.id); }

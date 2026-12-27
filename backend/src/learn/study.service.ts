@@ -11,7 +11,8 @@ import { improved, MIXED, topicLevels } from './mastery';
 import { bestMethod } from './study-method';
 import { PRACTICE_QUESTIONS } from './lessons';
 import { earnedBadges, learningPath, MINUTES_PER_TASK, TopicState, weekPlan } from './planner';
-import { LessonQueryDto, PathQueryDto, StudiedDto, PlanDto, StartCheckDto, StartExamDto, StartPaperDto } from './study.dto';
+import { LessonQueryDto, PathQueryDto, StudiedDto, PlanDto, StartCheckDto, StartExamDto, StartPaperDto, CardsQueryDto } from './study.dto';
+import { likePaper } from './mock';
 import { SHAREABLE } from './dataset.dto';
 import { markSkills, skillProgress } from './skill-progress';
 import { analyse, DISCLAIMER, UNCLASSIFIED } from './analysis';
@@ -174,6 +175,31 @@ export class StudyService {
       data: { childId, day, subject: dto.subject, topic: dto.topic ?? null, difficulty: dto.difficulty ?? null, questions: questions as unknown as Prisma.InputJsonValue, endsAt: new Date(Date.now() + seconds * 1000) },
     });
     return { id: exam.id, seconds, questions: paper(questions) };
+  }
+
+  /** A new exam following the pattern of the latest published past paper, from questions that paper did not ask. */
+  async likePast(childId: string, dto: CardsQueryDto) {
+    const { grade, day } = await this.learn.studying(childId);
+    if ((await this.prisma.learnExam.count({ where: { childId, day } })) >= EXAMS_PER_DAY) throw new ConflictException('That is enough exams for today. Come back tomorrow.');
+    const past = await this.prisma.eduResource.findFirst({
+      where: { grade, subject: dto.subject, language: dto.language, status: 'PUBLISHED', category: { startsWith: 'EXAM_' }, rights: { in: [...SHAREABLE] } },
+      orderBy: [{ examYear: { sort: 'desc', nulls: 'last' } }, { publishedAt: 'desc' }], omit: { pages: true },
+    });
+    if (!past) throw new ServiceUnavailableException('There is no past paper for that subject yet.');
+    const pattern = await this.prisma.learningQuestion.findMany({ where: { resourceId: past.id, live: true, status: 'APPROVED' }, take: 200 });
+    const versions = await this.prisma.eduResource.findMany({ where: { groupId: past.groupId }, select: { id: true } });
+    const pool = await this.prisma.learningQuestion.findMany({
+      where: { grade, subject: dto.subject, language: dto.language, status: 'APPROVED', live: true, hasFigure: false, answerStatus: { not: 'UNVERIFIED' }, OR: [{ resourceId: null }, { resourceId: { notIn: versions.map((v) => v.id) } }] },
+    });
+    const picked = likePaper(pattern, shuffle(pool, Math.random));
+    if (picked.length < MIN_QUESTIONS) throw new ServiceUnavailableException('There are not enough new questions yet to make an exam like that paper.');
+    const questions = await this.approvedLabels(picked.map((q) => fromBankRow(q)));
+    const each = past.durationMinutes && pattern.length ? (past.durationMinutes * 60) / pattern.length : null;
+    const seconds = Math.round(questions.reduce((n, q) => n + (each ?? (q.type === 'ESSAY' ? ESSAY_SECONDS : SECONDS_PER_QUESTION)), 0));
+    const exam = await this.prisma.learnExam.create({
+      data: { childId, day, subject: dto.subject, mode: 'MOCK', questions: questions as unknown as Prisma.InputJsonValue, endsAt: new Date(Date.now() + seconds * 1000) },
+    });
+    return { id: exam.id, title: `Like ${past.title}`, mode: 'MOCK', seconds, wanted: pattern.length, questions: paper(questions) };
   }
 
   /** Published examination papers for this class, with this child's earlier attempts. */

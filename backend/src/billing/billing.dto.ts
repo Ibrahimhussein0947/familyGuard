@@ -1,4 +1,5 @@
-import { IsBoolean, IsIn, IsInt, IsNumber, IsString, Length, Matches, Max, Min } from 'class-validator';
+import { Type } from 'class-transformer';
+import { IsBoolean, IsIn, IsInt, IsNumber, IsOptional, IsString, IsUUID, Length, Matches, Max, MaxLength, Min } from 'class-validator';
 import { ReasonDto } from '../admin/admin.dto';
 
 export const METHODS = ['CASH', 'BANK', 'MOBILE_MONEY', 'CARD', 'OTHER'] as const;
@@ -19,4 +20,24 @@ export class PlanEditDto extends ReasonDto {
   @Matches(/^[A-Z]{3}$/) currency: string;
   @IsInt() @Min(1) @Max(1000) maxChildren: number;
   @IsBoolean() active: boolean;
+}
+
+export const KINDS = ['TELEBIRR', 'CBE', 'BANK', 'OTHER'] as const;
+
+export class PaymentMethodDto {
+  @IsOptional() @IsUUID() id?: string;
+  @IsIn(KINDS) kind: (typeof KINDS)[number];
+  @IsString() @Length(2, 60) name: string;
+  @IsString() @Length(2, 80) accountName: string;
+  @Matches(/^[0-9A-Za-z+ -]{4,40}$/, { message: 'Enter the account or phone number' }) accountNumber: string;
+  @IsOptional() @IsString() @MaxLength(300) instructions?: string;
+  @IsBoolean() active: boolean;
+}
+
+/** Sent as a form with the receipt file, so numbers arrive as text. */
+export class ClaimDto {
+  @IsString() @Length(1, 30) planCode: string;
+  @Type(() => Number) @IsInt() @Min(1) @Max(12) months: number;
+  @IsUUID() methodId: string;
+  @Matches(/^[0-9A-Za-z -]{6,40}$/, { message: 'Enter the transaction number from your receipt' }) transactionNo: string;
 }

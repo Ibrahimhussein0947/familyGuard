@@ -12,13 +12,17 @@ import { nextSkill } from './diagnosis';
 import { Label, markSkills, skillProgress } from './skill-progress';
 import { AskDto, PracticeDto, ReportDto } from './learn.dto';
 import { ALL_GRADES, bankQuestions, PRACTICE_QUESTIONS, Question, shuffle, Subject, SUBJECT_NAMES, SUBJECTS, TOPICS } from './lessons';
-import { MIXED } from './mastery';
+import { difficultyOrder, MIXED } from './mastery';
 import { bestPassages, mentioning, reference } from './passages';
+import { MeaningSearch } from './meaning';
 import { askMessage, askSystem, parseQuestions, practiceSystem, mustBeEnglish } from './tutor';
 
 export const ASKS_PER_DAY = 20;
 export const SETS_PER_DAY = 20;
 export const PASS_MARK = 4;
+
+/** At most this many of a set go back to a skill from another topic, so the set is still about the topic chosen. */
+const STEP_BACK = 2;
 
 @Injectable()
 export class LearnService {
@@ -26,6 +30,7 @@ export class LearnService {
     private readonly prisma: PrismaService, private readonly access: AccessService, private readonly academic: AcademicService,
     private readonly notifications: NotificationsService,
     @Optional() @Inject(AI_CLIENT) private readonly ai: TextWriter | null,
+    private readonly meaning: MeaningSearch,
   ) {}
 
   private async pupil(childId: string) {
@@ -88,33 +93,57 @@ export class LearnService {
   /** Only what staff approved for this class and subject. */
   private approved(grade: number, subject: string, only: Prisma.LearningPassageWhereInput, take: number) {
     // newest first, so a newly published book is preferred to the one it updates
-    return this.prisma.learningPassage.findMany({ where: { grade, subject, status: 'APPROVED', ...only }, orderBy: { createdAt: 'desc' }, take, select: { topic: true, source: true, chapter: true, page: true, text: true } });
+    return this.prisma.learningPassage.findMany({ where: { grade, subject, status: 'APPROVED', ...only }, orderBy: { createdAt: 'desc' }, take, select: { id: true, topic: true, source: true, chapter: true, page: true, text: true } });
   }
 
-  private async matching(grade: number, subject: string, question: string) {
-    return bestPassages(question, await this.approved(grade, subject, mentioning(question), 5000));
+  /** Passages that mean what was asked come first, then ones sharing its words. The meaning model reads English only. */
+  private async matching(grade: number, subject: string, question: string, language: string) {
+    const [close, words] = await Promise.all([
+      language === 'en' ? this.meaning.find(grade, subject, question) : [],
+      this.approved(grade, subject, mentioning(question), 5000).then((found) => bestPassages(question, found)),
+    ]);
+    return [...close, ...words.filter((w) => !close.some((c) => c.id === w.id))].slice(0, 3);
   }
 
-  /** Five questions from the reviewed bank for this topic and language, or null when it does not have five yet. */
-  private async fromBank(childId: string, day: Date, grade: number, dto: PracticeDto): Promise<(Question & { label: Label | null })[] | null> {
-    const rows = await this.prisma.learningQuestion.findMany({
-      where: { grade, subject: dto.subject, topic: dto.topic, language: dto.language, status: 'APPROVED', live: true, hasFigure: false, answerStatus: { not: 'UNVERIFIED' }, type: { in: ['MULTIPLE_CHOICE', 'TRUE_FALSE'] } },
-    });
+  /**
+   * Five questions from the reviewed bank for this topic and language, or null when it does not have five yet. Where the pupil
+   * struggles with a skill that needs one from another topic, a couple of the five are from that one (`from` names it).
+   */
+  private async fromBank(childId: string, day: Date, grade: number, dto: PracticeDto): Promise<(Question & { label: Label | null; from?: string })[] | null> {
+    const bank = { subject: dto.subject, language: dto.language, status: 'APPROVED', live: true, hasFigure: false, answerStatus: { not: 'UNVERIFIED' }, type: { in: ['MULTIPLE_CHOICE', 'TRUE_FALSE'] } };
+    const rows = await this.prisma.learningQuestion.findMany({ where: { ...bank, grade, topic: dto.topic } });
     if (rows.length < PRACTICE_QUESTIONS) return null;
     // only a skill a reviewer has approved is allowed to say anything about a child
     const skills = await this.prisma.skill.findMany({ where: { subject: dto.subject, status: 'APPROVED' }, select: { id: true, position: true, needs: { select: { needsId: true } } } });
     const approved = new Set(skills.map((s) => s.id));
+    const nodes = skills.map((s) => ({ id: s.id, position: s.position, needs: s.needs.map((n) => n.needsId) }));
+    const here = new Set(rows.flatMap((q) => q.skillId ?? []));
+    // everything this topic's skills need, directly or through others, that the topic itself has no questions for
+    const needed = new Set<string>();
+    const next = [...here];
+    while (next.length) {
+      const at = next.pop(); // taken off here, not inside find(): with no approved skills that would never run
+      for (const id of nodes.find((n) => n.id === at)?.needs ?? []) if (!needed.has(id)) { needed.add(id); next.push(id); }
+    }
+    const outside = [...needed].filter((id) => approved.has(id) && !here.has(id));
+    // an earlier class's questions count too: that is often where the gap is
+    const earlier = outside.length ? await this.prisma.learningQuestion.findMany({ where: { ...bank, grade: { lte: grade }, skillId: { in: outside } } }) : [];
     // questions on the skill the child needs now go first; the rest of the set is the topic as usual
-    const target = nextSkill(skills.map((s) => ({ id: s.id, position: s.position, needs: s.needs.map((n) => n.needsId) })),
-      await skillProgress(this.prisma, childId, dto.subject), new Set(rows.flatMap((q) => q.skillId ?? [])), day.getTime());
-    const mixed = shuffle(rows, Math.random);
-    const picked = [...mixed.filter((q) => target && q.skillId === target), ...mixed.filter((q) => !target || q.skillId !== target)].slice(0, PRACTICE_QUESTIONS);
+    const target = nextSkill(nodes, await skillProgress(this.prisma, childId, dto.subject), new Set([...here, ...earlier.flatMap((q) => q.skillId ?? [])]), day.getTime(), here);
+    const back = shuffle(earlier.filter((q) => q.skillId === target), Math.random).slice(0, STEP_BACK);
+    const last = await this.prisma.learnSet.findMany({
+      where: { childId, kind: 'PRACTICE', subject: dto.subject, topic: dto.topic, correct: { not: null } }, orderBy: { createdAt: 'desc' }, take: 2, select: { correct: true },
+    });
+    const order = difficultyOrder(last.map((s) => ({ correct: s.correct!, of: PRACTICE_QUESTIONS })));
+    const place = (q: { skillId: string | null; difficulty: string }) => (target && q.skillId === target ? 0 : 10) + (order ? order.indexOf(q.difficulty) : 0);
+    // shuffled first, so questions of equal standing still change from set to set
+    const picked = [...back, ...shuffle(rows, Math.random).sort((a, b) => place(a) - place(b)).slice(0, PRACTICE_QUESTIONS - back.length)];
     return picked.map((q) => {
       // the mistake labels go by position, so they are moved together with the options
       const places = q.options.map((_, i) => i);
       const order = q.type === 'TRUE_FALSE' ? places : shuffle(places, Math.random);
       const label: Label | null = q.skillId && approved.has(q.skillId) ? { questionId: q.id, skillId: q.skillId, language: dto.language, mistakes: order.map((i) => q.optionMistakes[i] ?? '') } : null;
-      return { text: q.text, options: order.map((i) => q.options[i]), answer: order.indexOf(q.answerIndex!), why: q.explanation, label };
+      return { text: q.text, options: order.map((i) => q.options[i]), answer: order.indexOf(q.answerIndex!), why: q.explanation, label, ...(back.includes(q) && { from: q.topic }) };
     });
   }
 
@@ -195,7 +224,7 @@ export class LearnService {
         ...(reviewed?.some((q) => q.label) && { labels: reviewed.map((q) => q.label) as unknown as Prisma.InputJsonValue }),
       },
     });
-    return { id: set.id, fromAi: !!written, reviewed: !!reviewed, topic, questions: questions.map((q) => ({ text: q.text, options: q.options })) };
+    return { id: set.id, fromAi: !!written, reviewed: !!reviewed, topic, stepBack: reviewed?.find((q) => q.from)?.from ?? null, questions: questions.map((q) => ({ text: q.text, options: q.options })) };
   }
 
   /** One try per set. Enough right answers earn extra time, within the same daily cap as the sums quiz. */
@@ -232,9 +261,13 @@ export class LearnService {
     mustBeEnglish(this.ai, dto.language);
     const history = dto.history ?? [];
     // a short reply such as "yes" says nothing about the subject, so the earlier questions help choose the material
-    const found = await this.matching(grade, dto.subject, [...history.map((t) => t.question), dto.question].join(' '));
+    const found = await this.matching(grade, dto.subject, [...history.map((t) => t.question), dto.question].join(' '), dto.language);
     const { weakest } = await this.report(childId, day);
-    const system = askSystem(grade, dto.subject, dto.language, dto.level, dto.style, weakest?.subject === dto.subject ? [weakest.topic] : [], await this.repeated(childId, dto.subject));
+    const hard = weakest?.subject === dto.subject ? [weakest.topic] : [];
+    const mistakes = await this.repeated(childId, dto.subject);
+    // with nothing noted yet the AI would make mistakes up, so no question is spent on it
+    if (dto.mode === 'MISTAKES' && !hard.length && !mistakes.length) throw new ConflictException('No repeated mistakes are noted in this subject yet. Practise a few sets first.');
+    const system = askSystem(grade, dto.subject, dto.language, dto.level, dto.style, hard, mistakes, dto.mode);
     const answer = await this.ai.write(system + reference(found), askMessage(dto.question, history), 2000);
     if (!answer) throw new ServiceUnavailableException('The tutor could not answer just now. Try again.');
     // only that a question was asked is kept, never its words

@@ -68,6 +68,36 @@ class ApiClient {
     return res.bodyBytes;
   }
 
+  /// A form with one file. Signs in again once, like [request], and allows time for a slow connection.
+  Future<dynamic> upload(String path, {required Map<String, String> fields, required String fileField, required List<int> bytes, required String fileName}) async {
+    await _ensureLoaded();
+    Future<http.Response> send() async {
+      final req = http.MultipartRequest('POST', Uri.parse('$base$path'))
+        ..headers['accept'] = 'application/json'
+        ..fields.addAll(fields)
+        ..files.add(http.MultipartFile.fromBytes(fileField, bytes, filename: fileName));
+      if (_tokens != null) req.headers['authorization'] = 'Bearer ${_tokens!.access}';
+      try {
+        return await http.Response.fromStream(await _http.send(req).timeout(const Duration(seconds: 90)));
+      } on TimeoutException {
+        throw ApiException(0, tr('The server took too long to respond. Check your connection.'));
+      } on http.ClientException {
+        throw ApiException(0, tr('Cannot reach the server. Check your connection.'));
+      }
+    }
+
+    var res = await send();
+    if (res.statusCode == 401 && _tokens != null) {
+      if (await _refresh()) {
+        res = await send();
+      } else {
+        await _expire();
+        throw ApiException(401, tr('Your session has expired. Please log in again.'));
+      }
+    }
+    return _decode(res);
+  }
+
   Future<dynamic> request(String method, String path,
       {Object? body, Map<String, String>? query, Map<String, String>? headers, bool auth = true}) async {
     await _ensureLoaded();

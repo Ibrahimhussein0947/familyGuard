@@ -26,6 +26,19 @@ export function topicLevels(results: Result[]) {
   });
 }
 
+/**
+ * Which difficulty to ask first on a topic, from its latest scored sets (newest first): harder after success, easier after
+ * struggle. Null before the first set, when nothing is known.
+ */
+export function difficultyOrder(latest: { correct: number; of: number }[]): string[] | null {
+  const recent = latest.slice(0, 2);
+  const of = recent.reduce((n, r) => n + r.of, 0);
+  if (!of) return null;
+  const pct = (100 * recent.reduce((n, r) => n + r.correct, 0)) / of;
+  if (pct >= 80) return ['HARD', 'MEDIUM', 'EASY'];
+  return pct < 60 ? ['EASY', 'MEDIUM', 'HARD'] : ['MEDIUM', 'EASY', 'HARD'];
+}
+
 /** Topics done at least twice in this period that scored clearly higher than in the period before. */
 export function improved(now: Result[], before: Result[]) {
   return topicLevels(now).filter((t) => {

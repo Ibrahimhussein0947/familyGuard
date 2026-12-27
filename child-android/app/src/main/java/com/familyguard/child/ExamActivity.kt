@@ -66,6 +66,14 @@ class ExamActivity : LearnScreen() {
             levels[difficulty.selectedItemPosition]?.let { body.put("difficulty", it) }
             call("POST", "/device/learn/exams", body) { showPaper(it) }
         })
+        col.addView(Ui.heading(this, "Exam like last year's"))
+        note("New questions in the same mix of topics as the latest past paper, with a time limit.")
+        for (s in subjects) {
+            col.addView(Ui.button(this, "${subjectName(s)} like last year", Ui.Kind.QUIET) {
+                val language = getSharedPreferences("learn", MODE_PRIVATE).getString("language", "en")
+                call("POST", "/device/learn/exams/like-past", JSONObject().put("subject", s).put("language", language)) { showPaper(it) }
+            })
+        }
         val checks = data.optJSONArray("checkSubjects")
         if (checks != null && checks.length() > 0) {
             col.addView(Ui.heading(this, "Check what I know"))

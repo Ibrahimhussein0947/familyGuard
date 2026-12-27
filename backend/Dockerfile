@@ -45,8 +45,9 @@ FROM base AS speech
 RUN apt-get update && apt-get install -y --no-install-recommends python3 python3-venv && rm -rf /var/lib/apt/lists/*
 # av 17 and later no longer work with this faster-whisper
 RUN python3 -m venv /opt/speech && /opt/speech/bin/pip install --no-cache-dir faster-whisper==1.2.1 "av<17" pillow
+# setuptools and pip are not used at run time, and the venv's old setuptools fails the image scan
 RUN /opt/speech/bin/python -c "from faster_whisper import download_model; download_model('base', output_dir='/opt/speech/model')" \
-    && /opt/speech/bin/pip uninstall -y pip
+    && /opt/speech/bin/pip uninstall -y setuptools pip
 
 # 4) runtime
 FROM base AS runtime

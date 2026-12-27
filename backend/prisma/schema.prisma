@@ -298,6 +298,14 @@ model FamilyAccount {
    */
   supportAccessUntil DateTime? @map("support_access_until") @db.Timestamptz(6)
 
+  /// Learn membership is paid until this time; the invite fields give the inviting family free days once.
+  learnUntil        DateTime? @map("learn_until") @db.Timestamptz(6)
+  inviteCode        String?   @unique @map("invite_code") @db.VarChar(12)
+  invitedByFamilyId String?   @map("invited_by_family_id") @db.Uuid
+  inviteRewardedAt  DateTime? @map("invite_rewarded_at") @db.Timestamptz(6)
+
+  @@index([invitedByFamilyId])
+
   /**
    * Set by the owner: until this time staff may change limits, app blocks, bedtime and website rules (never location, camera or calls).
    */
@@ -312,6 +320,7 @@ model FamilyAccount {
   cameras       Camera[]
   subscriptions Subscription[]
   auditLogs     AuditLog[]
+  paymentClaims PaymentClaim[]
 
   @@index([ownerId])
   @@map("family_accounts")
@@ -346,6 +355,8 @@ model ChildProfile {
   removalPinHash         String?          @map("removal_pin_hash") // PBKDF2 hash, never the password itself
   removalPinIterations   Int?             @map("removal_pin_iterations")
   removalPinSetAt        DateTime?        @map("removal_pin_set_at") @db.Timestamptz(6)
+  /// When the child last asked a parent for Learn membership.
+  learnAskedAt           DateTime?        @map("learn_asked_at") @db.Timestamptz(6)
   trustedContactsOnly    Boolean          @default(false) @map("trusted_contacts_only") // young-child mode: calls and messages only with approved numbers
   supportBreakUntil      DateTime?        @map("support_break_until") @db.Timestamptz(6) // staff gave this child a break from schedules and limits until then
   quizEnabled            Boolean          @default(false) @map("quiz_enabled") // "Answer to unlock": questions can earn extra minutes
@@ -365,6 +376,8 @@ model ChildProfile {
   learnDocs              LearnDoc[]
   learnViewed            LearnViewed[]
   learnWish              LearnWish?
+  learnTarget            LearnTarget?
+  learnCards             LearnCard[]
   learnSteps             LearnStep[]
   uploadsEnabled         Boolean          @default(false) @map("uploads_enabled") // a parent's consent to homework photos and documents
   learnBadges            LearnBadge[]
@@ -1308,6 +1321,45 @@ model Payment {
   @@map("payments")
 }
 
+/// An account staff ask parents to pay into.
+model PaymentMethod {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  kind          String   @db.VarChar(20) // TELEBIRR, CBE, BANK, OTHER
+  name          String   @db.VarChar(60)
+  accountName   String   @map("account_name") @db.VarChar(80)
+  accountNumber String   @map("account_number") @db.VarChar(40)
+  instructions  String?  @db.VarChar(300)
+  active        Boolean  @default(true)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@map("payment_methods")
+}
+
+/// A parent's word that they paid, with the receipt. Nothing turns on until staff approve it.
+model PaymentClaim {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  familyId      String    @map("family_id") @db.Uuid
+  planCode      String    @map("plan_code") @db.VarChar(30)
+  months        Int       @db.SmallInt
+  amountCents   Int       @map("amount_cents")
+  methodKind    String    @map("method_kind") @db.VarChar(20)
+  paidTo        String    @map("paid_to") @db.VarChar(160) // the account as it was when they paid
+  transactionNo String    @map("transaction_no") @db.VarChar(40)
+  receipt       Bytes
+  receiptMime   String    @map("receipt_mime") @db.VarChar(40)
+  status        String    @default("PENDING") @db.VarChar(10) // PENDING, APPROVED, REJECTED
+  reason        String?   @db.VarChar(200)
+  reviewedBy    String?   @map("reviewed_by") @db.Uuid
+  reviewedAt    DateTime? @map("reviewed_at") @db.Timestamptz(6)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  family FamilyAccount @relation(fields: [familyId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+  @@index([familyId])
+  @@map("payment_claims")
+}
+
 /// A checkout started in the parent app; paid_at is set only when the provider confirms it.
 model PaymentOrder {
   id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
@@ -1412,11 +1464,23 @@ model LearningPassage {
   resourceId String?   @map("resource_id") @db.Uuid // set when publishing an uploaded resource made it
 
   pictures PictureLesson[]
+  vector   PassageVector?
 
   @@unique([grade, subject, textHash])
   @@index([status, grade, subject])
   @@index([resourceId])
   @@map("learning_passages")
+}
+
+// What a passage means, as numbers. Made by a local model; remade when the text or the model changes.
+model PassageVector {
+  passageId String  @id @map("passage_id") @db.Uuid
+  key       String  @db.VarChar(160) // model and text hash it was made from
+  vector    Float[]
+
+  passage LearningPassage @relation(fields: [passageId], references: [id], onDelete: Cascade)
+
+  @@map("passage_vectors")
 }
 
 /// The managed question bank. Only APPROVED questions reach a child.
@@ -1526,6 +1590,7 @@ model LearningQuestion {
   /// One mistake id, or empty, for each option. A database trigger clears it when the options or the right answer change.
   optionMistakes String[] @default([]) @map("option_mistakes")
   skill        Skill?    @relation(fields: [skillId], references: [id], onDelete: SetNull)
+  cards        LearnCard[]
 
   @@index([status, grade, subject, topic])
   @@index([resourceId])
@@ -1755,6 +1820,36 @@ model LearnWish {
   child ChildProfile @relation(fields: [childId], references: [id], onDelete: Cascade)
 
   @@map("learn_wishes")
+}
+
+/// A goal with a date; the weeks towards it are worked out when asked for.
+model LearnTarget {
+  childId String   @id @map("child_id") @db.Uuid
+  grade   Int      @db.SmallInt
+  subject String   @db.VarChar(40)
+  topic   String   @db.VarChar(80)
+  by      DateTime @db.Date
+  since   DateTime @db.Date
+
+  child ChildProfile @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@map("learn_targets")
+}
+
+/// Where a flashcard stands for a child: how many times running it was known, and when it comes back.
+model LearnCard {
+  childId    String   @map("child_id") @db.Uuid
+  questionId String   @map("question_id") @db.Uuid
+  box        Int      @db.SmallInt
+  due        DateTime @db.Date
+  first      DateTime @db.Date
+
+  child    ChildProfile     @relation(fields: [childId], references: [id], onDelete: Cascade)
+  question LearningQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@id([childId, questionId])
+  @@index([questionId])
+  @@map("learn_cards")
 }
 
 /// The review history of a resource.

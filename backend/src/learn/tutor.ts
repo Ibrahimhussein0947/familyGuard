@@ -29,6 +29,15 @@ export const STYLES = {
 } as const;
 export type Style = keyof typeof STYLES;
 
+/** The ready-made buttons. Each one changes how this conversation is run. */
+export const MODES = {
+  TEACH: 'Teach the topic from the very beginning, one small step at a time. Give only the next step, then ask one question and wait for the answer before going on.',
+  TEST: 'Test the pupil. Ask one question at a time and do not explain first. After each answer say whether it was right and why in a sentence or two, then ask the next, a little harder after a right answer and easier after a wrong one. After five questions say what to practise.',
+  COMPARE: 'Compare the things the pupil names: what is the same, what is different, and one example of each. Then ask one question that checks they can tell them apart.',
+  MISTAKES: 'Help with the mistakes and hard topics listed here, one at a time: show where the thinking goes wrong with a small example, then ask the pupil to try one.',
+} as const;
+export type Mode = keyof typeof MODES;
+
 export interface Turn { question: string; answer: string }
 
 /** A local model writes nonsense in Amharic and Afaan Oromo, so it is not asked to. */
@@ -36,13 +45,13 @@ export function mustBeEnglish(ai: { local?: boolean }, language: Lang) {
   if (ai.local && language !== 'en') throw new ServiceUnavailableException('The tutor can only answer in English for now. Choose English.');
 }
 
-export const askSystem = (grade: number, subject: Subject, lang: Lang, level: Level = 'INTERMEDIATE', style?: Style, hard: string[] = [], mistakes: string[] = []) =>
-  `${rules(grade, subject, lang)} Teach the child to work it out: explain the idea, show one similar worked example, then end with one short question ` +
-  `that checks they understood. When the child replies to your question, say what was right, gently explain any misunderstanding, ` +
-  `then give one more exercise, or say clearly that they have understood it. ` +
-  `Do not simply hand over the final answer to homework. ${LEVELS[level]} ${style ? `${STYLES[style]} ` : ''}` +
+export const askSystem = (grade: number, subject: Subject, lang: Lang, level: Level = 'INTERMEDIATE', style?: Style, hard: string[] = [], mistakes: string[] = [], mode?: Mode) =>
+  `${rules(grade, subject, lang)} Answer the question directly: give the answer in the first sentence, then explain briefly how it comes about, ` +
+  `with one short example when it helps. For a calculation, give the result and then the steps. Do not hold the answer back or make the child guess it first. ` +
+  `${LEVELS[level]} ${style ? `${STYLES[style]} ` : ''}` +
   (hard.length ? `In practice the pupil has found these topics hard: ${hard.join(', ')}. ` : '') +
   (mistakes.length ? `The pupil keeps making these mistakes, so watch for them and help kindly, without naming them as faults: ${mistakes.join('; ')}. ` : '') +
+  (mode ? `The pupil pressed a button, and this comes before the way of teaching described above: ${MODES[mode]} ` : '') +
   `Plain text, no markdown, at most 150 words.`;
 
 /** The earlier turns come from the phone, which keeps them only while the lesson is open. */

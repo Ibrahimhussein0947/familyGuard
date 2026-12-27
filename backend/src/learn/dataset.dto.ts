@@ -47,6 +47,10 @@ export class ResourceInfoDto {
   @blank() @IsOptional() @IsString() @Length(1, 30_000) notes?: string;
 }
 
+export class LinkDto extends ResourceInfoDto {
+  @IsString() @Length(8, 1000) url: string;
+}
+
 export class FolderDto {
   @Type(() => Number) @IsIn(ALL_GRADES as unknown as number[]) grade: number;
   @IsString() @Length(2, 60) name: string;

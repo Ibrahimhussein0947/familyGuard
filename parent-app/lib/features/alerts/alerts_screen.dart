@@ -172,6 +172,7 @@ class _AlertsState extends ConsumerState<AlertsScreen> {
                           ref.invalidate(notificationsProvider);
                         }
                         if (a.type == 'TIME_REQUEST' && context.mounted) context.push('/requests');
+                        if (a.kind == 'LEARN_REQUEST' && context.mounted) context.push('/plan');
                         if (a.type == 'DEVICE_DISCONNECTED' && a.deviceId != null && context.mounted) context.push('/find/${a.deviceId}');
                         if ((a.kind == 'REMOVAL_REQUEST' || a.kind == 'PROTECTION_LOST') && context.mounted) {
                           if (a.childId != null) ref.read(selectedChildIdProvider.notifier).state = a.childId;

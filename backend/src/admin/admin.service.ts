@@ -247,7 +247,8 @@ export class AdminService {
   async setPlan(actor: AuthUser, familyId: string, planCode: string, reason: string, ip: string | null) {
     const [family, plan] = await Promise.all([
       this.prisma.familyAccount.findUnique({ where: { id: familyId }, select: { id: true } }),
-      this.prisma.subscriptionPlan.findFirst({ where: { code: planCode, active: true } }),
+      // Learn membership is not a family plan: it is added by recording a payment
+      this.prisma.subscriptionPlan.findFirst({ where: { code: planCode, active: true, NOT: { code: 'LEARN' } } }),
     ]);
     if (!family) throw new NotFoundException('No such family');
     if (!plan) throw new BadRequestException('No such plan');

@@ -205,6 +205,21 @@ class _DashboardState extends ConsumerState<_Dashboard> {
           ]),
         ),
       ],
+      if (d['target'] != null) ...[
+        const SizedBox(height: 12),
+        SectionCard(
+          icon: Icons.flag_rounded,
+          title: tr('Your child\'s goal'),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text('${_subject(d['target']['subject'])}: ${d['target']['topic']} · ${d['target']['by']}'),
+            const SizedBox(height: 8),
+            LinearProgressIndicator(value: (d['target']['done'] as int) / (d['target']['total'] as int)),
+            if (d['target']['bySkill'] == true) Text(tr('{done} of {total} skills learned', {'done': d['target']['done'], 'total': d['target']['total']})),
+            if (d['target']['state'] == 'REACHED') Text(tr('Goal reached')),
+            if (d['target']['state'] == 'PASSED') Text(tr('The date has passed')),
+          ]),
+        ),
+      ],
       const SizedBox(height: 12),
       SectionCard(
         icon: Icons.assignment_turned_in_rounded,

@@ -40,9 +40,23 @@ COPY prisma ./prisma
 # the generated Prisma client lives in node_modules/.prisma and is produced in the build stage
 COPY --from=build /app/node_modules/.prisma ./node_modules/.prisma
 
+# 3b) speech to text for videos and recordings, with its model inside, so nothing is downloaded while the server runs
+FROM base AS speech
+RUN apt-get update && apt-get install -y --no-install-recommends python3 python3-venv && rm -rf /var/lib/apt/lists/*
+# av 17 and later no longer work with this faster-whisper
+RUN python3 -m venv /opt/speech && /opt/speech/bin/pip install --no-cache-dir faster-whisper==1.2.1 "av<17" pillow
+# setuptools and pip are not used at run time, and the venv's old setuptools fails the image scan
+RUN /opt/speech/bin/python -c "from faster_whisper import download_model; download_model('base', output_dir='/opt/speech/model')" \
+    && /opt/speech/bin/pip uninstall -y setuptools pip
+
 # 4) runtime
 FROM base AS runtime
 ENV NODE_ENV=production PORT=3000
+# transcripts (scripts/transcribe.py); setting WHISPER_PYTHON to nothing turns them off
+ENV WHISPER_PYTHON=/opt/speech/bin/python WHISPER_MODEL=/opt/speech/model HF_HUB_OFFLINE=1
+RUN apt-get update && apt-get install -y --no-install-recommends python3 && rm -rf /var/lib/apt/lists/*
+COPY --from=speech /opt/speech /opt/speech
+COPY scripts/transcribe.py ./scripts/
 COPY --from=prod-deps /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
 COPY package.json ./

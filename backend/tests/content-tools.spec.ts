@@ -18,6 +18,69 @@ describe('content tools', () => {
     return auth((await ctx.http().post('/v1/admin/login').send({ email: p.email, password: PASSWORD }).expect(200)).body.accessToken);
   };
 
+  it('asks harder questions after success and easier ones after struggle', async () => {
+    const admin = await staff('ADMIN');
+    const f = await familyWithDevice(ctx);
+    const topic = 'Decimals';
+    const marker = `Level ${Date.now()}`;
+    const base = { grade: 5, subject: 'math', topic, language: 'en', type: 'MULTIPLE_CHOICE', options: ['right', 'wrong', 'other'], answerIndex: 0, explanation: 'Because.' };
+    for (const difficulty of ['EASY', 'HARD']) {
+      for (let i = 0; i < 5; i++) await ctx.http().post('/v1/admin/learning/questions').set(admin).send({ ...base, difficulty, text: `${marker} ${difficulty} ${i}` }).expect(201);
+    }
+    await ctx.prisma.learningQuestion.updateMany({ where: { text: { startsWith: marker } }, data: { status: 'APPROVED' } });
+    await ctx.http().put(`/v1/children/${f.child.id}/extras`).set(auth(f.parent.token)).send({ learnEnabled: true }).expect(200);
+    await ctx.http().put('/v1/device/learn/grade').set(f.deviceAuth).send({ grade: 5 }).expect(200);
+
+    const practise = async () => (await ctx.http().post('/v1/device/learn/practice').set(f.deviceAuth).send({ subject: 'math', topic, language: 'en' }).expect(201)).body;
+    const levels = (set: { questions: { text: string }[] }) => set.questions.map((q) => q.text.split(' ')[2]);
+    const answer = async (set: { id: string }, right: boolean) => {
+      const saved = await ctx.prisma.learnSet.findUniqueOrThrow({ where: { id: set.id } });
+      const answers = saved.answers.map((a) => (right ? a : (a + 1) % 3));
+      await ctx.http().post(`/v1/device/learn/practice/${set.id}/answers`).set(f.deviceAuth).send({ answers }).expect(200);
+    };
+
+    await answer(await practise(), true);
+    const after = await practise();
+    expect(levels(after)).toEqual(Array(5).fill('HARD'));
+    await answer(after, false); // half right over the last two sets
+    expect(levels(await practise())).toEqual(Array(5).fill('EASY'));
+    await ctx.prisma.learningQuestion.deleteMany({ where: { text: { startsWith: marker } } });
+  });
+
+  it('takes a pupil back to a skill from another topic and class when theirs needs it', async () => {
+    const f = await familyWithDevice(ctx);
+    const by = f.child.id; // any id will do for who wrote it
+    const mark = `Back ${Date.now()}`;
+    const skill = (grade: number, topic: string, code: string, needs: string[]) => ctx.prisma.skill.create({
+      data: { grade, subject: 'math', topic, code: `${code}${Date.now() % 1e8}`, name: { en: topic }, status: 'APPROVED', createdBy: by, needs: { create: needs.map((needsId) => ({ needsId })) } },
+    });
+    const times = await skill(5, 'Multiplication and division', 'T', []);
+    const circles = await skill(8, 'Circles', 'C', [times.id]);
+    const add = (grade: number, topic: string, skillId: string, i: number) => ctx.prisma.learningQuestion.create({
+      data: { grade, subject: 'math', topic, skillId, difficulty: 'EASY', type: 'MULTIPLE_CHOICE', text: `${mark} ${topic} ${i}`, options: ['right', 'wrong'], answerIndex: 0, explanation: 'Because.', status: 'APPROVED', createdBy: by },
+    });
+    for (let i = 0; i < 5; i++) await add(8, 'Circles', circles.id, i);
+    for (let i = 0; i < 3; i++) await add(5, times.topic, times.id, i);
+    try {
+      await ctx.http().put(`/v1/children/${f.child.id}/extras`).set(auth(f.parent.token)).send({ learnEnabled: true }).expect(200);
+      await ctx.http().put('/v1/device/learn/grade').set(f.deviceAuth).send({ grade: 8 }).expect(200);
+      const practise = async () => (await ctx.http().post('/v1/device/learn/practice').set(f.deviceAuth).send({ subject: 'math', topic: 'Circles', language: 'en' }).expect(201)).body;
+
+      const first = await practise();
+      expect(first.stepBack).toBeNull();
+      const wrong = (await ctx.prisma.learnSet.findUniqueOrThrow({ where: { id: first.id } })).answers.map((a) => 1 - a);
+      await ctx.http().post(`/v1/device/learn/practice/${first.id}/answers`).set(f.deviceAuth).send({ answers: wrong }).expect(200);
+
+      const after = await practise();
+      expect(after.stepBack).toBe('Multiplication and division');
+      expect(after.questions.filter((q: { text: string }) => q.text.includes('Multiplication'))).toHaveLength(2);
+      expect(after.questions).toHaveLength(5);
+    } finally {
+      await ctx.prisma.learningQuestion.deleteMany({ where: { text: { startsWith: mark } } });
+      await ctx.prisma.skill.deleteMany({ where: { id: { in: [circles.id, times.id] } } });
+    }
+  });
+
   it('keeps page numbers and skips empty pages of a PDF', () => {
     expect(pagesToDocument(['One', '  ', 'Three'])).toBe('[page 1]\nOne\n[page 3]\nThree');
   });

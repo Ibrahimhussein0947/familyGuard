@@ -1,10 +1,11 @@
 import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomInt } from 'node:crypto';
 import { AuditService } from '../common/audit.service';
 import { PrismaService } from '../common/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { extendPlan } from './billing.service';
+import { extendLearn, LEARN_PLAN, learnPlan, MAX_REWARDS, REWARD_DAYS } from './learn-membership';
 import { TelebirrClient } from './telebirr.client';
 
 /** A parent buying a plan. Money goes from the parent to the merchant account inside Telebirr; this only learns the result. */
@@ -27,7 +28,7 @@ export class CheckoutService {
     const family = await this.ownedFamily(userId);
     const [plans, current] = await Promise.all([
       this.prisma.subscriptionPlan.findMany({
-        where: { active: true, priceCents: { gt: 0 }, currency: 'ETB' }, orderBy: { priceCents: 'asc' },
+        where: { active: true, code: { not: LEARN_PLAN }, priceCents: { gt: 0 }, currency: 'ETB' }, orderBy: { priceCents: 'asc' },
         select: { code: true, name: true, priceCents: true, maxChildren: true },
       }),
       this.prisma.subscription.findFirst({
@@ -36,6 +37,45 @@ export class CheckoutService {
       }),
     ]);
     return { available: this.telebirr.configured(), plans, current: current && { name: current.plan.name, until: current.currentPeriodEnd } };
+  }
+
+  /** What the owner sees about Learn membership and their invites. */
+  async learn(userId: string) {
+    const family = await this.ownedFamily(userId);
+    const [plan, rewards] = await Promise.all([
+      learnPlan(this.prisma),
+      this.prisma.familyAccount.count({ where: { invitedByFamilyId: family.id, inviteRewardedAt: { not: null } } }),
+    ]);
+    return {
+      required: !!plan, priceCents: plan?.priceCents ?? null, available: this.telebirr.configured(),
+      until: family.learnUntil && family.learnUntil > new Date() ? family.learnUntil : null,
+      inviteCode: family.inviteCode ?? (await this.newInviteCode(family.id)),
+      canEnterCode: !family.invitedByFamilyId && !(await this.hasPaidLearn(family.id)),
+      rewards: Math.min(rewards, MAX_REWARDS), rewardDays: REWARD_DAYS, maxRewards: MAX_REWARDS,
+    };
+  }
+
+  private async newInviteCode(familyId: string) {
+    // no 0, O, 1 or I: the code is read out and typed by hand
+    const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    const code = Array.from({ length: 8 }, () => letters[randomInt(letters.length)]).join('');
+    await this.prisma.familyAccount.updateMany({ where: { id: familyId, inviteCode: null }, data: { inviteCode: code } });
+    return (await this.prisma.familyAccount.findUniqueOrThrow({ where: { id: familyId } })).inviteCode!;
+  }
+
+  private async hasPaidLearn(familyId: string) {
+    return !!(await this.prisma.payment.findFirst({ where: { familyId, planCode: LEARN_PLAN, voidedAt: null }, select: { id: true } }));
+  }
+
+  /** A new family says who invited it, once, before it first pays. */
+  async useInvite(userId: string, code: string) {
+    const family = await this.ownedFamily(userId);
+    const inviter = await this.prisma.familyAccount.findUnique({ where: { inviteCode: code.trim().toUpperCase() } });
+    if (!inviter || inviter.ownerId === userId || inviter.invitedByFamilyId === family.id) throw new BadRequestException('That invite code cannot be used.');
+    if (await this.hasPaidLearn(family.id)) throw new BadRequestException('A code can only be added before the first payment.');
+    const done = await this.prisma.familyAccount.updateMany({ where: { id: family.id, invitedByFamilyId: null }, data: { invitedByFamilyId: inviter.id } });
+    if (!done.count) throw new BadRequestException('An invite code was already added.');
+    return this.learn(userId);
   }
 
   async start(userId: string, planCode: string, months: number) {
@@ -69,6 +109,7 @@ export class CheckoutService {
       return false;
     }
     const plan = await this.prisma.subscriptionPlan.findUniqueOrThrow({ where: { code: order.planCode } });
+    let rewardedOwnerId: string | null = null;
     const applied = await this.prisma.$transaction(async (tx) => {
       const first = await tx.paymentOrder.updateMany({ where: { id: order.id, paidAt: null }, data: { paidAt: new Date() } });
       if (!first.count) return false;
@@ -78,12 +119,14 @@ export class CheckoutService {
           method: 'TELEBIRR', reference: result.reference,
         },
       });
-      await extendPlan(tx, order.familyId, plan.id, order.months);
+      if (plan.code === LEARN_PLAN) rewardedOwnerId = (await extendLearn(tx, order.familyId, order.months)).rewardedOwnerId;
+      else await extendPlan(tx, order.familyId, plan.id, order.months);
       return true;
     });
     if (applied) {
       await this.audit.record({ familyId: order.familyId, action: 'PAYMENT_RECEIVED', entity: 'payments', metadata: { plan: plan.code } });
       await this.notifications.create(order.family.ownerId, 'SYSTEM', 'Payment received', `Your ${plan.name} plan is on.`, { kind: 'PAYMENT' });
+      if (rewardedOwnerId) await this.notifications.create(rewardedOwnerId, 'SYSTEM', 'You earned free days', `A family you invited joined. ${REWARD_DAYS} days of Learn were added.`, { kind: 'PAYMENT' });
     }
     return true;
   }

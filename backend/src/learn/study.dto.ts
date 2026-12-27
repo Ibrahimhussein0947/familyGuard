@@ -1,8 +1,17 @@
 import { Type } from 'class-transformer';
-import { ArrayMaxSize, IsArray, IsIn, IsInt, IsOptional, IsString, Length, Matches, Max, Min, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsInt, IsOptional, IsString, Length, Matches, Max, Min, ValidateNested } from 'class-validator';
 import { SUBJECTS, Subject } from './lessons';
 import { DIFFICULTIES } from './library.dto';
 import { LANGUAGES, Lang } from './tutor';
+
+export class CardsQueryDto {
+  @IsIn(SUBJECTS as unknown as string[]) subject: Subject;
+  @IsIn(Object.keys(LANGUAGES)) language: Lang;
+}
+
+export class CardReviewDto {
+  @IsBoolean() knew: boolean;
+}
 
 export class StartExamDto {
   @IsIn(SUBJECTS as unknown as string[]) subject: Subject;

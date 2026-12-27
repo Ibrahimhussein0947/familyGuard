@@ -81,6 +81,38 @@ Collaborative classrooms, virtual laboratories beyond the current lab, project s
 - **Content:** every adaptive feature depends on a teacher's skills and labelled questions. This is the main limit, not the code.
 - **AI cost and language:** the local model answers in English only; Amharic and Afaan Oromo need a stronger one.
 
+## Adaptive difficulty
+
+Built (idea 4, practice only), not yet tried on a phone. The last two scored practice sets on a topic decide which questions come first: 80% or more asks hard ones, under 60% asks easy ones, otherwise medium. A skill the child needs now still comes before difficulty, and when a level runs out the set is filled from the others. It applies to reviewed questions only; questions written by the AI and the built-in bank have no difficulty. Staff must label difficulty, or every question stays medium. Exams are unchanged. The thresholds are starting guesses.
+
+## Ready-made learning buttons
+
+Built (idea 6), not yet tried on a phone or with a real AI. The AI Tutor has **Teach me from the start** and **Test me** (for a chosen topic), **Compare these** (what the pupil typed) and **Help with my mistakes**. The button's way of teaching is kept while the pupil replies, until another button or a new question. Help with my mistakes says so, without using a question, when nothing is noted yet. Each reply counts towards the day's AI questions.
+
+## Goals with a date
+
+Built (idea 5), not yet tried on a phone. **My Goal** (child phone): a topic from the class and a date between a week and a year away, one goal at a time. The weeks are worked out each time the goal is opened, counted from the day it was set, so learned skills drop out and the rest move on. Skills a skill needs come first. A skill counts as learned from answers to its questions. A topic with no approved skills and questions is practised every week until it scores as strong. The phone warns when it is more than 2 new skills a week. Parents see the goal and progress in the parent app. New texts: the phone's are English only; the parent app's Amharic and Afaan Oromo need a native speaker's check.
+
+## Flashcards
+
+Built (idea 7), not yet tried on a phone. **Flashcards** (child phone) are made from staff-approved questions, not straight from lesson text: short-answer, true or false, and multiple-choice questions that make sense without their choices. Staff add cards by adding short-answer questions; no new admin screen. A known card returns after 1, 3, 7, 14 then 30 days; one not known returns tomorrow. Up to 20 cards a set and 10 new ones a day. The pupil marks their own cards, so they earn no time, do not count as a study day and do not change skill results.
+
+## Going back to an earlier topic
+
+Built (idea 8, practice only), not yet tried on a phone. A skill can need one from another topic of the same subject, including an earlier class's (tick it under **Needs first** in the admin panel). When a pupil struggles with a skill in the topic they chose, up to 2 of the 5 questions come from the needed skill, and the phone says why. It stops once that skill is learned. Those 2 answers count in the set's score. It needs approved skills, labelled questions in both, and 5 reviewed questions in the chosen topic. Exams and dated goals do not yet step across topics.
+
+## Answering from the books
+
+The tutor answers a question directly, then explains briefly. The AI is not retrained: the server picks up to three approved passages of the pupil's class and subject and the AI answers from them. With `EMBED_MODEL` set, passages are picked by meaning (a small model on the server's own Ollama) and then by shared words; without it, by words only. Meaning search is for English. If nothing matches, the AI answers from general knowledge and no book is listed.
+
+## Material the tutor can learn from
+
+Uploads, pasted lessons, camera photos and recordings, and web links all become text that staff check, approve and publish. With `WHISPER_PYTHON` set, **Break into parts and explain** cuts a video or recording into parts of about 90 seconds, each with its times, what was said and a detailed AI explanation for staff to check. What is on screen is described only when the AI can see pictures. Pictures need an AI that can see them. Link import refuses private network addresses and video sites.
+
+## Exam like last year's
+
+Built, not yet tried on a phone or with a real AI. **Examinations** (child phone) makes a timed exam following the latest published past paper of the subject: for each of its questions, another approved question of the same topic and, where possible, the same kind and difficulty. The paper's own questions are never used, and a topic with no other question is left out. In the admin panel, **Make new questions like this paper** has the AI draft more in the same pattern (needs an AI key; the paper's questions are sent to it); a reviewer approves each before pupils get it. It copies the shape of past papers and does not predict the next one.
+
 ## Exam-based learning path
 
 Built, not yet tried on a phone. **My Learning Path** (child phone) orders a subject by how often each topic was asked in published past and model papers, then keeps every other topic. Each topic has its lesson (approved book text), practice and a short test. It needs no AI key. Books and exam questions are matched by the **same topic name**, so staff must use one spelling. Drawn pictures and video understanding are still to do.

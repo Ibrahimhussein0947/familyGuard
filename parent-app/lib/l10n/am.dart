@@ -196,6 +196,9 @@ const Map<String, String> amharic = {
       'የዕለት የማያ ገጽ ጊዜ',
   'Daily summary':
       'የዕለት ማጠቃለያ',
+  'Hours': 'ሰዓት',
+  'Minutes': 'ደቂቃ',
+  'Choose between 1 minute and 24 hours.': 'ከ1 ደቂቃ እስከ 24 ሰዓት ይምረጡ።',
   'Daily time for {label}':
       'ለ{label} የዕለት ጊዜ',
   'Day':
@@ -1679,6 +1682,10 @@ const Map<String, String> amharic = {
   'Class library lessons studied: {count}': 'ከክፍል ቤተ-መጻሕፍት የተጠኑ ትምህርቶች፦ {count}',
   'Your child\'s wish': 'የልጅዎ ምኞት',
   '{done} of {total} steps fulfilled': 'ከ{total} ደረጃዎች {done} ተሳክተዋል',
+  'Your child\'s goal': 'የልጅዎ ግብ',
+  '{done} of {total} skills learned': 'ከ{total} ክህሎቶች {done} ተምረዋል',
+  'Goal reached': 'ግቡ ተሳክቷል',
+  'The date has passed': 'ቀኑ አልፏል',
   'Coming exam: {subject} on {date}': 'የሚመጣ ፈተና፦ {subject} በ{date}',
   'Achievements: {list}': 'ስኬቶች፦ {list}',
   'Allow homework photos and documents': 'የቤት ስራ ፎቶዎችንና ሰነዶችን ፍቀድ',
@@ -1697,4 +1704,66 @@ const Map<String, String> amharic = {
   'Check the spelling, or clear the search to see every app.': 'አጻጻፉን ያረጋግጡ፣ ወይም ሁሉንም መተግበሪያዎች ለማየት ፍለጋውን ያጥፉ።',
   'Used today': 'ዛሬ ጥቅም ላይ የዋሉ',
   'Other apps': 'ሌሎች መተግበሪያዎች',
+  'Invite code added.':
+      'የግብዣ ኮድ ተጨምሯል።',
+  'Learn membership':
+      'የትምህርት አባልነት',
+  'Lessons, practice and exams for every child in your family.':
+      'ለቤተሰብዎ ልጅ ሁሉ ትምህርቶች፣ ልምምድ እና ፈተናዎች።',
+  'Not active':
+      'አልነቃም',
+  '{price} ETB a month':
+      'በወር {price} ብር',
+  'Your invite code':
+      'የእርስዎ የግብዣ ኮድ',
+  'When a parent you invite makes a first payment, you get {days} free days. Earned {count} of {max}.':
+      'የጋበዙት ወላጅ የመጀመሪያ ክፍያ ሲፈጽም {days} ነፃ ቀናት ያገኛሉ። ከ{max} ውስጥ {count} አግኝተዋል።',
+  'Copy code':
+      'ኮዱን ቅዳ',
+  'Code from the parent who invited you':
+      'የጋበዘዎት ወላጅ ኮድ',
+  'Add invite code':
+      'የግብዣ ኮድ ጨምር',
+  'Pay by bank or Telebirr':
+      'በባንክ ወይም በቴሌብር ይክፈሉ',
+  '1. Send the money to one of these accounts. 2. Send us the receipt below.':
+      '1. ገንዘቡን ከነዚህ ሂሳቦች ወደ አንዱ ይላኩ። 2. ደረሰኙን ከታች ይላኩልን።',
+  'Copy number':
+      'ቁጥሩን ቅዳ',
+  'Number copied.':
+      'ቁጥሩ ተቀድቷል።',
+  'What you are paying for':
+      'የሚከፍሉለት',
+  'Amount to send':
+      'የሚላከው መጠን',
+  'Account you paid into':
+      'የከፈሉበት ሂሳብ',
+  'Transaction number':
+      'የግብይት ቁጥር',
+  'Receipt photo':
+      'የደረሰኝ ፎቶ',
+  'Receipt PDF':
+      'የደረሰኝ PDF',
+  'Attached':
+      'ተያይዟል',
+  'Send receipt':
+      'ደረሰኙን ላክ',
+  'Sending...':
+      'በመላክ ላይ...',
+  'Receipt sent. Your plan turns on when we confirm the payment.':
+      'ደረሰኙ ተልኳል። ክፍያውን ስናረጋግጥ እቅድዎ ይከፈታል።',
+  'That file is too large. Send a screenshot of it instead.':
+      'ፋይሉ በጣም ትልቅ ነው። ይልቁን የስክሪን ፎቶ ይላኩ።',
+  'Enter the transaction number from your receipt.':
+      'በደረሰኝዎ ላይ ያለውን የግብይት ቁጥር ያስገቡ።',
+  'Attach your receipt first.':
+      'መጀመሪያ ደረሰኝዎን ያያይዙ።',
+  'Confirmed':
+      'ተረጋግጧል',
+  'Not confirmed':
+      'አልተረጋገጠም',
+  'Being checked':
+      'በማረጋገጥ ላይ',
+  'My receipts':
+      'ደረሰኞቼ',
 };

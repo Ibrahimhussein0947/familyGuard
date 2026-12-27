@@ -385,6 +385,7 @@ final requestsProvider = FutureProvider.autoDispose.family<List<TimeRequest>, St
 });
 
 /// The plans this family owner can buy and the one they have now.
+final learnBillingProvider = FutureProvider.autoDispose<Map<String, dynamic>>((ref) async => (await _get(ref, '/billing/learn')) as Map<String, dynamic>);
 final billingProvider = FutureProvider.autoDispose<Map<String, dynamic>>((ref) async => (await _get(ref, '/billing')) as Map<String, dynamic>);
 
 /// This parent's own complaints, newest first, with staff answers.

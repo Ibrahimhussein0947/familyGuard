@@ -145,6 +145,162 @@ async function patiently(request) {
   }
 }
 
+// ── the quick way in: drop files or paste a lesson, answer a few questions ──
+let datasetRecent = []; // what the last upload made, so each can be opened and checked
+const QUICK_KINDS = ['TEXTBOOK', 'LECTURE_NOTES', 'HANDOUT', 'EXERCISE', 'QA_COLLECTION', 'EXAM_PREVIOUS', 'EXAM_NATIONAL', 'EXAM_MODEL', 'ANSWER_KEY', 'MARKING_GUIDE'];
+const ACCEPTED = '.pdf,.docx,.xlsx,.csv,.txt,.md,image/jpeg,image/png,video/mp4,video/webm,audio/mpeg,audio/mp4';
+const REMEMBER = ['grade', 'subject', 'category', 'language', 'publisher', 'rights', 'curriculum'];
+
+const lastUsed = () => { try { return JSON.parse(localStorage.getItem('datasetLast')) || {}; } catch { return {}; } };
+
+/** The few details that matter; everything else can be added later under "Edit details". */
+function quickFields() {
+  const last = lastUsed();
+  return [
+    { name: 'grade', label: 'Class', options: Array.from({ length: 12 }, (_, i) => [String(i + 1), `Grade ${i + 1}`]), value: last.grade || datasetClass },
+    { name: 'subject', label: 'Subject (math, english or science also feed the tutor)', value: last.subject || '' },
+    { name: 'category', label: 'What is it? (videos, audio and pictures are recognised by themselves)', options: QUICK_KINDS.map((c) => [c, CATEGORY_NAMES[c]]), value: last.category || 'TEXTBOOK' },
+    { name: 'topic', label: 'Topic', optional: true },
+    { name: 'language', label: 'Language', options: pairs(LANGUAGE_NAMES), value: last.language || 'en' },
+    { name: 'publisher', label: 'Source or publisher (who wrote it)', value: last.publisher || '' },
+    { name: 'rights', label: 'Usage rights', options: pairs(RIGHTS_NAMES), value: last.rights || 'PERMISSION_PENDING' },
+    { name: 'curriculum', label: 'Curriculum', value: last.curriculum || 'Ethiopian national curriculum' },
+    { name: 'examYear', label: 'Examination year (past papers only)', optional: true },
+    { name: 'examType', label: 'Examination type (past papers only)', optional: true },
+  ];
+}
+
+async function sendQuick(details, files) {
+  localStorage.setItem('datasetLast', JSON.stringify(Object.fromEntries(REMEMBER.map((k) => [k, details[k]]))));
+  const { title, ...rest } = details;
+  datasetRecent = [];
+  for (const [i, file] of files.entries()) {
+    say(`Uploading and reading ${i + 1} of ${files.length}: ${file.name}. Keep this page open.`);
+    // a photographed page is a document to be read, not a lesson picture
+    const media = isMediaFile(file) && !file.name.startsWith('camera-page-');
+    const own = file.name.replace(/\.[^.]+$/, '');
+    const name = (title ? (files.length > 1 ? `${title}: ${own}` : title) : own).slice(0, 160);
+    try {
+      const made = await uploadOne(null, { ...rest, title: name, country: 'Ethiopia', category: media ? 'VIDEO' : rest.category }, file, media);
+      datasetRecent.push({ name, id: made.id });
+    } catch (e) { datasetRecent.push({ name, problem: e.message }); }
+  }
+  await load();
+  const ok = datasetRecent.filter((r) => r.id).length;
+  say(`${ok} of ${files.length} uploaded. ${ok ? 'Open each one, check the text, then publish it.' : ''}`);
+}
+
+async function quickUpload(files = []) {
+  const values = await fill('Upload material', 'Documents up to 10 MB; video, audio and pictures up to 300 MB. Choose several at once. Only upload what you have the right to use.', [
+    { name: 'files', label: 'Files', type: 'file', multiple: true, accept: ACCEPTED, value: files },
+    { name: 'title', label: 'Title (leave empty to use each file name)', optional: true },
+    ...quickFields(),
+    { name: 'notes', label: 'Description or transcript (the tutor learns videos and pictures only from this)', multiline: true, rows: 3, optional: true },
+  ]);
+  if (!values) return;
+  const { files: chosen, ...details } = values;
+  await sendQuick(details, chosen);
+}
+
+/** For a lesson that is not in a file yet: typed or copied, and kept as a text file. */
+async function pasteLesson() {
+  const values = await fill('Write or paste a lesson', 'Put [page 12] before the text of each page if it comes from a book, so the tutor can name the page.', [
+    { name: 'title', label: 'Lesson title' },
+    { name: 'text', label: 'Lesson text', multiline: true, rows: 12 },
+    ...quickFields(),
+  ]);
+  if (!values) return;
+  const { text, ...details } = values;
+  await sendQuick(details, [new File([text], `${details.title.replace(/[\\/:*?"<>|]+/g, ' ')}.txt`, { type: 'text/plain' })]);
+}
+
+async function importLink() {
+  const values = await fill('Import from a link', 'A web page, or a direct link to a document, picture, video or recording. Only import what you have the right to use. Video sites such as YouTube do not allow copying.', [
+    { name: 'url', label: 'Link (https://...)' },
+    { name: 'title', label: 'Title' },
+    ...quickFields(),
+  ]);
+  if (!values) return;
+  localStorage.setItem('datasetLast', JSON.stringify(Object.fromEntries(REMEMBER.map((k) => [k, values[k]]))));
+  const details = Object.fromEntries(Object.entries({ ...values, country: 'Ethiopia' }).filter(([, v]) => v !== '' && v !== null));
+  say('Downloading the link. Keep this page open.');
+  let done = 'Imported. Open it, check the text, then publish it.';
+  try {
+    const made = await api('/admin/dataset/link', details);
+    datasetRecent = [{ name: details.title, id: made.id }];
+    if (!made.media) await api(`/admin/dataset/resources/${made.id}/process`, {});
+  } catch (e) { done = e.message; }
+  await load();
+  say(done);
+}
+
+/** The computer's or phone's own camera, for photographing a book page or recording a short lesson. */
+async function useCamera() {
+  let stream;
+  const want = { video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } } };
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ ...want, audio: true }).catch(() => navigator.mediaDevices.getUserMedia(want));
+  } catch { say('The camera could not be opened. Allow camera access for this page, or choose a file instead.'); return; }
+  const view = el('video', { class: 'camera' });
+  view.srcObject = stream;
+  view.muted = true;
+  view.playsInline = true;
+  let recorder = null;
+  let chosen = null;
+  const stamp = () => new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+  const box = el('dialog', { class: 'camera-box' });
+  const finish = (file) => { chosen = file; box.close(); };
+  const photo = (prefix) => {
+    if (!view.videoWidth) return;
+    const canvas = el('canvas', {});
+    canvas.width = view.videoWidth; canvas.height = view.videoHeight;
+    canvas.getContext('2d').drawImage(view, 0, 0);
+    canvas.toBlob((blob) => finish(new File([blob], `${prefix}-${stamp()}.jpg`, { type: 'image/jpeg' })), 'image/jpeg', 0.85);
+  };
+  const record = button('Record video', () => {
+    if (recorder) { recorder.stop(); return; }
+    const parts = [];
+    recorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
+    recorder.ondataavailable = (e) => parts.push(e.data);
+    recorder.onstop = () => { if (box.open) finish(new File(parts, `camera-video-${stamp()}.webm`, { type: 'video/webm' })); };
+    recorder.start();
+    record.textContent = 'Stop and use video';
+  });
+  box.append(view, el('div', { class: 'actions' },
+    button('Photo of a book page', () => photo('camera-page'), { class: 'primary' }), button('Lesson picture', () => photo('camera-picture')),
+    record, button('Cancel', () => box.close())));
+  box.addEventListener('close', () => {
+    if (recorder?.state === 'recording') recorder.stop();
+    stream.getTracks().forEach((t) => t.stop());
+    box.remove();
+    if (chosen) quickUpload([chosen]);
+  });
+  document.body.append(box);
+  box.showModal();
+  view.play().catch(() => {});
+}
+
+function uploadBox() {
+  if (!canWrite()) return '';
+  return el('div', { class: 'dropzone' },
+    el('b', {}, 'Drop files here to teach from them'),
+    el('span', {}, 'Books, notes, past papers, video or audio. Pupils and the tutor learn from them after you check and publish; the AI model itself is not retrained.'),
+    el('div', { class: 'actions' }, button('Choose files', () => quickUpload(), { class: 'primary' }), button('Write or paste a lesson', pasteLesson), button('Use camera', useCamera), button('Import from a link', importLink)),
+    datasetRecent.length ? el('ul', { class: 'recent' }, ...datasetRecent.map((r) => el('li', {}, el('span', {}, r.problem ? `${r.name}: ${r.problem}` : r.name),
+      r.id ? button('Check it', () => { datasetOpen = r.id; load(); }) : ''))) : '');
+}
+
+// a file dropped anywhere on the section opens the upload form, and never makes the browser leave the panel
+for (const type of ['dragover', 'drop']) {
+  window.addEventListener(type, (event) => {
+    const zone = document.querySelector('.dropzone');
+    if (!zone || !event.dataTransfer?.types.includes('Files')) return;
+    event.preventDefault();
+    zone.classList.toggle('over', type === 'dragover');
+    if (type === 'drop' && !document.querySelector('dialog[open]')) quickUpload([...event.dataTransfer.files]);
+  });
+}
+
 async function editMetadata(r) {
   await loadFolders();
   const values = await fill('Edit details', 'Changing approved material sends it back to review.', metaFields(r));
@@ -213,6 +369,14 @@ async function resourceView(id) {
       ? button(r.status === 'UPLOADED' ? 'Read file' : 'Read again (discards corrections)', () => datasetChange(() => api(`${base}/process`, {}), 'File read')) : '',
     write && !['PUBLISHED', 'ARCHIVED', 'PROCESSING'].includes(r.status) ? button('Edit details', () => editMetadata(r)) : '',
     write ? button('Upload new version', () => uploadResources(r)) : '',
+    review && r.status === 'NEEDS_REVIEW' && !['PERMISSION_PENDING', 'INTERNAL_ONLY'].includes(r.rights) ? button('Approve and publish', async () => {
+      const v = await fill('Approve and publish?', 'Pupils will learn from it at once. Do this only after comparing it with the original file.', []);
+      if (!v) return;
+      await datasetChange(async () => {
+        await api(`${base}/decision`, { decision: 'APPROVE' });
+        return api(`${base}/publish`, {});
+      }, (p) => `Published: ${p.passages} teaching passage(s), ${p.questions} question(s).`);
+    }, { class: 'primary' }) : '',
     review && r.status === 'NEEDS_REVIEW' ? button('Approve resource', () => datasetChange(() => api(`${base}/decision`, { decision: 'APPROVE' }), 'Approved. It can now be published.')) : '',
     review && open ? button('Reject resource', async () => {
       const v = await fill('Reject this resource?', 'The reason is kept in the review history.', [{ name: 'note', label: 'Reason' }]);
@@ -221,6 +385,13 @@ async function resourceView(id) {
     review && (r.status === 'APPROVED' || (r.status === 'ARCHIVED' && r.approvedAt))
       ? button(r.status === 'ARCHIVED' ? 'Restore this version' : 'Publish to students', () => datasetChange(() => api(`${base}/publish`, {}), (p) => `Published: ${p.passages} teaching passage(s), ${p.questions} question(s).`)) : '',
     review && !['ARCHIVED', 'PROCESSING'].includes(r.status) ? button('Archive', () => datasetChange(() => api(`${base}/archive`, {}), 'Archived. Students no longer see it.')) : '',
+    write && ['VIDEO', 'AUDIO'].includes(r.category) && ['UPLOADED', 'NEEDS_REVIEW', 'REJECTED'].includes(r.status)
+      ? button('Break into parts and explain', () => datasetChange(() => api(`${base}/process`, {}), 'Working through the recording. This takes a few minutes: open it again later, then check each part under Edit details.')) : '',
+    write && r.category === 'PICTURE' && ['UPLOADED', 'NEEDS_REVIEW', 'REJECTED'].includes(r.status)
+      ? button('Let AI describe this picture', () => datasetChange(() => api(`${base}/process`, {}), 'Described. Check the description under Edit details.')) : '',
+    write && r.category.startsWith('EXAM_') && r.questions.some((q) => q.status === 'APPROVED')
+      ? button('Make new questions like this paper', () => datasetChange(() => api(`${base}/similar-questions`, {}),
+        (made) => `${made.added} new question(s) drafted. Check and approve each under Lessons, Questions, before pupils get them.`)) : '',
     write && r.questions.some((q) => q.status === 'APPROVED' && q.answerStatus !== 'UNVERIFIED')
       ? button('Use as test questions', () => datasetChange(() => api(`/admin/dataset/tests/from-paper/${id}`, {}), (t) => `${t.added} test question(s) added`)) : '');
 
@@ -350,7 +521,7 @@ async function classesView() {
         const v = await fill(`Delete the category "${f.name}"?`, 'Its material is kept, without a category.', []);
         if (v) await datasetChange(() => api(`/admin/dataset/folders/${f.id}`, undefined, 'DELETE'), 'Category deleted');
       }) : '')]));
-  if (!open) return el('div', { class: 'stack' }, top, categories);
+  if (!open) return el('div', { class: 'stack' }, uploadBox(), top, categories);
   const data = await api(`/admin/dataset/resources?${new URLSearchParams({ folderId: open.id, page: datasetPage })}`);
   const rows = [...data.items].sort((a, b) => a.position - b.position);
   const pages = Math.max(1, Math.ceil(data.total / data.pageSize));
@@ -483,7 +654,7 @@ async function resourcesView() {
   search.value = datasetFilter.search;
   search.addEventListener('change', () => { datasetFilter.search = search.value.trim(); datasetPage = 1; load(); });
   const pages = Math.max(1, Math.ceil(data.total / data.pageSize));
-  return el('div', { class: 'stack' },
+  return el('div', { class: 'stack' }, uploadBox(),
     el('div', { class: 'actions toolbar' }, canWrite() ? button('Upload resources', () => uploadResources(null), { class: 'primary' }) : '', select('status', 'Every status', STATUS_NAMES), search),
     shelves(data.shelves),
     !data.total ? noResources() : table(['Title', 'Category', 'Where', 'Year', 'Version', 'Status', 'Questions', ''], data.items.map((r) => [

@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Put, Query, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Post, Put, Query, Res, UseGuards } from '@nestjs/common';
 import type { Response } from 'express';
 import { Throttle } from '@nestjs/throttler';
 import { AuthDevice, AuthUser, CurrentDevice, CurrentUser, DeviceAuthGuard, UserAuthGuard } from '../common/guards';
@@ -6,17 +6,22 @@ import { AcademicService } from './academic.service';
 import { AgreeDto, AskDto, CheerDto, DashboardQueryDto, GoalDto, GradeDto, PracticeAnswersDto, PracticeDto, ReportDto } from './learn.dto';
 import { LearnService } from './learn.service';
 import { ShelfService } from './shelf.service';
-import { WishDto } from './wish.dto';
+import { CardsService } from './cards.service';
+import { TargetService } from './target.service';
+import { TargetDto, WishDto } from './wish.dto';
 import { WishService } from './wish.service';
-import { PlanDto, LessonQueryDto, PathQueryDto, StudiedDto, StartCheckDto, StartExamDto, StartPaperDto, SubmitExamDto } from './study.dto';
+import { CardReviewDto, CardsQueryDto, PlanDto, LessonQueryDto, PathQueryDto, StudiedDto, StartCheckDto, StartExamDto, StartPaperDto, SubmitExamDto } from './study.dto';
 import { StudyService } from './study.service';
 
 @Controller()
 export class LearnController {
-  constructor(private readonly svc: LearnService, private readonly academic: AcademicService, private readonly study: StudyService, private readonly shelf: ShelfService, private readonly wishes: WishService) {}
+  constructor(private readonly svc: LearnService, private readonly academic: AcademicService, private readonly study: StudyService, private readonly shelf: ShelfService, private readonly wishes: WishService, private readonly targets: TargetService, private readonly cards: CardsService) {}
 
   @Get('device/learn') @UseGuards(DeviceAuthGuard)
   home(@CurrentDevice() d: AuthDevice) { return this.svc.home(d.childId); }
+
+  @Post('device/learn/ask-parent') @HttpCode(200) @UseGuards(DeviceAuthGuard) @Throttle({ default: { limit: 3, ttl: 60_000 } })
+  askParent(@CurrentDevice() d: AuthDevice) { return this.svc.askParent(d.childId); }
 
   @Put('device/learn/grade') @UseGuards(DeviceAuthGuard)
   grade(@CurrentDevice() d: AuthDevice, @Body() dto: GradeDto) { return this.svc.setGrade(d.childId, dto.grade); }
@@ -33,6 +38,9 @@ export class LearnController {
 
   @Get('device/learn/exams') @UseGuards(DeviceAuthGuard)
   exams(@CurrentDevice() d: AuthDevice) { return this.study.exams(d.childId); }
+
+  @Post('device/learn/exams/like-past') @UseGuards(DeviceAuthGuard) @Throttle({ default: { limit: 6, ttl: 60_000 } })
+  likePast(@CurrentDevice() d: AuthDevice, @Body() dto: CardsQueryDto) { return this.study.likePast(d.childId, dto); }
 
   @Post('device/learn/exams') @UseGuards(DeviceAuthGuard) @Throttle({ default: { limit: 6, ttl: 60_000 } })
   startExam(@CurrentDevice() d: AuthDevice, @Body() dto: StartExamDto) { return this.study.start(d.childId, dto); }
@@ -57,6 +65,21 @@ export class LearnController {
 
   @Put('device/learn/wish') @UseGuards(DeviceAuthGuard) @Throttle({ default: { limit: 10, ttl: 60_000 } })
   setWish(@CurrentDevice() d: AuthDevice, @Body() dto: WishDto) { return this.wishes.set(d.childId, dto.wish); }
+
+  @Get('device/learn/target') @UseGuards(DeviceAuthGuard)
+  target(@CurrentDevice() d: AuthDevice) { return this.targets.get(d.childId); }
+
+  @Put('device/learn/target') @UseGuards(DeviceAuthGuard) @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  setTarget(@CurrentDevice() d: AuthDevice, @Body() dto: TargetDto) { return this.targets.set(d.childId, dto); }
+
+  @Delete('device/learn/target') @UseGuards(DeviceAuthGuard)
+  removeTarget(@CurrentDevice() d: AuthDevice) { return this.targets.remove(d.childId); }
+
+  @Get('device/learn/cards') @UseGuards(DeviceAuthGuard)
+  flashcards(@CurrentDevice() d: AuthDevice, @Query() q: CardsQueryDto) { return this.cards.today(d.childId, q.subject, q.language); }
+
+  @Post('device/learn/cards/:id') @HttpCode(200) @UseGuards(DeviceAuthGuard) @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  reviewCard(@CurrentDevice() d: AuthDevice, @Param('id', ParseUUIDPipe) id: string, @Body() dto: CardReviewDto) { return this.cards.review(d.childId, id, dto.knew); }
 
   @Get('device/learn/library') @UseGuards(DeviceAuthGuard)
   library(@CurrentDevice() d: AuthDevice) { return this.shelf.shelf(d.childId); }
@@ -101,7 +124,7 @@ export class LearnController {
   @Get('children/:childId/learn/dashboard') @UseGuards(UserAuthGuard)
   async dashboard(@CurrentUser() u: AuthUser, @Param('childId', ParseUUIDPipe) c: string, @Query() q: DashboardQueryDto) {
     const dashboard = await this.academic.dashboard(u.id, c, q.period ?? 'week'); // checks the parent may see this child
-    return { ...dashboard, wish: await this.wishes.progress(c, new Date()) };
+    return { ...dashboard, wish: await this.wishes.progress(c, new Date()), target: await this.targets.progress(c, new Date()) };
   }
 
   @Put('children/:childId/learn/goals') @UseGuards(UserAuthGuard)

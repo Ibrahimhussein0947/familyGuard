@@ -123,6 +123,11 @@ abstract class LearnScreen : Activity() {
         val scroll = ScrollView(this).apply { addView(col) }
         Ui.applyInsets(scroll)
         setContentView(scroll)
+        // dark clock and battery icons: the screen behind them is light
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            val light = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+            window.insetsController?.setSystemBarsAppearance(light, light)
+        }
     }
 
     /** Off the main thread; the server's own words are shown when it says no. */
@@ -136,11 +141,25 @@ abstract class LearnScreen : Activity() {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 result.onSuccess(done).onFailure { e ->
                     failed()
+                    // the family has no Learn membership: only a parent can pay, the child can only ask
+                    if ((e as? ApiException)?.status == 402) { showMembership(); return@onFailure }
                     val said = (e as? ApiException)?.let { runCatching { JSONObject(it.body).getString("message") }.getOrNull() }
                     Toast.makeText(this, said ?: "No connection. Try again.", Toast.LENGTH_LONG).show()
                 }
             }
         }
+    }
+
+    private fun showMembership() {
+        page("Learn membership")
+        col.addView(Ui.body(this, "Learn gives you a tutor, practice, exams and a study plan. A parent can turn it on for your family.", Ui.NAVY))
+        col.addView(Ui.button(this, "Ask my parent") {
+            call("POST", "/device/learn/ask-parent", JSONObject()) {
+                Toast.makeText(this, "Your parent has been asked.", Toast.LENGTH_LONG).show()
+                finish()
+            }
+        })
+        col.addView(Ui.button(this, "Close", Ui.Kind.QUIET) { finish() })
     }
 
     protected fun page(title: String) {

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api_client.dart';
@@ -120,7 +121,7 @@ class _AppsState extends ConsumerState<AppsScreen> {
   Future<void> _setAllowance(Child child, AppEntry app, List limits) async {
     final current = appAllowanceMinutes(limits, app.packageName);
     final picked = await showModalBottomSheet<int>(
-      context: context, showDragHandle: true, useRootNavigator: true,
+      context: context, showDragHandle: true, useRootNavigator: true, isScrollControlled: true, // room for the keyboard
       builder: (_) => _AllowanceSheet(label: app.label, current: current),
     );
     if (picked == null || !mounted) return; // dismissed
@@ -461,12 +462,40 @@ class _AllowanceSheet extends StatefulWidget {
 
 class _AllowanceSheetState extends State<_AllowanceSheet> {
   static const presets = [15, 30, 60, 90, 120, 180];
-  late double custom = (widget.current ?? 60).clamp(5, 480).toDouble();
+  late int custom = widget.current ?? 60;
+  late final hours = TextEditingController(text: '${custom ~/ 60}');
+  late final minutes = TextEditingController(text: '${custom % 60}');
 
   @override
-  Widget build(BuildContext context) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+  void dispose() {
+    hours.dispose();
+    minutes.dispose();
+    super.dispose();
+  }
+
+  /// Any time up to a whole day can be typed; an empty box counts as nothing.
+  void _typed(String _) => setState(() => custom = (int.tryParse(hours.text) ?? 0) * 60 + (int.tryParse(minutes.text) ?? 0));
+
+  void _slid(double v) => setState(() {
+        custom = v.round();
+        hours.text = '${custom ~/ 60}';
+        minutes.text = '${custom % 60}';
+      });
+
+  Widget _box(TextEditingController c, String label) => Expanded(
+        child: TextField(
+          controller: c, onChanged: _typed, keyboardType: TextInputType.number,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(4)],
+          decoration: InputDecoration(labelText: label),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final valid = custom >= 1 && custom <= 1440;
+    return SafeArea(
+        child: SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + MediaQuery.viewInsetsOf(context).bottom),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(tr('Daily time for {label}', {'label': widget.label}), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
             const SizedBox(height: 4),
@@ -478,15 +507,20 @@ class _AllowanceSheetState extends State<_AllowanceSheet> {
                 ChoiceChip(label: Text(fmtMinutes(m)), selected: widget.current == m, onSelected: (_) => Navigator.pop(context, m)),
             ]),
             const SizedBox(height: 14),
-            Text(tr('Or choose: {custom}', {'custom': fmtMinutes(custom.round())}), style: const TextStyle(fontWeight: FontWeight.w600)),
-            Slider(value: custom, min: 5, max: 480, divisions: 95, label: fmtMinutes(custom.round()), onChanged: (v) => setState(() => custom = v)),
+            Text(valid ? tr('Or choose: {custom}', {'custom': fmtMinutes(custom)}) : tr('Choose between 1 minute and 24 hours.'),
+                style: TextStyle(fontWeight: FontWeight.w600, color: valid ? null : Theme.of(context).colorScheme.error)),
+            const SizedBox(height: 8),
+            Row(children: [_box(hours, tr('Hours')), const SizedBox(width: 12), _box(minutes, tr('Minutes'))]),
+            // the slider is for quick setting; longer times are typed
+            Slider(value: custom.clamp(5, 480).toDouble(), min: 5, max: 480, divisions: 95, label: fmtMinutes(custom), onChanged: _slid),
             Row(children: [
               if (widget.current != null)
                 TextButton(onPressed: () => Navigator.pop(context, -1), child: Text(tr('Remove limit'))),
               const Spacer(),
-              FilledButton(style: FilledButton.styleFrom(minimumSize: const Size(96, 48)), onPressed: () => Navigator.pop(context, custom.round()), child: Text(tr('Save'))),
+              FilledButton(style: FilledButton.styleFrom(minimumSize: const Size(96, 48)), onPressed: valid ? () => Navigator.pop(context, custom) : null, child: Text(tr('Save'))),
             ]),
           ]),
         ),
       );
+  }
 }

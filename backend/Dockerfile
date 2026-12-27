@@ -45,9 +45,10 @@ FROM base AS speech
 RUN apt-get update && apt-get install -y --no-install-recommends python3 python3-venv && rm -rf /var/lib/apt/lists/*
 # av 17 and later no longer work with this faster-whisper
 RUN python3 -m venv /opt/speech && /opt/speech/bin/pip install --no-cache-dir faster-whisper==1.2.1 "av<17" pillow
-# setuptools and pip are not used at run time, and the venv's old setuptools fails the image scan
-RUN /opt/speech/bin/python -c "from faster_whisper import download_model; download_model('base', output_dir='/opt/speech/model')" \
-    && /opt/speech/bin/pip uninstall -y setuptools pip
+# plain HTTPS and three tries: the chunked (xet) download has broken off part way
+RUN for i in 1 2 3; do HF_HUB_DISABLE_XET=1 /opt/speech/bin/python -c "from faster_whisper import download_model; download_model('base', output_dir='/opt/speech/model')" && break; [ $i = 3 ] && exit 1; sleep 10; done
+# not used at run time, and the old setuptools a new venv brings fails the image scan
+RUN /opt/speech/bin/pip uninstall -y setuptools pip
 
 # 4) runtime
 FROM base AS runtime

@@ -143,7 +143,11 @@ class _RingPainter extends CustomPainter {
 }
 
 class MiniBars extends StatelessWidget {
-  const MiniBars({required this.values, required this.labels, this.highlight, this.valueLabel, super.key});
+  const MiniBars({required this.values, required this.labels, this.highlight, this.valueLabel, this.color, this.max, super.key});
+  /// Every bar in this colour; without it only the highlighted bar stands out.
+  final Color? color;
+  /// The value of a full-height bar, when the tallest one should not decide it (100 for percentages).
+  final double? max;
   final List<double> values;
   final List<String> labels;
   final int? highlight;
@@ -151,7 +155,7 @@ class MiniBars extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final maxV = values.fold<double>(0, math.max);
+    final maxV = max ?? values.fold<double>(0, math.max);
     final summary = [for (var i = 0; i < values.length; i++) '${labels[i]} ${valueLabel?.call(values[i]) ?? values[i]}'].join(', ');
     return Semantics(
       label: tr('Chart. {summary}', {'summary': summary}),
@@ -165,7 +169,7 @@ class MiniBars extends StatelessWidget {
                 const SizedBox(height: 2),
                 Container(
                   height: maxV == 0 ? 2 : math.max(2, 70 * values[i] / maxV), margin: EdgeInsets.symmetric(horizontal: values.length > 12 ? 1 : 6), // dense charts (a month) need thin gaps
-                  decoration: BoxDecoration(color: i == highlight ? Theme.of(context).colorScheme.primary : context.fg.border, borderRadius: BorderRadius.circular(6)),
+                  decoration: BoxDecoration(color: values[i] > 0 && color != null ? color : i == highlight ? Theme.of(context).colorScheme.primary : context.fg.border, borderRadius: BorderRadius.circular(6)),
                 ),
                 const SizedBox(height: 4),
                 Text(labels[i], softWrap: false, maxLines: 1, style: TextStyle(fontSize: 11, color: context.fg.muted)),

@@ -9,6 +9,26 @@ import '../../state/providers.dart';
 import '../../widgets/common.dart';
 import 'learning_screen.dart';
 
+/// One labelled horizontal bar of a chart, filled to [fraction].
+class ChartBar extends StatelessWidget {
+  const ChartBar({required this.label, required this.value, required this.fraction, required this.color, super.key});
+  final String label, value;
+  final double fraction;
+  final Color color;
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 5),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [Expanded(child: Text(label, overflow: TextOverflow.ellipsis)), Text(value, style: const TextStyle(fontWeight: FontWeight.w700))]),
+          const SizedBox(height: 4),
+          ClipRRect(borderRadius: BorderRadius.circular(8), child: LinearProgressIndicator(value: fraction.clamp(0, 1).toDouble(), minHeight: 12, color: color, backgroundColor: context.fg.border)),
+        ]),
+      );
+}
+
+/// Green, amber or red by the same marks the report's sentences use.
+Color scoreColor(BuildContext context, int percent) => percent >= 80 ? context.fg.ok : percent >= 50 ? context.fg.warn : context.fg.danger;
+
 /// The period's results put into sentences a parent can act on. Everything comes from the dashboard: nothing is guessed.
 class LearningReportCard extends StatelessWidget {
   const LearningReportCard({required this.name, required this.data, super.key});
@@ -63,18 +83,39 @@ class LearningReportCard extends StatelessWidget {
               ? tr('Praise the effort, and ask your child to teach you one thing they learned.')
               : tr('Sit together for one short set and ask how your child worked out an answer.')),
         ],
-        if (days.length <= 7) ...[
-          const SizedBox(height: 12),
+        if (percent != null) ...[
+          const SizedBox(height: 16),
+          Text(tr('Score each day'), style: muted),
+          MiniBars(
+            values: [for (final d in days) ((d['percent'] as int?) ?? 0).toDouble()],
+            labels: _dayLabels(days),
+            max: 100,
+            color: Theme.of(context).colorScheme.primary,
+            // a month of numbers would not fit above its bars
+            valueLabel: (v) => v == 0 || days.length > 7 ? '' : '${v.round()}%',
+          ),
+          const SizedBox(height: 16),
           Text(tr('Practice sets each day'), style: muted),
           MiniBars(
             values: [for (final d in days) (d['sets'] as int).toDouble()],
-            labels: [for (final d in days) weekdayInitial(DateTime.parse(d['date'] as String).weekday)],
-            valueLabel: (v) => v == 0 ? '' : '${v.round()}',
+            labels: _dayLabels(days),
+            color: Theme.of(context).colorScheme.secondary,
+            valueLabel: (v) => v == 0 || days.length > 7 ? '' : '${v.round()}',
           ),
+          const SizedBox(height: 16),
+          Text(tr('Score by subject'), style: muted),
+          for (final s in (data['subjects'] as List).cast<Map>())
+            if (s['percent'] != null)
+              ChartBar(label: learningSubject(s['subject']), value: '${s['percent']}%', fraction: (s['percent'] as int) / 100, color: scoreColor(context, s['percent'] as int)),
         ],
       ]),
     );
   }
+
+  /// Weekday letters for a week; every fifth day of the month for longer periods.
+  List<String> _dayLabels(List<Map> days) => [
+        for (final d in days.map((d) => DateTime.parse(d['date'] as String))) days.length <= 7 ? weekdayInitial(d.weekday) : (d.day % 5 == 0 ? '${d.day}' : ''),
+      ];
 }
 
 /// A parent rewards learning with extra minutes today, a promise in words, or both.
@@ -171,7 +212,33 @@ class _CompareState extends ConsumerState<CompareChildrenScreen> {
           for (final p in const ['week', 'month'])
             ChoiceChip(label: Text(p == 'week' ? tr('Last 7 days') : tr('Last 30 days')), selected: _period == p, onSelected: (_) => setState(() => _period = p)),
         ]),
+        const SizedBox(height: 12),
+        _chart(children),
         for (final child in children) ...[const SizedBox(height: 12), _row(child)],
+      ]),
+    );
+  }
+
+  /// The same three measures for everyone, in the family's order.
+  Widget _chart(List<Child> children) {
+    final boards = [for (final c in children) (c, ref.watch(learnDashboardProvider('${c.id}|$_period')).valueOrNull)];
+    final loaded = [for (final (c, d) in boards) if (d != null) (c, d['overview'] as Map)];
+    if (loaded.isEmpty) return const SizedBox.shrink();
+    final days = _period == 'week' ? 7 : 30;
+    final mostSets = loaded.fold<int>(1, (m, e) => (e.$2['sets'] as int) > m ? e.$2['sets'] as int : m);
+    final colors = [Theme.of(context).colorScheme.primary, Theme.of(context).colorScheme.secondary, context.fg.warn, context.fg.danger, context.fg.ok];
+    Widget measure(String title, String Function(Map) value, double Function(Map) fraction) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const SizedBox(height: 8),
+          Text(title, style: TextStyle(color: context.fg.muted)),
+          for (var i = 0; i < loaded.length; i++) ChartBar(label: loaded[i].$1.name, value: value(loaded[i].$2), fraction: fraction(loaded[i].$2), color: colors[i % colors.length]),
+        ]);
+    return SectionCard(
+      icon: Icons.bar_chart_rounded,
+      title: tr('At a glance'),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        measure(tr('Right answers'), (o) => o['percent'] == null ? '–' : '${o['percent']}%', (o) => ((o['percent'] as int?) ?? 0) / 100),
+        measure(tr('Days studied'), (o) => '${o['daysStudied']} / $days', (o) => (o['daysStudied'] as int) / days),
+        measure(tr('Practice sets'), (o) => '${o['sets']}', (o) => (o['sets'] as int) / mostSets),
       ]),
     );
   }

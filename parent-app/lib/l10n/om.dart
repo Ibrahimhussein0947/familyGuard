@@ -1861,4 +1861,16 @@ const Map<String, String> oromo = {
       'Ijoollee keessan walbira qabaa',
   'Children learn at different speeds and in different classes. Compare each child with their own earlier results, and keep this page to yourself.':
       'Ijoolleen saffisaa fi kutaa adda addaatiin baratu. Mucaa hunda bu’aa isaa isa duraa wajjin walbira qabaa; fuula kana ofii keessaniif qofa eeggadhaa.',
+  'Score each day':
+      'Qabxii guyyaa guyyaa',
+  'Score by subject':
+      'Qabxii gosa barnootaatiin',
+  'At a glance':
+      'Gabaabumatti',
+  'Right answers':
+      'Deebii sirrii',
+  'Days studied':
+      'Guyyoota qoʼatame',
+  'Practice sets':
+      'Tuuta shaakalaa',
 };

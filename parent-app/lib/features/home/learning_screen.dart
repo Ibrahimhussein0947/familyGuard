@@ -15,6 +15,7 @@ final learnDashboardProvider = FutureProvider.autoDispose.family<Map<String, dyn
   return await ref.watch(apiProvider).get('/children/$id/learn/dashboard?period=$period') as Map<String, dynamic>;
 });
 
+String learningSubject(Object? s) => _subject(s);
 String _subject(Object? s) => switch (s) {
       'math' => tr('Math'),
       'english' => tr('English'),

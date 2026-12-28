@@ -1861,4 +1861,16 @@ const Map<String, String> amharic = {
       'ልጆችዎን ያነጻጽሩ',
   'Children learn at different speeds and in different classes. Compare each child with their own earlier results, and keep this page to yourself.':
       'ልጆች በተለያየ ፍጥነትና ክፍል ይማራሉ። እያንዳንዱን ልጅ ከራሱ የቀድሞ ውጤት ጋር ያነጻጽሩ፤ ይህን ገጽ ለራስዎ ብቻ ያቆዩ።',
+  'Score each day':
+      'የዕለት ውጤት',
+  'Score by subject':
+      'ውጤት በትምህርት ዓይነት',
+  'At a glance':
+      'በአጭሩ',
+  'Right answers':
+      'ትክክለኛ መልሶች',
+  'Days studied':
+      'የተጠኑ ቀናት',
+  'Practice sets':
+      'የልምምድ ስብስቦች',
 };

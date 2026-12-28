@@ -70,7 +70,9 @@
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
         </provider>
         <activity android:name=".LearnActivity" android:configChanges="orientation|screenSize|keyboardHidden" android:exported="false" android:windowSoftInputMode="adjustResize" />
-        <activity android:name=".ChatActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".GamesActivity" android:configChanges="orientation|screenSize|keyboardHidden" android:exported="false" />
+        
+<activity android:name=".ChatActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".PairActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
 
         <!-- Persistent, visible notification the whole time monitoring/enforcement is active (no hidden mode). -->

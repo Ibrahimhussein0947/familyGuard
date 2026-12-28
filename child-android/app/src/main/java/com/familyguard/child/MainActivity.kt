@@ -56,6 +56,8 @@ class MainActivity : Activity() {
             })
         })
 
+        col.addView(Ui.button(this, "Brain Garden 🌼 Games", Ui.Kind.QUIET) { startActivity(Intent(this, GamesActivity::class.java)) })
+
         allowBox = Ui.card(this)
         col.addView(allowBox)
 

@@ -46,6 +46,15 @@ class MainActivity : Activity() {
 
         // Always shown, so a child can find it; lessons open once a parent has turned them on.
         col.addView(Ui.button(this, "Learn") { openLearn() })
+        col.addView(Ui.card(this).apply {
+            (layoutParams as LinearLayout.LayoutParams).topMargin = Ui.dp(context, 10)
+            setOnClickListener { openLearn(ExamActivity::class.java) }
+            addView(Ui.body(context, "Exit Exam", Ui.NAVY).apply {
+                textSize = 16f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                gravity = android.view.Gravity.CENTER
+            })
+        })
 
         allowBox = Ui.card(this)
         col.addView(allowBox)
@@ -107,8 +116,8 @@ class MainActivity : Activity() {
         if (intent.getBooleanExtra(EXTRA_QUIZ, false)) { intent.removeExtra(EXTRA_QUIZ); startQuiz() }
     }
 
-    private fun openLearn() {
-        if (Store.policy(this)?.optBoolean("learnEnabled", true) == true) { startActivity(Intent(this, LearnActivity::class.java)); return }
+    private fun openLearn(screen: Class<*> = LearnActivity::class.java) {
+        if (Store.policy(this)?.optBoolean("learnEnabled", true) == true) { startActivity(Intent(this, screen)); return }
         AlertDialog.Builder(this).setTitle("Learn is turned off")
             .setMessage("Your parent turned the Learn button off. They can turn it on again in the parent app under Family extras.")
             .setPositiveButton("OK", null).show()

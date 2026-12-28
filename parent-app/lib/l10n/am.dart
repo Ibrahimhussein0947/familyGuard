@@ -1801,4 +1801,10 @@ const Map<String, String> amharic = {
       'በልጅዎ ስልክ ላይ ያሉ ትናንሽ የማሰብ ጨዋታዎች። በመኝታ ሰዓትና በሌሎች ደንቦችዎ ጊዜ ይቆማሉ።',
   'Game minutes a day':
       'በቀን የጨዋታ ደቂቃዎች',
+  'Custom':
+      'የራስዎ',
+  'Choose {n} days or fewer.':
+      '{n} ወይም ከዚያ ያነሱ ቀናት ይምረጡ።',
+  'No usage in these dates.':
+      'በእነዚህ ቀናት ምንም አጠቃቀም የለም።',
 };

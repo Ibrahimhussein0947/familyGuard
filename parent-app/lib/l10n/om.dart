@@ -1801,4 +1801,10 @@ const Map<String, String> oromo = {
       'Taphoota yaadaa xixiqqoo bilbila mucaa keessanii irratti. Yeroo hirribaa fi seera keessan biroo keessatti ni dhaabbatu.',
   'Game minutes a day':
       'Daqiiqaa taphaa guyyaatti',
+  'Custom':
+      'Kan filattan',
+  'Choose {n} days or fewer.':
+      'Guyyoota {n} yookiin isaa gadi filadhaa.',
+  'No usage in these dates.':
+      'Guyyoota kana keessatti fayyadamni hin jiru.',
 };

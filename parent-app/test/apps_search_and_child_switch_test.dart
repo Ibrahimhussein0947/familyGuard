@@ -112,6 +112,21 @@ void main() {
     expect(find.text('TikTok'), findsOneWidget);
   });
 
+  testWidgets('the child buttons stay on screen while the app list scrolls', (t) async {
+    final c = await _boot(t);
+    final before = t.getTopLeft(_chip('Hana'));
+    final list = t.getTopLeft(find.text('TikTok'));
+
+    await t.drag(find.byType(ListView), const Offset(0, -500));
+    await t.pumpAndSettle();
+    expect(find.text('TikTok').evaluate().isEmpty || t.getTopLeft(find.text('TikTok')).dy < list.dy, isTrue);
+    expect(t.getTopLeft(_chip('Hana')), before);
+
+    await t.tap(_chip('Hana'));
+    await pumpUntil(t, find.text('Minecraft'));
+    expect(c.read(currentChildProvider)!.name, 'Hana');
+  });
+
   testWidgets('picking another child shows only their apps and marks them as selected', (t) async {
     final c = await _boot(t);
     final semantics = t.ensureSemantics();

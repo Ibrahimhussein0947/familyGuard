@@ -339,19 +339,25 @@ void showInfo(BuildContext context, String msg) => ScaffoldMessenger.of(context)
 /// Child selector shown at the top of every tab: one chip per child, the selected one filled and ticked.
 /// The chips wrap onto more lines, so with several children none is squeezed or hidden off screen.
 class ChildSwitcher extends ConsumerWidget {
-  const ChildSwitcher({super.key});
+  const ChildSwitcher({this.pinned = false, super.key});
+
+  /// Held above a scrolling list: it brings its own margins and scrolls by itself past about two rows.
+  final bool pinned;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final fams = ref.watch(familiesProvider).valueOrNull;
     final current = ref.watch(currentChildProvider);
     final kids = fams?.expand((f) => f.children).toList() ?? [];
     if (kids.length < 2) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Wrap(spacing: 8, runSpacing: 8, children: [
-        for (final c in kids)
-          _ChildChip(name: c.name, selected: c.id == current?.id, onTap: () => ref.read(selectedChildIdProvider.notifier).state = c.id),
-      ]),
+    final chips = Wrap(spacing: 8, runSpacing: 8, children: [
+      for (final c in kids)
+        _ChildChip(name: c.name, selected: c.id == current?.id, onTap: () => ref.read(selectedChildIdProvider.notifier).state = c.id),
+    ]);
+    if (!pinned) return Padding(padding: const EdgeInsets.only(bottom: 12), child: chips);
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxHeight: 120),
+      child: SingleChildScrollView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 0), child: Align(alignment: AlignmentDirectional.centerStart, heightFactor: 1, child: chips)),
     );
   }
 }

@@ -88,17 +88,23 @@ class ChildPage extends ConsumerWidget {
               action: FilledButton(onPressed: () => showAddChildDialog(context, ref), child: Text(tr('Add a child'))),
             );
           }
-          return RefreshIndicator(
-            onRefresh: () async {
-              ref.invalidate(familiesProvider);
-              await onRefresh?.call(child);
-            },
-            child: ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.all(16),
-              children: [const ChildSwitcher(), builder(context, child)],
+          // The switcher stays put while the page scrolls, so another child is always one tap away.
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            const ChildSwitcher(pinned: true),
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: () async {
+                  ref.invalidate(familiesProvider);
+                  await onRefresh?.call(child);
+                },
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.all(16),
+                  children: [builder(context, child)],
+                ),
+              ),
             ),
-          );
+          ]);
         },
       ),
     );

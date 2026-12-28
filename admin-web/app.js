@@ -33,6 +33,7 @@ async function api(path, body, method) {
 
 function signOut(message = '') {
   token = null;
+  openMenu(false);
   $('#alarm').hidden = true;
   sessionStorage.removeItem('session');
   $('#content').replaceChildren();
@@ -47,7 +48,8 @@ function table(headings, rows) {
   if (!rows.length) return el('p', { class: 'empty' }, 'Nothing to show.');
   return el('div', { class: 'scroll' }, el('table', {},
     el('thead', {}, el('tr', {}, ...headings.map((h) => el('th', {}, h)))),
-    el('tbody', {}, ...rows.map((cells) => el('tr', {}, ...cells.map((c) => el('td', {}, c)))))));
+    // data-label names each value when a narrow screen shows a row as a card
+    el('tbody', {}, ...rows.map((cells) => el('tr', {}, ...cells.map((c, i) => el('td', { 'data-label': headings[i] }, c)))))));
 }
 
 /** Resolves to the typed reason (and chosen plan when a list is given), or null if cancelled. */
@@ -887,7 +889,17 @@ $('#login').addEventListener('submit', async (event) => {
   } catch (e) { form.querySelector('.error').textContent = e.message; }
 });
 
+// on narrow screens the sections sit behind a Menu button
+function openMenu(open) {
+  $('#panel header').classList.toggle('open', open);
+  $('#menu').setAttribute('aria-expanded', String(open));
+}
+$('#menu').addEventListener('click', () => openMenu($('#menu').getAttribute('aria-expanded') !== 'true'));
+document.addEventListener('keydown', (event) => { if (event.key === 'Escape') openMenu(false); });
+
 document.querySelectorAll('nav button').forEach((button) => button.addEventListener('click', () => {
+  openMenu(false);
+  window.scrollTo(0, 0);
   view = button.dataset.view;
   page = 1;
   search = '';
@@ -913,6 +925,9 @@ api('/admin/login-options').then(({ codeRequired }) => {
   $('#code-field').hidden = !codeRequired;
   $('#login').code.required = codeRequired;
 }).catch(() => {});
+
+// installable app; browsers allow this on https and on localhost only
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
 const saved = sessionStorage.getItem('session');
 if (saved) start(JSON.parse(saved));

@@ -20,8 +20,12 @@ for 15 minutes. `ADMIN` can also block and unblock websites on the shared intern
 Sessions last 30 minutes, or 12 hours with "Keep me signed in". Closing the tab ends them in that browser.
 
 ## Deploy
-Serve `index.html`, `app.js`, `dataset.js`, `config.js` and `style.css` from any static HTTPS host, set the API address in `config.js`,
+Serve `index.html`, `app.js`, `dataset.js`, `config.js`, `style.css`, `sw.js`, `manifest.webmanifest` and `icons/` from any static HTTPS host, set the API address in `config.js`,
 and add the panel's origin to the API's `CORS_ORIGINS`.
+
+## Install as an app
+Open the panel over HTTPS (or `localhost`) and use the browser's **Install app** or **Add to Home Screen**.
+Only the panel's own files are kept for offline use; signing in and all data still need the API.
 
 ## Who controls, plans and payments (ADMIN only)
 

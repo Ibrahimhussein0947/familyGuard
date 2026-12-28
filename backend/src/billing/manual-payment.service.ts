@@ -5,7 +5,7 @@ import { PrismaService } from '../common/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { ClaimDto, PaymentMethodDto } from './billing.dto';
 import { extendPlan } from './billing.service';
-import { extendLearn, LEARN_PLAN, REWARD_DAYS } from './learn-membership';
+import { extendLearn, LEARN_PLAN, rewardMessage } from './learn-membership';
 
 export const MAX_RECEIPT_BYTES = 5_000_000;
 /** More than this waiting at once is a mistake or a nuisance. */
@@ -119,6 +119,7 @@ export class ManualPaymentService {
     if (!claim) throw new NotFoundException('No such receipt');
     const plan = await this.prisma.subscriptionPlan.findUniqueOrThrow({ where: { code: claim.planCode } });
     let rewardedOwnerId: string | null = null;
+    let rewardCents = 0;
     try {
       await this.prisma.$transaction(async (tx) => {
         const first = await tx.paymentClaim.updateMany({ where: { id, status: 'PENDING' }, data: { status: 'APPROVED', reviewedBy: actor.id, reviewedAt: new Date() } });
@@ -126,7 +127,7 @@ export class ManualPaymentService {
         await tx.payment.create({
           data: { familyId: claim.familyId, planCode: plan.code, amountCents: claim.amountCents, currency: 'ETB', months: claim.months, method: claim.methodKind, reference: claim.transactionNo, recordedBy: actor.id },
         });
-        if (plan.code === LEARN_PLAN) rewardedOwnerId = (await extendLearn(tx, claim.familyId, claim.months)).rewardedOwnerId;
+        if (plan.code === LEARN_PLAN) ({ rewardedOwnerId, rewardCents } = await extendLearn(tx, claim.familyId, claim.months));
         else await extendPlan(tx, claim.familyId, plan.id, claim.months);
       });
     } catch (e) {
@@ -135,7 +136,7 @@ export class ManualPaymentService {
     }
     await this.audit.record({ actorUserId: actor.id, familyId: claim.familyId, action: 'ADMIN_PAYMENT_APPROVED', entity: 'payment_claims', entityId: id, metadata: { plan: plan.code, reason: claim.transactionNo }, ip });
     await this.notifications.create(claim.family.ownerId, 'SYSTEM', 'Payment received', `Your ${plan.name} plan is on.`, { kind: 'PAYMENT' });
-    if (rewardedOwnerId) await this.notifications.create(rewardedOwnerId, 'SYSTEM', 'You earned free days', `A family you invited joined. ${REWARD_DAYS} days of Learn were added.`, { kind: 'PAYMENT' });
+    if (rewardedOwnerId) await this.notifications.create(rewardedOwnerId, 'SYSTEM', rewardMessage(rewardCents).title, rewardMessage(rewardCents).body, { kind: 'PAYMENT' });
     return { ok: true };
   }
 

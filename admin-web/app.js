@@ -362,6 +362,7 @@ async function editPlan(plan) {
     { name: 'currency', label: 'Currency (ETB, USD...)', value: plan?.currency || 'ETB' },
     { name: 'maxChildren', label: 'Children allowed', type: 'number', value: plan?.maxChildren || 1 },
     { name: 'active', label: 'Offered to families', type: 'checkbox', value: plan ? plan.active : true },
+    { name: 'inviteReward', label: 'LEARN only: money owed per invited family (0 = free days)', type: 'number', step: '0.01', value: (plan?.inviteRewardCents || 0) / 100 },
     { name: 'reason', label: 'Reason (saved in the audit log)' },
   ]);
   if (values) await change(() => api('/admin/plans', values), `Plan ${values.code} saved`);
@@ -760,7 +761,13 @@ ${l.origin === 'AI' ? 'AI draft' : 'Written by staff'}`),
       el('div', {}, el('button', { onclick: () => decide(r, true) }, 'Give a break'), ' ', el('button', { onclick: () => decide(r, false) }, 'Decline'))]));
   },
   async payments(data) {
-    const [methods, claims] = await Promise.all([api('/admin/payment-methods'), api('/admin/payment-claims')]);
+    const [methods, claims, rewards] = await Promise.all([api('/admin/payment-methods'), api('/admin/payment-claims'), api('/admin/invite-rewards')]);
+    const paidButton = (r) => el('button', {
+      class: 'primary', onclick: async () => {
+        const values = await fill('Mark this reward as paid?', `First send ${money(r.amountCents, 'ETB')} to ${r.payoutKind} ${r.payoutAccount} (${r.payoutName}). This only records that you sent it.`, [{ name: 'reference', label: 'Transaction number of your payment' }]);
+        if (values) await change(() => api(`/admin/invite-rewards/${r.id}/paid`, values), 'Reward marked as paid');
+      },
+    }, 'Mark paid');
     const totals = (label, list) => el('div', { class: 'card' }, el('b', {}, list.map((t) => money(t.cents, t.currency)).join(', ') || '0'), el('span', {}, label));
     const voidButton = (p) => el('button', {
       onclick: async () => {
@@ -771,6 +778,10 @@ ${l.origin === 'AI' ? 'AI draft' : 'Written by staff'}`),
     return el('div', {}, el('div', { class: 'cards' }, totals('Received this month', data.thisMonth), totals('Received in total', data.allTime)),
       el('h3', {}, 'Receipts to check'),
       claimsTable(claims),
+      el('h3', {}, 'Invite money owed to parents'),
+      table(['Earned', 'Parent', 'Amount', 'Send to', 'Status'], rewards.map((r) => [date(r.createdAt), r.ownerEmail, money(r.amountCents, 'ETB'),
+        r.payoutAccount ? `${r.payoutKind} ${r.payoutAccount} (${r.payoutName})` : 'No payout details yet',
+        r.status === 'PAID' ? `Paid ${date(r.paidAt)}: ${r.reference}` : r.payoutAccount ? paidButton(r) : 'Waiting for details'])),
       el('h3', {}, 'Where parents pay'),
       el('button', { class: 'primary', onclick: () => editMethod(null) }, 'Add payment method'),
       methodsTable(methods),

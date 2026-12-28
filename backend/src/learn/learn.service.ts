@@ -53,11 +53,26 @@ export class LearnService {
   async askParent(childId: string) {
     const child = await this.prisma.childProfile.findUniqueOrThrow({ where: { id: childId }, include: { family: { select: { ownerId: true } } } });
     if (!child.learnEnabled || !(await this.locked(child.familyId))) return { asked: false };
-    const sent = await this.prisma.childProfile.updateMany({
-      where: { id: childId, OR: [{ learnAskedAt: null }, { learnAskedAt: { lt: new Date(Date.now() - 86_400_000) } }] }, data: { learnAskedAt: new Date() },
-    });
-    if (sent.count) await this.notifications.create(child.family.ownerId, 'SYSTEM', 'Learn membership', `${child.displayName} is asking for Learn.`, { kind: 'LEARN_REQUEST' });
+    await this.request(childId, 'JOIN', child.family.ownerId, 'Learn membership', `${child.displayName} is asking for Learn.`);
     return { asked: true };
+  }
+
+  /** A child cannot invite anyone; they can ask the family owner to. */
+  async askInvite(childId: string) {
+    const child = await this.prisma.childProfile.findUniqueOrThrow({ where: { id: childId }, include: { family: { select: { ownerId: true } } } });
+    if (!child.learnEnabled || !(await learnPlan(this.prisma))) return { asked: false };
+    await this.request(childId, 'INVITE', child.family.ownerId, 'Invite request', `${child.displayName} is asking you to invite another family.`);
+    return { asked: true };
+  }
+
+  /** At most one request and one notice of each kind a day, however often the button is pressed. */
+  private async request(childId: string, kind: 'JOIN' | 'INVITE', ownerId: string, title: string, body: string) {
+    const recent = await this.prisma.membershipRequest.findFirst({
+      where: { childId, kind, OR: [{ status: 'PENDING' }, { createdAt: { gt: new Date(Date.now() - 86_400_000) } }] }, select: { id: true },
+    });
+    if (recent) return;
+    const made = await this.prisma.membershipRequest.createMany({ data: [{ childId, kind }], skipDuplicates: true });
+    if (made.count) await this.notifications.create(ownerId, 'SYSTEM', title, body, { kind: 'LEARN_REQUEST' });
   }
 
   async studying(childId: string) {
@@ -180,7 +195,7 @@ export class LearnService {
   async home(childId: string) {
     const { child, day } = await this.pupil(childId);
     return {
-      grade: child.grade, aiReady: !!this.ai, minutes: QUIZ_MINUTES, passMark: PASS_MARK,
+      grade: child.grade, aiReady: !!this.ai, canAskInvite: !!(await learnPlan(this.prisma)), minutes: QUIZ_MINUTES, passMark: PASS_MARK,
       rewardsLeft: Math.max(0, QUIZ_REWARDS_PER_DAY - (await this.rewardsToday(childId, day))),
       ...(await this.catalogue().then(async (c) => ({ grades: await this.grades(c), topics: child.grade ? c.get(child.grade) ?? null : null }))),
       ...(await this.report(childId, day)),

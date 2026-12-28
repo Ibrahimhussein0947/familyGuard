@@ -52,4 +52,25 @@ describe('paying by bank or Telebirr and sending the receipt', () => {
     await ctx.http().post(`/v1/admin/payment-claims/${second.id}/reject`).set(admin).send({ reason: 'Money not received' }).expect(200);
     await send(`ft ${run} 2`, PNG).expect(201);
   });
+
+  it('records invite money as paid once, and drops unpaid money when the payment is cancelled', async () => {
+    const boss = await registerParent(ctx);
+    await ctx.prisma.user.update({ where: { email: boss.email }, data: { role: 'ADMIN' } });
+    const admin = auth((await ctx.http().post('/v1/admin/login').send({ email: boss.email, password: PASSWORD }).expect(200)).body.accessToken);
+    const inviter = await registerParent(ctx);
+    const invited = await registerParent(ctx);
+    const reward = await ctx.prisma.inviteReward.create({ data: { familyId: inviter.familyId, invitedFamilyId: invited.familyId, amountCents: 2500 } });
+    const pay = () => ctx.http().post(`/v1/admin/invite-rewards/${reward.id}/paid`).set(admin).send({ reference: 'TX12345' });
+    await ctx.http().get('/v1/admin/invite-rewards').set(auth(inviter.token)).expect((r) => expect([401, 403]).toContain(r.status));
+    await pay().expect(200);
+    await pay().expect(404);
+    const list = (await ctx.http().get('/v1/admin/invite-rewards').set(admin).expect(200)).body;
+    expect(list.find((x: { id: string }) => x.id === reward.id).status).toBe('PAID');
+
+    const other = await registerParent(ctx);
+    await ctx.prisma.inviteReward.create({ data: { familyId: inviter.familyId, invitedFamilyId: other.familyId, amountCents: 2500 } });
+    const payment = await ctx.prisma.payment.create({ data: { familyId: other.familyId, planCode: 'LEARN', amountCents: 10000, currency: 'ETB', months: 1, method: 'BANK', reference: `V${Date.now()}`, recordedBy: inviter.userId } });
+    await ctx.http().post(`/v1/admin/payments/${payment.id}/void`).set(admin).send({ reason: 'entered twice' }).expect(200);
+    expect(await ctx.prisma.inviteReward.count({ where: { invitedFamilyId: other.familyId } })).toBe(0);
+  });
 });

@@ -23,6 +23,9 @@ export class LearnController {
   @Post('device/learn/ask-parent') @HttpCode(200) @UseGuards(DeviceAuthGuard) @Throttle({ default: { limit: 3, ttl: 60_000 } })
   askParent(@CurrentDevice() d: AuthDevice) { return this.svc.askParent(d.childId); }
 
+  @Post('device/learn/ask-invite') @HttpCode(200) @UseGuards(DeviceAuthGuard) @Throttle({ default: { limit: 3, ttl: 60_000 } })
+  askInvite(@CurrentDevice() d: AuthDevice) { return this.svc.askInvite(d.childId); }
+
   @Put('device/learn/grade') @UseGuards(DeviceAuthGuard)
   grade(@CurrentDevice() d: AuthDevice, @Body() dto: GradeDto) { return this.svc.setGrade(d.childId, dto.grade); }
 

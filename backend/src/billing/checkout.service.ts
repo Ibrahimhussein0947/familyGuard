@@ -5,7 +5,7 @@ import { AuditService } from '../common/audit.service';
 import { PrismaService } from '../common/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { extendPlan } from './billing.service';
-import { extendLearn, LEARN_PLAN, learnPlan, MAX_REWARDS, REWARD_DAYS } from './learn-membership';
+import { extendLearn, LEARN_PLAN, learnPlan, MAX_REWARDS, REWARD_DAYS, rewardMessage } from './learn-membership';
 import { TelebirrClient } from './telebirr.client';
 
 /** A parent buying a plan. Money goes from the parent to the merchant account inside Telebirr; this only learns the result. */
@@ -42,17 +42,41 @@ export class CheckoutService {
   /** What the owner sees about Learn membership and their invites. */
   async learn(userId: string) {
     const family = await this.ownedFamily(userId);
-    const [plan, rewards] = await Promise.all([
+    const [plan, rewards, money, requests] = await Promise.all([
       learnPlan(this.prisma),
       this.prisma.familyAccount.count({ where: { invitedByFamilyId: family.id, inviteRewardedAt: { not: null } } }),
+      this.prisma.inviteReward.groupBy({ by: ['status'], where: { familyId: family.id }, _sum: { amountCents: true } }),
+      this.prisma.membershipRequest.findMany({ where: { status: 'PENDING', child: { familyId: family.id } }, orderBy: { createdAt: 'asc' }, include: { child: { select: { displayName: true } } } }),
     ]);
+    const sum = (status: string) => money.find((m) => m.status === status)?._sum.amountCents ?? 0;
     return {
       required: !!plan, priceCents: plan?.priceCents ?? null, available: this.telebirr.configured(),
       until: family.learnUntil && family.learnUntil > new Date() ? family.learnUntil : null,
       inviteCode: family.inviteCode ?? (await this.newInviteCode(family.id)),
       canEnterCode: !family.invitedByFamilyId && !(await this.hasPaidLearn(family.id)),
       rewards: Math.min(rewards, MAX_REWARDS), rewardDays: REWARD_DAYS, maxRewards: MAX_REWARDS,
+      rewardCents: plan?.inviteRewardCents ?? 0, owedCents: sum('OWED'), paidCents: sum('PAID'),
+      payout: family.payoutAccount ? { kind: family.payoutKind, name: family.payoutName, account: family.payoutAccount } : null,
+      requests: requests.map((r) => ({ id: r.id, kind: r.kind, childName: r.child.displayName })),
     };
+  }
+
+  /** The family owner answers a child. Approving only records the answer: paying and inviting stay in the parent's hands. */
+  async decide(userId: string, id: string, approve: boolean) {
+    const family = await this.ownedFamily(userId);
+    const done = await this.prisma.membershipRequest.updateMany({
+      where: { id, status: 'PENDING', child: { familyId: family.id } }, data: { status: approve ? 'APPROVED' : 'DECLINED', decidedAt: new Date() },
+    });
+    if (!done.count) throw new NotFoundException('This request was already answered');
+    await this.audit.record({ actorUserId: userId, familyId: family.id, action: approve ? 'MEMBERSHIP_REQUEST_APPROVED' : 'MEMBERSHIP_REQUEST_DECLINED', entity: 'membership_requests', entityId: id });
+    return this.learn(userId);
+  }
+
+  async setPayout(userId: string, kind: string, name: string, account: string) {
+    const family = await this.ownedFamily(userId);
+    await this.prisma.familyAccount.update({ where: { id: family.id }, data: { payoutKind: kind, payoutName: name.trim(), payoutAccount: account.trim() } });
+    await this.audit.record({ actorUserId: userId, familyId: family.id, action: 'PAYOUT_DETAILS_SET', entity: 'family_accounts', entityId: family.id });
+    return this.learn(userId);
   }
 
   private async newInviteCode(familyId: string) {
@@ -110,6 +134,7 @@ export class CheckoutService {
     }
     const plan = await this.prisma.subscriptionPlan.findUniqueOrThrow({ where: { code: order.planCode } });
     let rewardedOwnerId: string | null = null;
+    let rewardCents = 0;
     const applied = await this.prisma.$transaction(async (tx) => {
       const first = await tx.paymentOrder.updateMany({ where: { id: order.id, paidAt: null }, data: { paidAt: new Date() } });
       if (!first.count) return false;
@@ -119,14 +144,14 @@ export class CheckoutService {
           method: 'TELEBIRR', reference: result.reference,
         },
       });
-      if (plan.code === LEARN_PLAN) rewardedOwnerId = (await extendLearn(tx, order.familyId, order.months)).rewardedOwnerId;
+      if (plan.code === LEARN_PLAN) ({ rewardedOwnerId, rewardCents } = await extendLearn(tx, order.familyId, order.months));
       else await extendPlan(tx, order.familyId, plan.id, order.months);
       return true;
     });
     if (applied) {
       await this.audit.record({ familyId: order.familyId, action: 'PAYMENT_RECEIVED', entity: 'payments', metadata: { plan: plan.code } });
       await this.notifications.create(order.family.ownerId, 'SYSTEM', 'Payment received', `Your ${plan.name} plan is on.`, { kind: 'PAYMENT' });
-      if (rewardedOwnerId) await this.notifications.create(rewardedOwnerId, 'SYSTEM', 'You earned free days', `A family you invited joined. ${REWARD_DAYS} days of Learn were added.`, { kind: 'PAYMENT' });
+      if (rewardedOwnerId) await this.notifications.create(rewardedOwnerId, 'SYSTEM', rewardMessage(rewardCents).title, rewardMessage(rewardCents).body, { kind: 'PAYMENT' });
     }
     return true;
   }

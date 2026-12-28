@@ -2,7 +2,7 @@ import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Query, Str
 import { PageQueryDto, ReasonDto } from '../admin/admin.dto';
 import { AdminAuthGuard } from '../admin/admin.guard';
 import { AuthUser, ClientIp, CurrentUser, Roles, RolesGuard } from '../common/guards';
-import { PaymentDto, PaymentMethodDto, PlanEditDto } from './billing.dto';
+import { PaymentDto, PaymentMethodDto, PlanEditDto, RewardPaidDto } from './billing.dto';
 import { ManualPaymentService } from './manual-payment.service';
 import { BillingService } from './billing.service';
 
@@ -31,6 +31,13 @@ export class BillingController {
 
   @Post('payment-claims/:id/reject') @HttpCode(200)
   reject(@CurrentUser() u: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: ReasonDto, @ClientIp() ip: string | null) { return this.manual.reject(u, id, dto.reason, ip); }
+
+  @Get('invite-rewards') rewards() { return this.svc.inviteRewards(); }
+
+  @Post('invite-rewards/:id/paid') @HttpCode(200)
+  rewardPaid(@CurrentUser() u: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: RewardPaidDto, @ClientIp() ip: string | null) {
+    return this.svc.markRewardPaid(u, id, dto.reference, ip);
+  }
 
   @Get('plans') plans() { return this.svc.plans(); }
 

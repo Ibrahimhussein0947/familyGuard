@@ -1766,4 +1766,30 @@ const Map<String, String> oromo = {
       'Mirkaneeffamaa jira',
   'My receipts':
       'Nagaheewwan koo',
+  'Approved.':
+      'Hayyamameera.',
+  'Declined.':
+      'Didameera.',
+  '{child} is asking you to invite another family.':
+      '{child} maatii biraa akka afeertu si gaafachaa jira.',
+  '{child} is asking to join Learn.':
+      '{child} Learn keessa seenuuf gaafachaa jira.',
+  'If you approve, share your invite code yourself.':
+      'Yoo hayyamte, koodii afeerraa kee ofii keetii qoodi.',
+  'If you approve, pay below. Nothing is charged by approving.':
+      'Yoo hayyamte, gaditti kaffali. Hayyamuu qofaan kaffaltiin hin muramu.',
+  'When a parent you invite makes a first payment, you earn {amount} ETB. Earned {count} of {max}.':
+      'Maatiin ati afeerte yeroo jalqabaaf kaffalu, qarshii {amount} argatta. {max} keessaa {count} argatteetta.',
+  'Waiting to be paid to you: {owed} ETB. Already paid: {paid} ETB.':
+      'Kaffaltii siif eegamu: qarshii {owed}. Hanga ammaatti kan kaffalame: qarshii {paid}.',
+  'Payout details saved.':
+      'Odeeffannoon kaffaltii itti fudhattu olkaa’ameera.',
+  'Send my money by':
+      'Maallaqni koo karaa kanaan haa ergamu',
+  'Name on the account':
+      'Maqaa herrega irra jiru',
+  'Account or phone number':
+      'Lakkoofsa herregaa yookiin bilbilaa',
+  'Save payout details':
+      'Odeeffannoo kaffaltii olkaa’i',
 };

@@ -304,6 +304,12 @@ model FamilyAccount {
   invitedByFamilyId String?   @map("invited_by_family_id") @db.Uuid
   inviteRewardedAt  DateTime? @map("invite_rewarded_at") @db.Timestamptz(6)
 
+  /// Where staff send invite money.
+  payoutKind    String?        @map("payout_kind") @db.VarChar(20)
+  payoutName    String?        @map("payout_name") @db.VarChar(80)
+  payoutAccount String?        @map("payout_account") @db.VarChar(40)
+  inviteRewards InviteReward[]
+
   @@index([invitedByFamilyId])
 
   /**
@@ -370,6 +376,7 @@ model ChildProfile {
   /// Newly installed (or reinstalled) apps stay locked on the phone until a parent allows them.
   approveNewApps         Boolean          @default(false) @map("approve_new_apps")
   learnSets              LearnSet[]
+  membershipRequests     MembershipRequest[]
   learnReports           LearningReport[]
   learnGoals             LearnGoal[]
   learnExams             LearnExam[]
@@ -902,6 +909,8 @@ model SubscriptionPlan {
   currency    String  @default("USD") @db.VarChar(3)
   maxChildren Int     @map("max_children") @db.SmallInt
   features    Json // feature flags; basic safety features are never gated
+  /// LEARN only: money owed to a parent for each invited family's first payment. 0 = free days instead.
+  inviteRewardCents Int @default(0) @map("invite_reward_cents")
   active      Boolean @default(true)
 
   subscriptions Subscription[]
@@ -1406,6 +1415,39 @@ model QuizAttempt {
 }
 
 /// "Please add this number": a child asks for a trusted contact, a parent decides.
+model InviteReward {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  familyId        String    @map("family_id") @db.Uuid
+  invitedFamilyId String    @unique @map("invited_family_id") @db.Uuid
+  amountCents     Int       @map("amount_cents")
+  status          String    @default("OWED") @db.VarChar(10) // OWED, PAID
+  reference       String?   @db.VarChar(60)
+  paidBy          String?   @map("paid_by") @db.Uuid
+  paidAt          DateTime? @map("paid_at") @db.Timestamptz(6)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  family FamilyAccount @relation(fields: [familyId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+  @@index([familyId])
+  @@map("invite_rewards")
+}
+
+/// A child asks; only the family owner decides. One pending request per child and kind.
+model MembershipRequest {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  childId   String    @map("child_id") @db.Uuid
+  kind      String    @db.VarChar(10) // JOIN, INVITE
+  status    String    @default("PENDING") @db.VarChar(10) // PENDING, APPROVED, DECLINED
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  decidedAt DateTime? @map("decided_at") @db.Timestamptz(6)
+
+  child ChildProfile @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@index([childId, status])
+  @@map("membership_requests")
+}
+
 model ContactRequest {
   id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   childId   String   @map("child_id") @db.Uuid

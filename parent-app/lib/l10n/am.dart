@@ -1766,4 +1766,30 @@ const Map<String, String> amharic = {
       'በማረጋገጥ ላይ',
   'My receipts':
       'ደረሰኞቼ',
+  'Approved.':
+      'ተፈቅዷል።',
+  'Declined.':
+      'ውድቅ ተደርጓል።',
+  '{child} is asking you to invite another family.':
+      '{child} ሌላ ቤተሰብ እንዲጋብዙ እየጠየቀ ነው።',
+  '{child} is asking to join Learn.':
+      '{child} Learn ለመቀላቀል እየጠየቀ ነው።',
+  'If you approve, share your invite code yourself.':
+      'ከፈቀዱ፣ የግብዣ ኮድዎን እርስዎ ራስዎ ያጋሩ።',
+  'If you approve, pay below. Nothing is charged by approving.':
+      'ከፈቀዱ፣ ከታች ይክፈሉ። በመፍቀድ ብቻ ምንም ክፍያ አይቆረጥም።',
+  'When a parent you invite makes a first payment, you earn {amount} ETB. Earned {count} of {max}.':
+      'የጋበዙት ወላጅ የመጀመሪያ ክፍያ ሲፈጽም {amount} ብር ያገኛሉ። ከ{max} ውስጥ {count} አግኝተዋል።',
+  'Waiting to be paid to you: {owed} ETB. Already paid: {paid} ETB.':
+      'ሊከፈልዎ የሚጠባበቅ፦ {owed} ብር። እስካሁን የተከፈለ፦ {paid} ብር።',
+  'Payout details saved.':
+      'የክፍያ መቀበያ መረጃ ተቀምጧል።',
+  'Send my money by':
+      'ገንዘቤ የሚላክበት መንገድ',
+  'Name on the account':
+      'በሂሳቡ ላይ ያለው ስም',
+  'Account or phone number':
+      'የሂሳብ ወይም የስልክ ቁጥር',
+  'Save payout details':
+      'የክፍያ መቀበያ መረጃ አስቀምጥ',
 };

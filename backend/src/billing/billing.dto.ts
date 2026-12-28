@@ -20,6 +20,11 @@ export class PlanEditDto extends ReasonDto {
   @Matches(/^[A-Z]{3}$/) currency: string;
   @IsInt() @Min(1) @Max(1000) maxChildren: number;
   @IsBoolean() active: boolean;
+  @IsOptional() @IsNumber({ maxDecimalPlaces: 2 }) @Min(0) @Max(100_000) inviteReward?: number;
+}
+
+export class RewardPaidDto {
+  @IsString() @Length(3, 60) reference: string;
 }
 
 export const KINDS = ['TELEBIRR', 'CBE', 'BANK', 'OTHER'] as const;

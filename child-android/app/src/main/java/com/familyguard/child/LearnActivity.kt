@@ -108,6 +108,12 @@ class LearnActivity : LearnScreen() {
                 LearnTiles.Tile("🚀", "Careers", "What you could become") { area("career") },
             )),
         ).forEach { LearnTiles.add(col, it) }
+        // only a parent can invite; the child can ask them to
+        if (h.optBoolean("canAskInvite")) col.addView(Ui.button(this, "Ask my parent to invite a family", Ui.Kind.QUIET) {
+            call("POST", "/device/learn/ask-invite", JSONObject()) {
+                android.widget.Toast.makeText(this, "Your parent has been asked.", android.widget.Toast.LENGTH_LONG).show()
+            }
+        })
         col.addView(Ui.button(this, "Close", Ui.Kind.QUIET) { finish() })
     }
 

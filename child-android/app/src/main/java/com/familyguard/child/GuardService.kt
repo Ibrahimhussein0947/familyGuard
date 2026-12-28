@@ -22,6 +22,7 @@ import android.view.WindowManager
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import java.time.ZoneId
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledExecutorService
@@ -121,7 +122,9 @@ class GuardService : Service() {
         if (now - essentialsAt > 60_000) { essentials = Device.essentialPackages(this); essentialsAt = now }
 
         // 3. Explicit app block (Tier A; on Device Owner phones the OS already suspended it).
-        if (!Enforcement.isDeviceOwner(this) && cur in Store.blocked(this) && cur !in essentials) {
+        // Settings counts as essential only because it declares a fallback home screen; a parent's block still applies.
+        if (!Enforcement.isDeviceOwner(this) && cur in Store.blocked(this) && (cur == SETTINGS_PKG || cur !in essentials)) {
+            if (cur == SETTINGS_PKG) { fg = null; sendHome(cur); return }
             render(Block("APP_BLOCKED", "This app is blocked by your parent", cur), cur); return
         }
 
@@ -150,6 +153,20 @@ class GuardService : Service() {
             if (key == overlayKey) return@post
             hide()
             if (block != null && pkg != null) show(block, pkg)
+        }
+    }
+
+    /**
+     * Android hides our block screen over Settings (it refuses overlays there), so a blocked Settings is left
+     * instead. Starting the home screen from the background is allowed because we hold the overlay permission.
+     */
+    private fun sendHome(pkg: String) {
+        main.post {
+            if (!Enforcement.hasOverlay(this)) return@post
+            hide()
+            startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            Toast.makeText(this, "This app is blocked by your parent", Toast.LENGTH_LONG).show()
+            Store.log(this, "sent to home screen from blocked $pkg")
         }
     }
 
@@ -240,6 +257,7 @@ class GuardService : Service() {
     }
 
     companion object {
+        private const val SETTINGS_PKG = "com.android.settings"
         @Volatile var running = false
         fun start(c: Context) { c.startForegroundService(Intent(c, GuardService::class.java)) }
         /** Background starts can be refused by the OS; never crash the caller. */

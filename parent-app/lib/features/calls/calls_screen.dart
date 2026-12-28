@@ -41,6 +41,7 @@ class _Body extends ConsumerWidget {
           _Status(child: child, v: v),
           const SizedBox(height: 12),
           _Blocked(child: child, v: v),
+          _Contacts(key: ValueKey(child.id), child: child, v: v),
           const SizedBox(height: 12),
           _Quiet(child: child, v: v),
           const SizedBox(height: 12),
@@ -138,7 +139,8 @@ class _Blocked extends ConsumerWidget {
         for (final n in blocked)
           ListTile(
             contentPadding: EdgeInsets.zero, leading: const Icon(Icons.block),
-            title: Text(n['name'] as String), subtitle: Text(n['phone'] as String),
+            title: Text(n['name'] as String),
+            subtitle: Text(n['addedByChild'] == true ? '${n['phone']}\n${tr('Blocked by {child}', {'child': child.name})}' : n['phone'] as String),
             trailing: IconButton(
               tooltip: tr('Unblock {name}', {'name': n['name']}), icon: const Icon(Icons.delete_outline),
               onPressed: () => _save(context, ref, blocked.where((x) => x['phone'] != n['phone']).toList()),
@@ -146,6 +148,88 @@ class _Blocked extends ConsumerWidget {
           ),
       ]),
     );
+  }
+}
+
+// ───────── the child's contacts ─────────
+/// The same number however it is written: phones compare the last nine digits.
+bool _sameNumber(String a, String b) {
+  String tail(String s) {
+    final d = s.replaceAll(RegExp(r'\D'), '');
+    return d.length < 9 ? d : d.substring(d.length - 9);
+  }
+  return tail(a) == tail(b);
+}
+
+class _Contacts extends ConsumerStatefulWidget {
+  const _Contacts({required this.child, required this.v, super.key});
+  final Child child;
+  final Map<String, dynamic> v;
+  @override
+  ConsumerState<_Contacts> createState() => _ContactsState();
+}
+
+class _ContactsState extends ConsumerState<_Contacts> {
+  String _query = '';
+
+  Future<void> _block(Map<String, dynamic> contact) async {
+    final child = widget.child;
+    final blocked = (widget.v['blocked'] as List).cast<Map<String, dynamic>>();
+    try {
+      await ref.read(apiProvider).put('/children/${child.id}/blocked-numbers', body: {
+        'numbers': [for (final n in [...blocked, contact]) {'name': n['name'], 'phone': n['phone']}],
+      });
+      ref.invalidate(callControlsProvider(child.id));
+      ref.invalidate(policyProvider(child.id));
+      if (mounted) showInfo(context, tr('Saved. {child}\'s phone will apply this once it receives it.', {'child': child.name}));
+    } catch (e) {
+      if (mounted) showError(context, e);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final sharedAt = widget.v['contactsSharedAt'] as String?;
+    final blocked = (widget.v['blocked'] as List).cast<Map<String, dynamic>>();
+    final trusted = (widget.v['trusted'] as List).cast<Map<String, dynamic>>();
+    final muted = TextStyle(fontSize: 13, color: context.fg.muted);
+    final q = _query.trim().toLowerCase();
+    final found = [
+      for (final c in ((widget.v['contacts'] ?? const []) as List).cast<Map<String, dynamic>>())
+        if (q.isEmpty || (c['name'] as String).toLowerCase().contains(q) || (c['phone'] as String).contains(q)) c,
+    ];
+    return SectionCard(
+      icon: Icons.contacts_outlined,
+      title: tr('{child}\'s contacts', {'child': widget.child.name}),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        if (sharedAt == null)
+          Text(tr('{child} has not shared their contacts. To share them, on their phone open FamilyGuard, then My contacts and blocked numbers.', {'child': widget.child.name}), style: muted)
+        else ...[
+          Text(tr('As the phone had them on {date}.', {'date': _when(sharedAt)}), style: muted),
+          TextField(
+            decoration: InputDecoration(prefixIcon: const Icon(Icons.search), labelText: tr('Search a name or number')),
+            onChanged: (x) => setState(() => _query = x),
+          ),
+          for (final c in found.take(100))
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(c['name'] as String),
+              subtitle: Text(c['phone'] as String),
+              trailing: blocked.any((b) => _sameNumber(b['phone'] as String, c['phone'] as String))
+                  ? Text(tr('Blocked'), style: TextStyle(color: context.fg.danger, fontWeight: FontWeight.w700))
+                  : trusted.any((t) => _sameNumber(t['phone'] as String, c['phone'] as String))
+                      ? Text(tr('Trusted'), style: TextStyle(color: context.fg.ok))
+                      : TextButton(onPressed: () => _block(c), child: Text(tr('Block'))),
+            ),
+          if (found.length > 100) Text(tr('Search to find the others.'), style: muted),
+        ],
+      ]),
+    );
+  }
+
+  String _when(String iso) {
+    final d = DateTime.parse(iso).toLocal();
+    return '${d.day}/${d.month}/${d.year}';
   }
 }
 

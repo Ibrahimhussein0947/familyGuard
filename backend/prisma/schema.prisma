@@ -363,6 +363,14 @@ model ChildProfile {
   removalPinSetAt        DateTime?        @map("removal_pin_set_at") @db.Timestamptz(6)
   /// When the child last asked a parent for Learn membership.
   learnAskedAt           DateTime?        @map("learn_asked_at") @db.Timestamptz(6)
+  /// When the child's phone last sent its contacts. Null: the child is not sharing them.
+  contactsSharedAt       DateTime?        @map("contacts_shared_at") @db.Timestamptz(6)
+  /// What a friend types to ask to race this child in the games. Made the first time it is needed.
+  gameCode               String?          @unique @map("game_code") @db.VarChar(8)
+  friendsAsked           GameFriend[]     @relation("asker")
+  friendsAskedOf         GameFriend[]     @relation("asked")
+  gameScores             GameScore[]
+  phoneContacts          PhoneContact[]
   trustedContactsOnly    Boolean          @default(false) @map("trusted_contacts_only") // young-child mode: calls and messages only with approved numbers
   supportBreakUntil      DateTime?        @map("support_break_until") @db.Timestamptz(6) // staff gave this child a break from schedules and limits until then
   quizEnabled            Boolean          @default(false) @map("quiz_enabled") // "Answer to unlock": questions can earn extra minutes
@@ -1248,12 +1256,27 @@ model BlockedNumber {
   childId   String   @map("child_id") @db.Uuid
   name      String   @db.VarChar(60)
   phone     String   @db.VarChar(20)
+  /// The child blocked it on their own phone, so the child may also unblock it.
+  addedByChild Boolean @default(false) @map("added_by_child")
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
   child ChildProfile @relation(fields: [childId], references: [id], onDelete: Cascade)
 
   @@unique([childId, phone])
   @@map("blocked_numbers")
+}
+
+/// Names and numbers saved on a child's phone, held only while the child shares them.
+model PhoneContact {
+  id      String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  childId String @map("child_id") @db.Uuid
+  name    String @db.VarChar(60)
+  phone   String @db.VarChar(20)
+
+  child ChildProfile @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@unique([childId, phone])
+  @@map("phone_contacts")
 }
 
 /// One call, as the child's phone reports it (number, saved name if any, when, how long). Never audio and never message text.
@@ -1988,4 +2011,33 @@ model Announcement {
 
   @@index([createdAt(sort: Desc)])
   @@map("announcements")
+}
+
+/// Two children who may see each other's climb in the games, once a parent on each side agrees.
+model GameFriend {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  askerId   String   @map("asker_id") @db.Uuid
+  askedId   String   @map("asked_id") @db.Uuid
+  askerOk   Boolean  @default(false) @map("asker_ok")
+  askedOk   Boolean  @default(false) @map("asked_ok")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  asker ChildProfile @relation("asker", fields: [askerId], references: [id], onDelete: Cascade)
+  asked ChildProfile @relation("asked", fields: [askedId], references: [id], onDelete: Cascade)
+
+  @@unique([askerId, askedId])
+  @@index([askedId])
+  @@map("game_friends")
+}
+
+/// One day's climb.
+model GameScore {
+  childId String   @map("child_id") @db.Uuid
+  day     DateTime @db.Date
+  metres  Int
+
+  child ChildProfile @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@id([childId, day])
+  @@map("game_scores")
 }

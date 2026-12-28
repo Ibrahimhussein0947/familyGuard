@@ -43,6 +43,27 @@ export class LearnService {
     return { child, day };
   }
 
+  /**
+   * The approved multiple choice and true/false questions for the child's class, for the games to play offline. Only what staff
+   * approved and published: no drafts, no unverified answers, none that need a figure.
+   */
+  async gameQuestions(childId: string) {
+    const { child } = await this.pupil(childId);
+    if (!child.grade) return { grade: null, questions: [], passages: [] };
+    const rows = await this.prisma.learningQuestion.findMany({
+      where: { grade: child.grade, language: 'en', status: 'APPROVED', live: true, hasFigure: false, answerStatus: { not: 'UNVERIFIED' }, type: { in: ['MULTIPLE_CHOICE', 'TRUE_FALSE'] }, answerIndex: { not: null } },
+      select: { subject: true, topic: true, difficulty: true, text: true, options: true, answerIndex: true, explanation: true },
+      orderBy: { createdAt: 'desc' }, take: 1000,
+    });
+    // approved book pages and video transcripts, for the game that hides a word in a sentence
+    const passages = await this.prisma.learningPassage.findMany({
+      where: { grade: child.grade, status: 'APPROVED' }, select: { subject: true, topic: true, source: true, page: true, text: true },
+      orderBy: { createdAt: 'desc' }, take: 200,
+    });
+    // a game shows the choices as they are stored, so a question without a full set is left out
+    return { grade: child.grade, passages, questions: rows.filter((q) => q.options.length >= 2 && q.answerIndex! >= 0 && q.answerIndex! < q.options.length) };
+  }
+
   private async locked(familyId: string) {
     if (!(await learnPlan(this.prisma))) return false;
     const family = await this.prisma.familyAccount.findUniqueOrThrow({ where: { id: familyId }, select: { learnUntil: true } });

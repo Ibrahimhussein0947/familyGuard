@@ -16,19 +16,24 @@ val keyProps = Properties().apply {
 // Without it the app builds and works by polling (see documentation/deployment/PUSH-SETUP.md).
 if (file("google-services.json").exists()) apply(plugin = "com.google.gms.google-services")
 
+// -PplayStore builds the version for Google Play: without the permissions Play does not grant a parental-control app.
+val playStore = hasProperty("playStore")
+
 android {
     namespace = "com.familyguard.child"
     compileSdk = 36
     defaultConfig {
         applicationId = "com.familyguard.child"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = if (playStore) 36 else 35 // Play requires 36 for new apps
         versionCode = 1
         versionName = "0.1.0"
         // Debug builds talk to the host machine from the emulator over plain http (see src/debug manifest).
         // Release builds MUST pass -PapiBase=https://... ; the default below is deliberately unusable.
         buildConfigField("String", "API_BASE", "\"" + (findProperty("apiBase") ?: "https://api.invalid/v1") + "\"")
+        buildConfigField("boolean", "PLAY_STORE", playStore.toString())
     }
+    if (playStore) sourceSets.getByName("release").manifest.srcFile("src/play/AndroidManifest.xml")
     signingConfigs {
         if (keyProps.containsKey("storeFile")) {
             create("release") {

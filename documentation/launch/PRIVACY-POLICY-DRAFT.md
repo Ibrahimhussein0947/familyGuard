@@ -4,7 +4,8 @@
 
 ## The short version
 - A parent or guardian creates the account and decides what is turned on. The child's phone shows what is monitored. Nothing is hidden.
-- We **never read messages, emails, searches or web pages**, and we do not record the screen, keystrokes, photos or audio.
+- We **never read text messages, emails, other apps' chats, searches or web pages**, and we do not record the screen, keystrokes or calls.
+- The child's **contacts** are shared only if the child turns sharing on. A **camera** photo or short video (no sound) is taken only if a parent turns the remote camera on and the child allows it.
 - Location is **off by default** and only collected if the family turns it on (or turns on lost mode for a lost phone).
 - We do not sell personal data and we do not show ads.
 
@@ -23,16 +24,26 @@
 | Website names looked up (domain only, **only while website rules are on**) | Safety summary by category | 30 days |
 | SOS alerts and safety signals (for example a new app was installed) | Safety | 180 days |
 | Audit log of settings changes | Security and accountability | 2 years |
+| Names and numbers in the child's contacts (**only while the child shares them**) | So a parent can help block unwanted callers | Until the child stops sharing or the profile is deleted |
+| Blocked numbers, set by a parent or the child | Reject those calls | Until removed |
+| Who called or was called, when and for how long (**only if the child allows it; not in the Google Play version**) | Call safety | 30 days |
+| Photos and short videos from the remote camera (**only if turned on and allowed**) | A parent's safety check | [Confirm the guardian's retention setting; snapshots 7 days] |
+| Learning work: answers, scores, questions to the tutor, homework photos and documents a parent allowed | Lessons, progress reports and rewards | [Confirm how long, per type] |
+| Family chat messages | Let parent and child talk | [Confirm once the server side is finished] |
+| Messages to FamilyGuard support, and payment receipts a parent sends | Answer problems, check payments | [Confirm] |
 | Technical sign-in tokens | Keep you signed in | 30 days after expiry |
 
 ## AI weekly summary (optional, off by default)
 If the family **owner** turns it on, our server sends anonymised weekly totals (screen time, change from last week, time by kind of app, whether a limit and bedtime are set) to an AI service, [AI provider], to write a short summary. The child's name, app and website names, messages, searches and location are **never** sent. Summaries are labelled as AI-written and can be wrong. Turning the feature off stops this and deletes the saved summaries. [Describe the provider's retention and training terms once you have confirmed them.]
 
+## Website lookups and Cloudflare
+While **Adult websites** blocking is on, the names of websites the child's phone looks up are sent, encrypted, to Cloudflare's family filter (1.1.1.1 for Families), which refuses the adult and malware ones. Only names are sent, never pages or searches. [Link Cloudflare's privacy terms.]
+
 ## Children
 Children do not create accounts. A parent or legal guardian does, confirms they have the right to manage the device, and sets the app up on the child's phone. [Describe how you obtain verifiable parental consent where the law requires it, for example under COPPA.] The child sees what is monitored on their own phone.
 
 ## Who we share data with
-Only service providers that run the app for us: [hosting provider], [push notifications: Google Firebase], and, if the owner turns it on, [AI provider]. We do not sell data. We may disclose data if the law requires it. [List processors and countries.]
+Only service providers that run the app for us: [hosting provider], [push notifications: Google Firebase], Cloudflare (website names, only while adult blocking is on), and, if the owner turns it on, [AI provider]. We do not sell data. We may disclose data if the law requires it. [List processors and countries.]
 
 ## Your rights and choices
 You can view, export, correct or delete data, and turn features off at any time. **Deleting the account** starts a 14-day grace period and then permanently removes the family's data. To make a request, contact [privacy email]. [Add the rights and regulator details for each region you serve.]

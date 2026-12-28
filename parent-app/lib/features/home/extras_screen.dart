@@ -8,6 +8,7 @@ import '../../state/models.dart';
 import '../../state/providers.dart';
 import '../../widgets/child_page.dart';
 import '../../widgets/common.dart';
+import 'game_friends_card.dart';
 
 final phoneFreeProvider = FutureProvider.autoDispose.family<Map<String, dynamic>, String>(
     (ref, familyId) async => await ref.watch(apiProvider).get('/families/$familyId/phone-free') as Map<String, dynamic>);
@@ -142,6 +143,7 @@ class _ChildCardsState extends ConsumerState<_ChildCards> {
         ),
       ),
       const SizedBox(height: 12),
+      if (data['gamesEnabled'] != false) ...[GameFriendsCard(child: widget.child), const SizedBox(height: 12)],
       SectionCard(
         icon: Icons.menu_book_rounded,
         title: tr('Learning helper'),

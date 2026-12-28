@@ -1873,4 +1873,30 @@ const Map<String, String> amharic = {
       'የተጠኑ ቀናት',
   'Practice sets':
       'የልምምድ ስብስቦች',
+  'Blocked by {child}':
+      'በ{child} የታገደ',
+  '{child}\'s contacts':
+      'የ{child} ስልክ ዕውቂያዎች',
+  '{child} has not shared their contacts. To share them, on their phone open FamilyGuard, then My contacts and blocked numbers.':
+      '{child} ዕውቂያዎቻቸውን አላጋሩም። ለማጋራት በስልካቸው FamilyGuard ከፍተው My contacts and blocked numbers ይምረጡ።',
+  'As the phone had them on {date}.':
+      'ስልኩ በ{date} እንደነበሩት።',
+  'Search a name or number':
+      'ስም ወይም ቁጥር ፈልግ',
+  'Trusted':
+      'የታመነ',
+  'Search to find the others.':
+      'ሌሎቹን ለማግኘት ይፈልጉ።',
+  'Game friends':
+      'የጨዋታ ጓደኞች',
+  'In the Summit Race, friends see each other\'s first name and how high they climbed. There are no messages. Say yes only to a friend your child knows in real life.':
+      'በተራራ ውድድሩ ጓደኞች የሚያዩት የመጀመሪያ ስም እና የወጡትን ከፍታ ብቻ ነው። መልእክት የለም። ልጅዎ በአካል ለሚያውቀው ጓደኛ ብቻ ይፍቀዱ።',
+  'No friend requests yet.':
+      'እስካሁን የጓደኝነት ጥያቄ የለም።',
+  'Waiting for your answer':
+      'የእርስዎን መልስ በመጠበቅ ላይ',
+  'Racing together':
+      'አብረው እየተወዳደሩ ነው',
+  'Waiting for the other parent':
+      'የሌላውን ወላጅ በመጠበቅ ላይ',
 };

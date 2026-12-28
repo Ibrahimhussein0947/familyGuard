@@ -179,6 +179,9 @@ object DnsRewrite {
     }
 
     /** The IPv4 addresses in a DNS response's answer section (CNAME chains are followed implicitly: only A records are collected). */
+    /** A filtering resolver answers 0.0.0.0 for a name it blocks. */
+    fun isNullRouted(ips: List<ByteArray>) = ips.isNotEmpty() && ips.all { ip -> ip.all { it == 0.toByte() } }
+
     fun parseA(resp: ByteArray, len: Int = resp.size): List<ByteArray> {
         if (len < 12) return emptyList()
         val rcode = resp[3].toInt() and 0x0F

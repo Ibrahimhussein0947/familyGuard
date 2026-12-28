@@ -2,6 +2,9 @@
 
 export const E164 = /^\+[1-9]\d{6,14}$/;
 export const MAX_BLOCKED = 100;
+/** A number as a phone's contacts hold it: with or without the country code. Phones match on the last digits. */
+export const SAVED_PHONE = /^\+?\d{7,15}$/;
+export const MAX_CONTACTS = 600;
 export const MAX_BATCH = 200;
 export const MAX_AGE_DAYS = 30; // older entries are ignored: the log is for what is happening now, not an archive
 export const CALL_ME_PER_HOUR = 5;

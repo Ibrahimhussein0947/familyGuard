@@ -3,10 +3,15 @@ package com.familyguard.child
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import android.text.InputType
+import android.view.Gravity
+import android.view.View
 import android.widget.ArrayAdapter
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -20,6 +25,11 @@ import kotlin.concurrent.thread
 /** What the child sees: exactly what is shared, what is enforced, and the state of every permission. */
 class MainActivity : Activity() {
     private lateinit var status: TextView
+    private lateinit var greeting: TextView
+    private lateinit var headline: TextView
+    private lateinit var permsHeader: TextView
+    private lateinit var privacyBody: LinearLayout
+    private var missing = 0
     private lateinit var allowBox: LinearLayout
     private lateinit var perms: LinearLayout
     private lateinit var cameraBox: LinearLayout
@@ -40,66 +50,109 @@ class MainActivity : Activity() {
         }
         requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 1)
         val col = Ui.column(this)
-        col.addView(Ui.title(this, "FamilyGuard"))
-        status = Ui.body(this, "")
-        col.addView(status)
 
-        // Always shown, so a child can find it; lessons open once a parent has turned them on.
-        col.addView(Ui.button(this, "Learn") { openLearn() })
-        col.addView(Ui.card(this).apply {
-            (layoutParams as LinearLayout.LayoutParams).topMargin = Ui.dp(context, 10)
-            setOnClickListener { openLearn(ExamActivity::class.java) }
-            addView(Ui.body(context, "Exit Exam", Ui.NAVY).apply {
-                textSize = 16f
-                setTypeface(typeface, android.graphics.Typeface.BOLD)
-                gravity = android.view.Gravity.CENTER
-            })
-        })
-
-        col.addView(Ui.button(this, "Brain Garden 🌼 Games", Ui.Kind.QUIET) { startActivity(Intent(this, GamesActivity::class.java)) })
+        // A header that answers "is it working?" at a glance; the full details sit under "About this phone".
+        val hero = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Color.parseColor("#14285A"), Color.parseColor("#2F6BFF"))).apply { cornerRadius = Ui.dp(context, 22).toFloat() }
+            setPadding(Ui.dp(context, 20), Ui.dp(context, 20), Ui.dp(context, 20), Ui.dp(context, 20))
+        }
+        hero.addView(Ui.body(this, "FamilyGuard", Color.parseColor("#C9D8FF")))
+        greeting = Ui.title(this, "").apply { setTextColor(Color.WHITE); textSize = 26f }
+        hero.addView(greeting)
+        headline = Ui.body(this, "", Color.WHITE)
+        hero.addView(headline)
+        col.addView(hero, spaced(0))
 
         allowBox = Ui.card(this)
-        col.addView(allowBox)
+        col.addView(allowBox, spaced(12))
 
-        col.addView(Ui.heading(this, "Permissions"))
+        permsHeader = sectionHeader("Permissions")
+        col.addView(permsHeader)
         perms = Ui.card(this)
         col.addView(perms)
 
-        col.addView(Ui.heading(this, "Remote camera"))
-        cameraBox = Ui.card(this)
-        col.addView(cameraBox)
-
-        col.addView(Ui.heading(this, "Calls"))
-        callsBox = Ui.card(this)
-        col.addView(callsBox)
-
-        col.addView(Ui.button(this, "Family Chat") { startActivity(Intent(this, ChatActivity::class.java)) })
-        col.addView(Ui.button(this, "Sync now") { syncNow() })
-        col.addView(Ui.button(this, "Ask for more time") { askForTime() })
+        // The things a child uses, as big buttons. Learn is always shown; lessons open once a parent has turned them on.
+        val learn = tile("📚", "Learn", "#3D5AFE") { openLearn() }
+        val games = tile("🌼", "Brain Garden", "#00897B") { startActivity(Intent(this, GamesActivity::class.java)) }
+        col.addView(row(learn, games), spaced(14))
+        col.addView(row(
+            tile("📝", "Exit Exam", "#8E24AA") { openLearn(ExamActivity::class.java) },
+            tile("💬", "Family Chat", "#EF6C00") { startActivity(Intent(this, ChatActivity::class.java)) },
+        ), spaced(10))
+        col.addView(row(
+            tile("📇", "My contacts", "#3949AB") { startActivity(Intent(this, ContactsActivity::class.java)) },
+            tile("⏳", "Ask for more time", "#5D4037") { askForTime() },
+        ), spaced(10))
         quizButton = Ui.button(this, "Answer questions for extra time") { startQuiz() }
         col.addView(quizButton)
         contactButton = Ui.button(this, "Please add this number", Ui.Kind.QUIET) { askContact() }
         col.addView(contactButton)
-        col.addView(Ui.button(this, "Ask support for a break", Ui.Kind.QUIET) { askSupport() })
         col.addView(Ui.button(this, "SOS: I need help", Ui.Kind.DANGER) { askSos() })
-        col.addView(Ui.button(this, "Tell FamilyGuard about a problem", Ui.Kind.QUIET) { askComplaint() })
-        col.addView(Ui.button(this, "My messages to FamilyGuard", Ui.Kind.QUIET) { showComplaints() })
-        col.addView(Ui.button(this, "Ask my parent to allow removing FamilyGuard", Ui.Kind.QUIET) { askRemoval() })
-        removePinButton = Ui.button(this, "Remove FamilyGuard with my parent's password", Ui.Kind.QUIET) { removeWithPin() }
-        col.addView(removePinButton)
 
-        col.addView(Ui.heading(this, "Rules from your parent"))
         rules = Ui.body(this, "")
-        col.addView(Ui.card(this).apply { addView(rules) })
-
-        col.addView(Ui.heading(this, "Your parent can see this (today)"))
+        section(col, "Rules from your parent", open = true).addView(rules)
         usage = Ui.body(this, "")
-        col.addView(Ui.card(this).apply { addView(usage) })
+        section(col, "Your parent can see this (today)").addView(usage)
 
-        col.addView(Ui.heading(this, "Activity log"))
+        val privacy = section(col, "Camera and calls")
+        privacyBody = privacy
+        cameraBox = Ui.card(this)
+        privacy.addView(cameraBox)
+        callsBox = Ui.card(this)
+        privacy.addView(callsBox, spaced(10))
+
+        val help = section(col, "Help and settings")
+        help.addView(Ui.button(this, "Sync now", Ui.Kind.QUIET) { syncNow() })
+        help.addView(Ui.button(this, "Ask support for a break", Ui.Kind.QUIET) { askSupport() })
+        help.addView(Ui.button(this, "Tell FamilyGuard about a problem", Ui.Kind.QUIET) { askComplaint() })
+        help.addView(Ui.button(this, "My messages to FamilyGuard", Ui.Kind.QUIET) { showComplaints() })
+        help.addView(Ui.button(this, "Ask my parent to allow removing FamilyGuard", Ui.Kind.QUIET) { askRemoval() })
+        removePinButton = Ui.button(this, "Remove FamilyGuard with my parent's password", Ui.Kind.QUIET) { removeWithPin() }
+        help.addView(removePinButton)
+
+        status = Ui.body(this, "")
+        section(col, "About this phone").addView(status)
         log = Ui.body(this, "", Ui.MUTED)
-        col.addView(Ui.card(this).apply { addView(log) })
+        section(col, "Activity log").addView(log)
         setContentView(ScrollView(this).apply { addView(col); Ui.applyInsets(this) })
+    }
+
+    private fun spaced(top: Int) = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = Ui.dp(this@MainActivity, top) }
+
+    private fun tile(icon: String, name: String, colour: String, onClick: () -> Unit) = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        gravity = Gravity.CENTER
+        background = GradientDrawable().apply { cornerRadius = Ui.dp(context, 18).toFloat(); setColor(Color.parseColor(colour)) }
+        setPadding(Ui.dp(context, 8), Ui.dp(context, 16), Ui.dp(context, 8), Ui.dp(context, 16))
+        addView(TextView(context).apply { text = icon; textSize = 28f; gravity = Gravity.CENTER })
+        addView(TextView(context).apply { text = name; textSize = 15f; gravity = Gravity.CENTER; setTextColor(Color.WHITE); setTypeface(typeface, Typeface.BOLD) })
+        isClickable = true
+        isFocusable = true
+        setOnClickListener { onClick() }
+    }
+
+    private fun row(left: View, right: View) = LinearLayout(this).apply {
+        for ((i, v) in listOf(left, right).withIndex())
+            addView(v, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply { if (i == 1) leftMargin = Ui.dp(context, 10) })
+    }
+
+    /** A heading that shows or hides what belongs to it. */
+    private fun sectionHeader(title: String) = Ui.heading(this, title).apply { textSize = 14f; setTextColor(Ui.NAVY); tag = title }
+
+    private fun show(header: TextView, body: View, open: Boolean) {
+        body.visibility = if (open) View.VISIBLE else View.GONE
+        header.text = "${header.tag}  ${if (open) "▾" else "▸"}"
+    }
+
+    private fun section(col: LinearLayout, title: String, open: Boolean = false): LinearLayout {
+        val header = sectionHeader(title)
+        val body = Ui.card(this)
+        show(header, body, open)
+        header.setOnClickListener { show(header, body, body.visibility != View.VISIBLE) }
+        col.addView(header)
+        col.addView(body)
+        return body
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -153,6 +206,7 @@ class MainActivity : Activity() {
         }
 
         perms.removeAllViews()
+        missing = 0
         permRow("Usage access (needed to measure app time)", Enforcement.hasUsageAccess(this)) {
             startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
         }
@@ -172,7 +226,7 @@ class MainActivity : Activity() {
                 }
             }
         }
-        if (ExtrasRules.sosPhone(Store.policy(this)) != null) {
+        if (!BuildConfig.PLAY_STORE && ExtrasRules.sosPhone(Store.policy(this)) != null) {
             permRow("Text messages (for danger help: your location is texted to your parent only when you press the power button 4 times)", DangerSms.allowed(this)) {
                 requestPermissions(arrayOf(android.Manifest.permission.SEND_SMS), 84)
             }
@@ -189,7 +243,7 @@ class MainActivity : Activity() {
             }
         }
         if (callRules.needsScreening && CallScreening.available()) {
-            permRow("Contacts (so your parent's call rules also cover saved contacts. FamilyGuard does not read or send your contact list)", CallScreening.seesContacts(this)) {
+            permRow("Contacts (so your parent's call rules also cover saved contacts. Your contacts are sent to your parent only if you turn sharing on in My contacts)", CallScreening.seesContacts(this)) {
                 requestPermissions(arrayOf(android.Manifest.permission.READ_CONTACTS), 87)
             }
         }
@@ -207,6 +261,20 @@ class MainActivity : Activity() {
         }
         renderCamera()
         renderCalls()
+
+        // A missing permission is the first thing to see; when all is well the list stays folded away.
+        permsHeader.tag = if (missing > 0) "⚠️ Finish setting up ($missing)" else "✅ All permissions on"
+        show(permsHeader, perms, missing > 0)
+        permsHeader.setOnClickListener { show(permsHeader, perms, perms.visibility != View.VISIBLE) }
+        greeting.text = "Hi, ${Store.childName(this)} 👋"
+        headline.text = lostLine + (if (missing > 0) "Some things need your attention below." else "This phone is connected to your family.") +
+            (Store.lastError(this)?.let { "\nLast problem: $it" } ?: "")
+        // something waiting for the child's answer must not stay hidden
+        val cameraAsk = RemoteCameraPolicy.enabled(Store.policy(this)) && !RemoteCamera.consent(this)
+        val callsAsk = !BuildConfig.PLAY_STORE && CallControls.policy(this).logEnabled && !CallControls.consent(this)
+        if (cameraAsk || callsAsk) (privacyBody.parent as LinearLayout).let { parent ->
+            show(parent.getChildAt(parent.indexOfChild(privacyBody) - 1) as TextView, privacyBody, true)
+        }
         val (trusted, contacts) = TrustedRules.fromPolicy(Store.policy(this))
         val notes = ArrayList<String>()
         if (trusted) notes.add("Trusted contacts is on: calls to and from numbers that are not on your parent's list (${contacts.size} approved) are rejected, except emergency numbers. FamilyGuard cannot control text messages." + (if (CallScreening.held(this)) "" else " It is not active yet: grant call screening above."))
@@ -217,6 +285,7 @@ class MainActivity : Activity() {
                 notes.add("Internet protection is on: websites in these groups are blocked: $names. If you try to open one, your parent is told, with the website name." +
                     (if (wp.aiCheck) " Names of websites FamilyGuard does not know yet are sent to your family's server and an AI to be checked. Only the name, never the page, your searches or what you type." else ""))
             }
+            if (WebCat.ADULT in wp.categories) notes.add("To block adult sites, the names of websites this phone looks up are checked by Cloudflare's family filter.")
             if (wp.safeSearch) notes.add("Safe search is on for Google, Bing, YouTube and DuckDuckGo.")
         }
         if (RemoteCameraPolicy.enabled(Store.policy(this))) {
@@ -225,7 +294,7 @@ class MainActivity : Activity() {
         supportNote()?.let { notes.add(it) }
         DataLimitRules.limitBytes(Store.policy(this))?.let { notes.add("Mobile data limit: ${DataUsage.mb(it)} a day. After that, mobile internet stops until tomorrow. Wi-Fi, calls and text messages still work.") }
         ExtrasRules.phoneFreeLine(Store.policy(this))?.let { notes.add(it) }
-        if (ExtrasRules.sosPhone(Store.policy(this)) != null) notes.add("Danger help: press the power button 4 times quickly and your location is texted to your parent. Nothing shows on the screen.")
+        if (!BuildConfig.PLAY_STORE && ExtrasRules.sosPhone(Store.policy(this)) != null) notes.add("Danger help: press the power button 4 times quickly and your location is texted to your parent. Nothing shows on the screen.")
         contactButton.visibility = if (Store.policy(this)?.optBoolean("trustedContactsOnly", false) == true) android.view.View.VISIBLE else android.view.View.GONE
         quizButton.visibility = if (ExtrasRules.quizEnabled(Store.policy(this))) android.view.View.VISIBLE else android.view.View.GONE
         notes.add("The SOS button sends your parent an alert, with your location if you allow it.")
@@ -392,7 +461,10 @@ class MainActivity : Activity() {
         val cp = CallControls.policy(this)
         val lines = CallRules.describe(cp)
         for (l in lines) callsBox.addView(Ui.body(this, l))
-        if (!cp.logEnabled) {
+        if (BuildConfig.PLAY_STORE) {
+            // The Play version cannot read the call log, so it never asks to share it.
+            if (lines.isEmpty()) callsBox.addView(Ui.body(this, "Your parent has not set any call rules."))
+        } else if (!cp.logEnabled) {
             if (lines.isEmpty()) callsBox.addView(Ui.body(this, "Your parent has not set any call rules, and is not asking to see your calls."))
         } else {
             val on = CallControls.consent(this)
@@ -468,6 +540,7 @@ class MainActivity : Activity() {
     }
 
     private fun permRow(label: String, ok: Boolean, fix: () -> Unit) {
+        if (!ok) missing++
         perms.addView(Ui.body(this, (if (ok) "✓ " else "✗ ") + label, if (ok) android.graphics.Color.rgb(18, 128, 92) else android.graphics.Color.rgb(176, 0, 32)).apply { setPadding(0, Ui.dp(context, 4), 0, Ui.dp(context, 4)) })
         if (!ok) perms.addView(Ui.button(this, "Grant") { fix() })
     }

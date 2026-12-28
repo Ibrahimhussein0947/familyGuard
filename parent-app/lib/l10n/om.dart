@@ -1873,4 +1873,30 @@ const Map<String, String> oromo = {
       'Guyyoota qoʼatame',
   'Practice sets':
       'Tuuta shaakalaa',
+  'Blocked by {child}':
+      '{child}n kan cufame',
+  '{child}\'s contacts':
+      'Quunnamtiiwwan {child}',
+  '{child} has not shared their contacts. To share them, on their phone open FamilyGuard, then My contacts and blocked numbers.':
+      '{child} quunnamtiiwwan isaanii hin qoodne. Qooduuf bilbila isaaniirratti FamilyGuard banaatii My contacts and blocked numbers filadhaa.',
+  'As the phone had them on {date}.':
+      'Akka bilbilli guyyaa {date} qabutti.',
+  'Search a name or number':
+      'Maqaa yookiin lakkoofsa barbaadi',
+  'Trusted':
+      'Amanamaa',
+  'Search to find the others.':
+      'Warra kaan argachuuf barbaadaa.',
+  'Game friends':
+      'Hiriyoota taphaa',
+  'In the Summit Race, friends see each other\'s first name and how high they climbed. There are no messages. Say yes only to a friend your child knows in real life.':
+      'Dorgommii gaaraa keessatti hiriyoonni maqaa jalqabaa fi olka’iinsa bahan qofa argu. Ergaan hin jiru. Hiriyaa ijoolleen keessan qaamaan beeku qofaaf eeyyamaa.',
+  'No friend requests yet.':
+      'Amma ammaatti gaaffiin hiriyummaa hin jiru.',
+  'Waiting for your answer':
+      'Deebii keessan eegaa jira',
+  'Racing together':
+      'Waliin dorgomaa jiru',
+  'Waiting for the other parent':
+      'Maatii isa kaanii eegaa jira',
 };

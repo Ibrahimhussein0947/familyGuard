@@ -1,6 +1,7 @@
 package com.familyguard.child
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Context
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
@@ -8,13 +9,19 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.text.InputType
 import android.view.Gravity
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import android.widget.Toast
+import org.json.JSONObject
+import java.io.File
 import java.time.ZoneId
+import kotlin.concurrent.thread
 
 /**
  * Brain Garden: small games that work offline. FamilyGuard itself is never blocked, so the games keep their own rules:
@@ -41,16 +48,74 @@ class GamesActivity : Activity() {
     private val treasure = Game("words", "💰", "Word Treasure", "Put the letters in order", "#2F6BFF")
     private val freeze = Game("freeze", "🚦", "Freeze or Go", "Tap green, freeze on red", "#2E7D32", GameRules.SIGNALS)
     private val kind = Game("kind", "💛", "Kind Choices", "What would you do?", "#A8720A")
+    // Preparatory challenge: thirty levels each, and a level is passed only with few mistakes.
+    private val mathMaster = Game("math", "📐", "Math Master", "Algebra, logs, series, derivatives", "#283593", ChallengeRules.ROUNDS)
+    private val logic = Game("series", "🧠", "Logic Series", "Find the hidden rule", "#4527A0", ChallengeRules.ROUNDS)
+    private val physics = Game("physics", "⚡", "Physics Lab", "Motion, energy and circuits", "#00695C", ChallengeRules.ROUNDS)
+    private val elements = Game("elements", "⚗️", "Element Lab", "Symbols, atoms and ions", "#AD1457", ChallengeRules.ROUNDS)
+    private val scholar = Game("scholar", "🎓", "Word Scholar", "English for entrance exams", "#37474F", ChallengeRules.ROUNDS)
+    private val breaker = Game("code", "🔐", "Code Breaker", "Crack the secret number", "#4E342E", 1)
+    private val challenges by lazy { listOf(mathMaster, logic, physics, elements, scholar, breaker) }
     private val games by lazy { listOf(detective, robot, market, twins, treasure, freeze, kind) }
     /** Picked once for a whole level, so nothing repeats inside it. */
     private var words = emptyList<GameRules.Word>()
     private var stories = emptyList<GameRules.Story>()
 
+    // Games from the admin's approved questions: fetched when online, kept for playing offline.
+    private val bankFile by lazy { File(filesDir, "game-questions.json") }
+    private var bank = emptyList<BookQuizRules.Item>()
+    private var bankNote: String? = null
+    private var picked = emptyList<BookQuizRules.Item>()
+    private var clues = emptyList<BookQuizRules.Clue>()
+    private var pickedClues = emptyList<BookQuizRules.Clue>()
+    private var atHome = false
+    private fun bookGame(subject: String) = Game("book:$subject", "📚", "${BookQuizRules.title(subject)} Quest", "Questions from your class library", "#1565C0", ChallengeRules.ROUNDS)
+    private fun findGame(subject: String) = Game("find:$subject", "🔍", "${BookQuizRules.title(subject)} Detective", "Find the missing word in your books and videos", "#AD1457", ChallengeRules.ROUNDS)
+    private val books get() = BookQuizRules.subjects(bank).map(::bookGame) + BookQuizRules.clueSubjects(clues).map(::findGame)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         col = Ui.column(this)
         setContentView(ScrollView(this).apply { addView(col); Ui.applyInsets(this) })
+        bank = runCatching { parseBank(JSONObject(bankFile.readText())) }.getOrDefault(emptyList())
         home()
+        fetchBank()
+    }
+
+    private fun fetchBank() {
+        thread {
+            val result = runCatching { Api.obj(this, "GET", "/device/learn/game-questions") }
+            val data = result.getOrNull()
+            val refused = (result.exceptionOrNull() as? ApiException)?.takeIf { it.status == 402 || it.status == 409 }
+            runOnUiThread {
+                if (data != null) {
+                    bank = parseBank(data)
+                    bankNote = if (data.isNull("grade")) "Choose your grade in Learn to get games from your class library." else null
+                    runCatching { bankFile.writeText(data.toString()) }
+                } else if (refused != null) {
+                    // Learn is switched off or needs membership: the saved questions are not used either
+                    bank = emptyList()
+                    clues = emptyList()
+                    bankFile.delete()
+                    bankNote = runCatching { JSONObject(refused.body).getString("message") }.getOrNull()
+                }
+                if (atHome && !isFinishing) home()
+            }
+        }
+    }
+
+    private fun parseBank(data: JSONObject): List<BookQuizRules.Item> {
+        val p = data.optJSONArray("passages")
+        clues = BookQuizRules.clues((0 until (p?.length() ?: 0)).map { p!!.getJSONObject(it) }.map {
+            val page = if (it.isNull("page")) "" else ", page ${it.getString("page")}"
+            BookQuizRules.Passage(it.getString("subject"), it.getString("topic"), it.getString("source") + page, it.getString("text"))
+        })
+        val a = data.getJSONArray("questions")
+        return (0 until a.length()).map { a.getJSONObject(it) }.map { q ->
+            val o = q.getJSONArray("options")
+            BookQuizRules.Item(q.getString("subject"), q.getString("topic"), q.getString("difficulty"), q.getString("text"),
+                (0 until o.length()).map(o::getString), q.getInt("answerIndex"), q.optString("explanation"))
+        }
     }
 
     override fun onResume() {
@@ -119,6 +184,7 @@ class GamesActivity : Activity() {
 
     private fun page(title: String) {
         screen++
+        atHome = false
         resting = false
         timed = false
         col.removeAllViews()
@@ -130,10 +196,148 @@ class GamesActivity : Activity() {
         page("Brain Garden 🌼")
         val left = ((dailyMs() - playedToday()) / 60_000).coerceAtLeast(1)
         col.addView(Ui.body(this, "Play, earn stars and grow your garden. $left minutes left today.", Ui.MUTED))
+        col.addView(summitTile(), spaced(14))
         showGarden()
         for (g in games) col.addView(tile(g))
+        col.addView(Ui.heading(this, "Challenge for preparatory students"))
+        col.addView(Ui.body(this, "${ChallengeRules.LEVELS} levels each. Pass a level with no more than ${ChallengeRules.ALLOWED_MISTAKES} mistakes to open the next.", Ui.MUTED))
+        for (g in challenges) col.addView(tile(g))
+        col.addView(Ui.heading(this, "From your class library"))
+        val library = books
+        for (g in library) col.addView(tile(g))
+        if (library.isEmpty()) col.addView(Ui.body(this, bankNote ?: "Games appear here when your teachers approve enough questions for your grade.", Ui.MUTED))
+        atHome = true
         showBadges()
         col.addView(Ui.button(this, "Close", Ui.Kind.QUIET) { finish() })
+    }
+
+    // ----- Summit Race: the daily climb against friends -----
+
+    private fun summitTile() = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Color.parseColor("#283593"), Color.parseColor("#EF6C00"))).apply { cornerRadius = Ui.dp(context, 22).toFloat() }
+        setPadding(Ui.dp(context, 20), Ui.dp(context, 22), Ui.dp(context, 20), Ui.dp(context, 22))
+        addView(label("🏔️ Summit Race", 26f, Color.WHITE))
+        addView(label("Race your friends up Ras Dashen. One climb a day.", 14f, Color.WHITE))
+        setOnClickListener { summit() }
+    }
+
+    private fun summit() {
+        page("🏔️ Summit Race")
+        val from = screen
+        col.addView(Ui.body(this, "Looking up the mountain…", Ui.MUTED))
+        thread {
+            val result = runCatching {
+                sendClimb()
+                Api.obj(this, "GET", "/device/arena")
+            }
+            runOnUiThread { if (screen == from && !isFinishing) result.fold(::showSummit) { summitProblem(it) } }
+        }
+    }
+
+    private fun summitProblem(e: Throwable) {
+        page("🏔️ Summit Race")
+        val said = (e as? ApiException)?.let { runCatching { JSONObject(it.body).getString("message") }.getOrNull() }
+        col.addView(Ui.body(this, said ?: "The race needs the internet. Check your connection and try again.", Ui.NAVY))
+        col.addView(Ui.button(this, "Try again") { summit() })
+        col.addView(Ui.button(this, "Back to the garden", Ui.Kind.QUIET) { home() })
+    }
+
+    /** A finished climb is kept on the phone until the server has it. */
+    private fun sendClimb() {
+        val (day, correct, seconds) = prefs.getString("climbDone", null)?.split(",") ?: return
+        try {
+            Api.obj(this, "POST", "/device/arena/score", JSONObject().put("day", day).put("correct", correct.toInt()).put("seconds", seconds.toInt()))
+        } catch (e: ApiException) {
+            if (e.status != 400) throw e // too old to count: let it go
+        }
+        prefs.edit().remove("climbDone").apply()
+    }
+
+    private fun showSummit(data: JSONObject) {
+        page("🏔️ Summit Race")
+        val board = data.getJSONArray("board").let { a -> (0 until a.length()).map(a::getJSONObject) }
+        val climbers = board.map { MountainView.Climber(it.getString("name"), it.getInt("metres"), it.getBoolean("me")) }
+        col.addView(MountainView(this, climbers), LinearLayout.LayoutParams(MATCH_PARENT, Ui.dp(this, 300)))
+        val day = data.getString("day")
+        if (data.getBoolean("playedToday")) col.addView(label("✅ You climbed today. Come back tomorrow!", 17f, Ui.NAVY), spaced(12))
+        else col.addView(Ui.button(this, "Climb today 🧗") { climb(day, data.getInt("questions")) })
+
+        col.addView(Ui.heading(this, "This week"))
+        climbers.forEachIndexed { i, c ->
+            val place = listOf("🥇", "🥈", "🥉").getOrElse(i) { "${i + 1}." }
+            val top = if (c.metres >= MountainView.SUMMIT) "  🚩 summit!" else ""
+            col.addView(label("$place  ${c.name}${if (c.me) " (you)" else ""}: ${c.metres} m$top", 18f, Ui.NAVY))
+        }
+
+        col.addView(Ui.heading(this, "Friends"))
+        col.addView(Ui.body(this, "Your friend code is ${data.getString("code")}. Give it only to friends you know in real life.", Ui.NAVY))
+        val friends = data.getJSONArray("friends")
+        for (i in 0 until friends.length()) {
+            val f = friends.getJSONObject(i)
+            val state = when {
+                f.getBoolean("accepted") -> "racing with you"
+                f.getBoolean("waitingForMyParent") -> "ask your parent to say yes"
+                else -> "waiting for their parent"
+            }
+            col.addView(Ui.button(this, "${f.getString("name")}: $state  ✕", Ui.Kind.QUIET) {
+                AlertDialog.Builder(this).setTitle("Remove ${f.getString("name")}?").setNegativeButton("Cancel", null)
+                    .setPositiveButton("Remove") { _, _ -> change { Api.call(this, "DELETE", "/device/arena/friends/${f.getString("id")}") } }.show()
+            })
+        }
+        col.addView(Ui.button(this, "Add a friend") {
+            val input = EditText(this).apply { hint = "Your friend's code"; inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS }
+            AlertDialog.Builder(this).setTitle("Add a friend").setView(input).setNegativeButton("Cancel", null)
+                .setPositiveButton("Ask") { _, _ ->
+                    val code = input.text.toString().trim()
+                    if (code.length == 8) change { Api.call(this, "POST", "/device/arena/friends", JSONObject().put("code", code)) }
+                    else Toast.makeText(this, "A friend code has 8 letters and numbers.", Toast.LENGTH_LONG).show()
+                }.show()
+        })
+        col.addView(Ui.button(this, "Back to the garden", Ui.Kind.QUIET) { home() })
+    }
+
+    private fun change(action: () -> Unit) {
+        thread {
+            val error = runCatching(action).exceptionOrNull()
+            runOnUiThread {
+                if (error != null) Toast.makeText(this, (error as? ApiException)?.let { runCatching { JSONObject(it.body).getString("message") }.getOrNull() } ?: "Could not do that. Check the internet.", Toast.LENGTH_LONG).show()
+                if (!isFinishing) summit()
+            }
+        }
+    }
+
+    /** Progress is saved after every answer, so leaving in the middle cannot be used to start over. */
+    private fun climb(day: String, count: Int) {
+        val saved = prefs.getString("climb", null)?.split(",")?.takeIf { it[0] == day }
+        val round = saved?.get(1)?.toInt() ?: 0
+        val correct = saved?.get(2)?.toInt() ?: 0
+        val started = saved?.get(3)?.toLong() ?: now()
+        if (saved == null) prefs.edit().putString("climb", "$day,0,0,$started").apply()
+        if (round >= count) {
+            val seconds = ((now() - started) / 1000).coerceIn(0, 86_400)
+            prefs.edit().putString("climbDone", "$day,$correct,$seconds").apply()
+            summit()
+            return
+        }
+        val q = ClimbRules.questions(day, count)[round]
+        page("🧗 Step ${round + 1} of $count")
+        col.addView(Ui.body(this, "⭐ $correct right so far. Right answers take you higher; quick ones higher still.", Ui.MUTED))
+        question(q.ask, q.big)
+        var done = false
+        val said = label("", 17f, Ui.NAVY)
+        val next = Ui.button(this, if (round + 1 < count) "Keep climbing" else "See the mountain") { climb(day, count) }.apply { visibility = android.view.View.GONE }
+        for (option in q.options) col.addView(Ui.button(this, option, Ui.Kind.QUIET) {
+            if (done) return@button
+            done = true
+            val right = option == q.answer
+            prefs.edit().putString("climb", "$day,${round + 1},${correct + if (right) 1 else 0},$started").apply()
+            said.text = if (right) "✅ Up you go!\n${q.why}" else "❌ The answer is ${q.answer}.\n${q.why}"
+            next.visibility = android.view.View.VISIBLE
+        }.apply { textSize = 20f })
+        col.addView(said, spaced(12))
+        col.addView(next)
+        col.addView(Ui.button(this, "Back to the garden", Ui.Kind.QUIET) { home() })
     }
 
     private fun showGarden() {
@@ -156,7 +360,7 @@ class GamesActivity : Activity() {
     }
 
     private fun badges() = GameRules.badges(
-        prefs.getInt("stars", 0), prefs.getInt("levels", 0), games.count { level(it) > 1 },
+        prefs.getInt("stars", 0), prefs.getInt("levels", 0), (games + challenges).count { level(it) > 1 },
         prefs.getBoolean("perfect", false), prefs.getBoolean("keptTrying", false),
     )
 
@@ -171,10 +375,13 @@ class GamesActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(Ui.dp(context, 14), 0, 0, 0)
             addView(label(g.name, 20f, Color.WHITE))
-            addView(label("${g.about} • Level ${level(g)}", 13f, Color.WHITE))
+            addView(label("${g.about} • Level ${level(g)}${if (hard(g)) " of ${ChallengeRules.LEVELS}" else ""}", 13f, Color.WHITE))
         })
         setOnClickListener { play(g) }
     }
+
+    /** The harder games: a level must be passed, and there are [ChallengeRules.LEVELS] of them. */
+    private fun hard(g: Game) = g in challenges || g.key.startsWith("book:") || g.key.startsWith("find:")
 
     private fun level(g: Game) = prefs.getInt("level:${g.key}", 1)
 
@@ -183,6 +390,8 @@ class GamesActivity : Activity() {
         if (round == 0) {
             words = GameRules.words(level(g), GameRules.ROUNDS)
             stories = GameRules.STORIES.shuffled().take(GameRules.ROUNDS)
+            if (g.key.startsWith("find:")) pickedClues = clues.filter { it.subject == g.key.removePrefix("find:") }.shuffled().take(g.rounds)
+            if (g.key.startsWith("book:")) picked = BookQuizRules.pick(bank, g.key.removePrefix("book:"), level(g))
         }
         page("${g.icon} ${g.name}")
         col.addView(Ui.body(this, if (g.rounds == 1) "Level ${level(g)}" else "Level ${level(g)}  •  ${round + 1} of ${g.rounds}", Ui.MUTED))
@@ -201,13 +410,25 @@ class GamesActivity : Activity() {
             twins -> matching(g)
             treasure -> spelling(g, round, mistakes)
             freeze -> signal(g, round, mistakes)
-            else -> story(g, round, mistakes)
+            mathMaster -> challenge(g, round, mistakes, ChallengeRules.math(level(g)))
+            logic -> challenge(g, round, mistakes, ChallengeRules.series(level(g)))
+            physics -> challenge(g, round, mistakes, ChallengeRules.physics(level(g)))
+            elements -> challenge(g, round, mistakes, ChallengeRules.element(level(g)))
+            scholar -> challenge(g, round, mistakes, ChallengeRules.word(level(g)))
+            breaker -> codeBreaker(g)
+            else -> if (g.key.startsWith("find:")) {
+                val clue = pickedClues.getOrNull(round)
+                if (clue == null) home() else challenge(g, round, mistakes, BookQuizRules.question(clue, clues, level(g)))
+            } else if (g.key.startsWith("book:")) {
+                val item = picked.getOrNull(round)
+                if (item == null) home() else challenge(g, round, mistakes, BookQuizRules.question(item))
+            } else story(g, round, mistakes)
         }
     }
 
     private fun question(ask: String, big: String) {
         col.addView(Ui.body(this, ask, Ui.NAVY).apply { textSize = 18f; setPadding(0, Ui.dp(context, 18), 0, Ui.dp(context, 10)) })
-        col.addView(label(big, 28f, Ui.NAVY).apply { setPadding(0, 0, 0, Ui.dp(context, 12)) })
+        col.addView(label(big, if (big.length > 60) 20f else 28f, Ui.NAVY).apply { setPadding(0, 0, 0, Ui.dp(context, 12)) })
     }
 
     private fun answers(g: Game, round: Int, mistakes: Int, options: List<String>, answer: String) {
@@ -421,10 +642,80 @@ class GamesActivity : Activity() {
         col.addView(Ui.button(this, "Back to the garden", Ui.Kind.QUIET) { home() })
     }
 
+    /** One try for each question: the right answer and the reason are shown, then the child moves on when ready. */
+    private fun challenge(g: Game, round: Int, mistakes: Int, q: ChallengeRules.Question) {
+        var done = false
+        var wrong = mistakes
+        question(q.ask, q.big)
+        val said = label("", 17f, Ui.NAVY)
+        val next = Ui.button(this, "Next") { play(g, round + 1, wrong) }.apply { visibility = android.view.View.GONE }
+        for (option in q.options) col.addView(Ui.button(this, option, Ui.Kind.QUIET) {
+            if (done) return@button
+            done = true
+            if (option == q.answer) said.text = "✅ Correct.\n${q.why}"
+            else { wrong++; said.text = "❌ The answer is ${q.answer}.\n${q.why}" }
+            next.visibility = android.view.View.VISIBLE
+        }.apply { textSize = 20f })
+        col.addView(said, spaced(12))
+        col.addView(next)
+        col.addView(Ui.button(this, "Back to the garden", Ui.Kind.QUIET) { home() })
+    }
+
+    private fun codeBreaker(g: Game) {
+        val level = level(g)
+        val secret = ChallengeRules.code(level)
+        val tries = ChallengeRules.codeTries(level)
+        var typed = ""
+        var used = 0
+        var over = false
+        col.addView(Ui.body(this, "Find the ${secret.length} digit code. All its digits are different. ● means a right digit in the right place, ○ a right digit in the wrong place.", Ui.NAVY))
+        val history = label("", 20f, Ui.NAVY)
+        val entry = label("", 34f, Ui.NAVY)
+        val said = label("$tries tries", 17f, Ui.NAVY)
+        fun show() { entry.text = typed.padEnd(secret.length, '_').toList().joinToString(" ") }
+        show()
+        col.addView(history, spaced(8))
+        col.addView(entry, spaced(8))
+        for (row in (0..9).chunked(5)) col.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            for (digit in row) addView(Ui.button(context, "$digit", Ui.Kind.QUIET) {
+                if (!over && typed.length < secret.length && digit.digitToChar() !in typed) { typed += digit; show() }
+            }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+        })
+        col.addView(Ui.button(this, "Check") {
+            if (over || typed.length < secret.length) return@button
+            used++
+            val (placed, elsewhere) = ChallengeRules.hint(secret, typed)
+            history.append("${typed.toList().joinToString(" ")}    ${"●".repeat(placed)}${"○".repeat(elsewhere)}\n")
+            if (placed == secret.length) {
+                over = true
+                said.text = "🎉 Cracked it in $used!"
+                later(1200) { finishLevel(g, ChallengeRules.codeMistakes(used, level)) }
+            } else if (used >= tries) {
+                over = true
+                said.text = "Out of tries. The code was $secret."
+                later(2500) { finishLevel(g, tries) }
+            } else said.text = "${tries - used} tries left"
+            typed = ""
+            show()
+        })
+        col.addView(Ui.button(this, "Clear", Ui.Kind.QUIET) { typed = ""; show() })
+        col.addView(said, spaced(10))
+        col.addView(Ui.button(this, "Back to the garden", Ui.Kind.QUIET) { home() })
+    }
+
     private fun finishLevel(g: Game, mistakes: Int) {
+        val challenge = hard(g)
+        if (challenge && !ChallengeRules.passed(mistakes)) {
+            page("Not yet 💪")
+            col.addView(Ui.body(this, "Level ${level(g)} needs no more than ${ChallengeRules.ALLOWED_MISTAKES} mistakes. Look at the reasons and try it again.", Ui.NAVY).apply { textSize = 18f })
+            col.addView(Ui.button(this, "Try level ${level(g)} again") { if (whyResting() == null) play(g) else home() })
+            col.addView(Ui.button(this, "Back to the garden", Ui.Kind.QUIET) { home() })
+            return
+        }
         val earned = GameRules.stars(mistakes)
         val before = badges().map { it.name }
-        prefs.edit().putInt("stars", prefs.getInt("stars", 0) + earned).putInt("level:${g.key}", level(g) + 1)
+        prefs.edit().putInt("stars", prefs.getInt("stars", 0) + earned).putInt("level:${g.key}", if (challenge) minOf(level(g) + 1, ChallengeRules.LEVELS) else level(g) + 1)
             .putInt("levels", prefs.getInt("levels", 0) + 1)
             .putBoolean("perfect", mistakes == 0 || prefs.getBoolean("perfect", false))
             .putBoolean("keptTrying", mistakes >= 3 || prefs.getBoolean("keptTrying", false)).apply()

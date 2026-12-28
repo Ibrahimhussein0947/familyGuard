@@ -475,8 +475,8 @@ const Map<String, String> amharic = {
       'የጥሪ ጸጥታ ሰዓቶች',
   'Calls':
       'ጥሪዎች',
-  'Calls to and from these numbers are rejected on {child}\'s phone.':
-      'ወደ እነዚህ ቁጥሮች እና ከእነዚህ ቁጥሮች የሚመጡ ጥሪዎች በ{child} ስልክ ላይ ውድቅ ይደረጋሉ።',
+  'Calls to and from these numbers are stopped once your child has allowed call blocking on their phone.':
+      'ልጅዎ በስልኩ ላይ የጥሪ እገዳን ከፈቀደ በኋላ ወደ እነዚህ ቁጥሮችና ከእነሱ የሚመጡ ጥሪዎች ይከለከላሉ።',
   'Choose at least one day.':
       'ቢያንስ አንድ ቀን ይምረጡ።',
   'Clear':
@@ -505,8 +505,8 @@ const Map<String, String> amharic = {
       'እማዬ',
   'No calls reported yet.':
       'እስካሁን ምንም ጥሪ አልተነገረም።',
-  'No numbers blocked. Calls to and from a number you add here are rejected on {child}\'s phone.':
-      'ምንም ቁጥር አልታገደም። እዚህ የሚያክሉት ቁጥር ጥሪዎች በ{child} ስልክ ላይ ውድቅ ይደረጋሉ።',
+  'No numbers blocked. Calls to and from a number you add here are stopped once your child has allowed call blocking on their phone.':
+      'ምንም ቁጥር አልታገደም። እዚህ የሚጨምሩት ቁጥር ጥሪዎች ልጅዎ በስልኩ ላይ የጥሪ እገዳን ከፈቀደ በኋላ ይከለከላሉ።',
   'No phone paired':
       'ምንም ስልክ አልተጣመረም',
   'No trusted contacts yet, so every incoming call is rejected during quiet hours. Add family numbers under Safety › Trusted contacts to let them through.':
@@ -1630,6 +1630,9 @@ const Map<String, String> amharic = {
   '{subject}: {right} of {total} right in the last 30 days': '{subject}፦ ባለፉት 30 ቀናት ከ{total} {right} ትክክል',
   'Math': 'ሒሳብ',
   'English': 'እንግሊዝኛ',
+  'Physics': 'ፊዚክስ',
+  'Chemistry': 'ኬሚስትሪ',
+  'Biology': 'ባዮሎጂ',
   'General Science': 'አጠቃላይ ሳይንስ',
   'Getting there': 'እየተሻሻለ ነው',
   'Needs practice': 'ልምምድ ያስፈልገዋል',
@@ -1792,4 +1795,10 @@ const Map<String, String> amharic = {
       'የሂሳብ ወይም የስልክ ቁጥር',
   'Save payout details':
       'የክፍያ መቀበያ መረጃ አስቀምጥ',
+  'Brain Garden games':
+      'የአእምሮ መናፈሻ ጨዋታዎች',
+  'Small thinking games on your child\'s phone. They rest during bedtime and your other rules.':
+      'በልጅዎ ስልክ ላይ ያሉ ትናንሽ የማሰብ ጨዋታዎች። በመኝታ ሰዓትና በሌሎች ደንቦችዎ ጊዜ ይቆማሉ።',
+  'Game minutes a day':
+      'በቀን የጨዋታ ደቂቃዎች',
 };

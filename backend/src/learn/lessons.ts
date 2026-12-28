@@ -5,12 +5,15 @@
 export const GRADES = [5, 6, 7, 8] as const; // the grades with built-in topics and questions
 /** Staff can add material for any school grade; a grade outside the built-in ones opens to children once it has some. */
 export const ALL_GRADES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] as const;
-export const SUBJECTS = ['math', 'english', 'science'] as const;
+/** Every school has these; they have built-in topics for the built-in grades. */
+export const CORE_SUBJECTS = ['math', 'english', 'science'] as const;
+/** The separate sciences open to children only once staff have approved material or questions for them. */
+export const SUBJECTS = [...CORE_SUBJECTS, 'physics', 'chemistry', 'biology'] as const;
 export type Subject = (typeof SUBJECTS)[number];
-export const SUBJECT_NAMES: Record<Subject, string> = { math: 'Math', english: 'English', science: 'General Science' };
+export const SUBJECT_NAMES: Record<Subject, string> = { math: 'Math', english: 'English', science: 'General Science', physics: 'Physics', chemistry: 'Chemistry', biology: 'Biology' };
 export const PRACTICE_QUESTIONS = 5;
 
-export const TOPICS: Record<number, Record<Subject, string[]>> = {
+export const TOPICS: Record<number, Partial<Record<Subject, string[]>>> = {
   5: { math: ['Multiplication and division', 'Fractions', 'Decimals', 'Perimeter and area'], english: ['Nouns and verbs', 'Simple tenses', 'Opposites', 'Reading'], science: ['Plants', 'Animals', 'The human body', 'Water'] },
   6: { math: ['Fractions and decimals', 'Percentages', 'Ratios', 'Angles'], english: ['Past and future tense', 'Adjectives and adverbs', 'Prepositions', 'Reading'], science: ['Cells', 'Matter', 'Weather', 'Energy'] },
   7: { math: ['Integers', 'Simple equations', 'Percentages', 'Triangles'], english: ['Present perfect', 'Comparatives', 'Conjunctions', 'Writing'], science: ['Digestion', 'Elements and mixtures', 'Force and motion', 'Ecosystems'] },
@@ -133,5 +136,6 @@ function math(grade: number, rand: Rand): Question {
 
 export function bankQuestions(grade: number, subject: Subject, rand: Rand = Math.random): Question[] {
   if (subject === 'math') return Array.from({ length: PRACTICE_QUESTIONS }, () => math(grade, rand));
+  if (subject !== 'english' && subject !== 'science') return []; // no built-in set: only approved or AI-written questions
   return shuffle(BANK[grade][subject], rand).slice(0, PRACTICE_QUESTIONS).map(([text, right, wrong, why]) => choice(text, right, wrong, why, rand));
 }

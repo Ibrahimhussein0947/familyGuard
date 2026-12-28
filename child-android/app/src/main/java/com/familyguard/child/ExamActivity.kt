@@ -39,7 +39,7 @@ class ExamActivity : LearnScreen() {
     private fun showStart(data: JSONObject) {
         page("Exams")
         val topics = data.optJSONObject("topics") ?: JSONObject()
-        val subjects = listOf("math", "english", "science").filter { (topics.optJSONArray(it)?.length() ?: 0) > 0 }
+        val subjects = subjectCodes().filter { (topics.optJSONArray(it)?.length() ?: 0) > 0 }
         note("Subject")
         val subject = picker(subjects.map { subjectName(it) })
         note("Chapter or topic")

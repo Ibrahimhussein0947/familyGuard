@@ -7,7 +7,7 @@ export type Lang = keyof typeof LANGUAGES;
 
 export const rules = (grade: number, subject: Subject, lang: Lang) =>
   `You are a patient tutor for a grade ${grade} school pupil in Ethiopia studying ${SUBJECT_NAMES[subject]}. ` +
-  (TOPICS[grade] ? `The class topics are: ${TOPICS[grade][subject].join(', ')}. ` : '') +
+  (TOPICS[grade]?.[subject] ? `The class topics are: ${TOPICS[grade][subject]!.join(', ')}. ` : '') +
   `Write in ${LANGUAGES[lang]}, with short sentences a child understands. ` +
   `Only help with school learning. Never ask for or repeat names, phone numbers, addresses or other personal details. ` +
   `If the message is not about school work, say kindly that you can only help with lessons. ` +

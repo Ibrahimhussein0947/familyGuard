@@ -12,6 +12,8 @@
     <!-- Remote camera: only after the child switches it on in the app. The camera opens on screen and Android shows its indicator. No microphone. -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.READ_CALL_LOG" />
+    <!-- Only so that Android also asks about calls with saved contacts, when the parent has call rules. Contacts are never read or uploaded. -->
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
     <!-- Danger text message: only to the number the parent chose, only after the child allows it, only on the power-button pattern. -->
     <uses-permission android:name="android.permission.SEND_SMS" />
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
@@ -107,6 +109,15 @@
             android:permission="android.permission.BIND_SCREENING_SERVICE">
             <intent-filter>
                 <action android:name="android.telecom.CallScreeningService" />
+            </intent-filter>
+        </service>
+
+        <service
+            android:name=".OutgoingCallService"
+            android:exported="true"
+            android:permission="android.permission.BIND_CALL_REDIRECTION_SERVICE">
+            <intent-filter>
+                <action android:name="android.telecom.CallRedirectionService" />
             </intent-filter>
         </service>
 

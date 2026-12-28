@@ -18,7 +18,7 @@ import java.time.ZoneId
 
 /**
  * Brain Garden: small games that work offline. FamilyGuard itself is never blocked, so the games keep their own rules:
- * 15 minutes a day, resting whenever the parent's rules would block a game, and off when the parent turns Learn off.
+ * the daily minutes the parent chose, resting whenever their rules would block a game, and off when they switch games off.
  */
 class GamesActivity : Activity() {
     private lateinit var col: LinearLayout
@@ -90,7 +90,8 @@ class GamesActivity : Activity() {
     /** The parent's bedtime, school, study and daily limits apply to these games as to any other game. */
     private fun whyResting(): String? {
         val policy = Store.policy(this)
-        if (policy?.optBoolean("learnEnabled", true) == false) return "Games are off. Ask your parent to turn on the Learn button."
+        if (policy?.optBoolean("controlsAllowed", true) == false) return "Games open once you allow your parent's rules on the first screen."
+        if (policy?.optBoolean("gamesEnabled", true) == false) return "Your parent has switched the games off."
         if (policy != null) {
             val essential = Device.essentialPackages(this)
             val usage = if (Enforcement.hasUsageAccess(this)) Device.usageForDay(this, 0).associate { it.pkg to it.foregroundMs } else emptyMap()
@@ -101,8 +102,10 @@ class GamesActivity : Activity() {
             }.getOrNull()
             if (block != null) return "${block.title}. ${block.detail}"
         }
-        return if (playedToday() >= GameRules.DAILY_MS) "You played for 15 minutes today. See you tomorrow!" else null
+        return if (playedToday() >= dailyMs()) "You played for ${dailyMs() / 60_000} minutes today. See you tomorrow!" else null
     }
+
+    private fun dailyMs() = (Store.policy(this)?.optInt("gamesMinutes", GameRules.DAILY_MINUTES) ?: GameRules.DAILY_MINUTES) * 60_000L
 
     private fun rest(why: String) {
         page("The garden is resting 🌙")
@@ -125,7 +128,7 @@ class GamesActivity : Activity() {
     private fun home() {
         whyResting()?.let { rest(it); return }
         page("Brain Garden 🌼")
-        val left = ((GameRules.DAILY_MS - playedToday()) / 60_000).coerceAtLeast(1)
+        val left = ((dailyMs() - playedToday()) / 60_000).coerceAtLeast(1)
         col.addView(Ui.body(this, "Play, earn stars and grow your garden. $left minutes left today.", Ui.MUTED))
         showGarden()
         for (g in games) col.addView(tile(g))

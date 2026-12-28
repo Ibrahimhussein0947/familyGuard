@@ -1,4 +1,4 @@
-import { IsArray, IsBoolean, IsInt, IsOptional, IsString, Length, Matches, Max, Min, ArrayMaxSize, ValidateIf } from 'class-validator';
+import { IsIn, IsArray, IsBoolean, IsInt, IsOptional, IsString, Length, Matches, Max, Min, ArrayMaxSize, ValidateIf } from 'class-validator';
 
 export class PhoneFreeDto {
   /** Both times, or both null to switch it off. */
@@ -14,6 +14,8 @@ export class ChildExtrasDto {
   @IsOptional() @IsBoolean() quizEnabled?: boolean;
   @IsOptional() @IsBoolean() learnEnabled?: boolean;
   @IsOptional() @IsBoolean() uploadsEnabled?: boolean;
+  @IsOptional() @IsBoolean() gamesEnabled?: boolean;
+  @IsOptional() @IsIn([5, 10, 15, 30, 45]) gamesMinutes?: number;
   @IsOptional() @IsBoolean() approveNewApps?: boolean;
   /** Daily mobile data limit in MB (1 MB = 1,000,000 bytes); null removes it. */
   @IsOptional() @ValidateIf((_, v) => v !== null) @IsInt() @Min(10) @Max(100_000) dataLimitMb?: number | null;

@@ -18,6 +18,9 @@ String _subject(Object? s) => switch (s) {
       'math' => tr('Math'),
       'english' => tr('English'),
       'science' => tr('General Science'),
+      'physics' => tr('Physics'),
+      'chemistry' => tr('Chemistry'),
+      'biology' => tr('Biology'),
       _ => '${s ?? ''}'.isEmpty ? '' : '${s.toString()[0].toUpperCase()}${s.toString().substring(1)}',
     };
 /// Text a teacher wrote per language; English where there is none.
@@ -243,7 +246,7 @@ class _DashboardState extends ConsumerState<_Dashboard> {
         title: tr('Weekly goals'),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(tr('Practice sets each week. Agree the number together; your child taps to agree on their phone.'), style: muted),
-          for (final subject in const ['math', 'english', 'science']) ...[
+          for (final subject in {'math', 'english', 'science', for (final s in (d['subjects'] as List? ?? const []).cast<Map>()) s['subject'] as String}) ...[
             const SizedBox(height: 12),
             () {
               final goal = goals.where((g) => g['subject'] == subject).firstOrNull;

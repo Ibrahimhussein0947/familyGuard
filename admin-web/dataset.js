@@ -78,7 +78,7 @@ const metaFields = (r = {}, bulk = false) => [
   { name: 'grade', label: 'Grade (use 12 for university entrance)', options: Array.from({ length: 12 }, (_, i) => [String(i + 1), `Grade ${i + 1}`]), value: r.grade || 12 },
   { name: 'academicYear', label: 'Academic year', value: r.academicYear || '', optional: true },
   { name: 'institution', label: 'Institution', value: r.institution || '', optional: true },
-  { name: 'subject', label: 'Subject (math, english and science also feed the tutor)', value: r.subject || '' },
+  { name: 'subject', label: 'Subject (math, english, science, physics, chemistry and biology also feed the tutor)', value: r.subject || '' },
   { name: 'chapter', label: 'Chapter', value: r.chapter || '', optional: true },
   { name: 'topic', label: 'Topic', value: r.topic || '', optional: true },
   { name: 'examYear', label: 'Examination year (examinations)', value: r.examYear || '', optional: true },
@@ -158,7 +158,7 @@ function quickFields() {
   const last = lastUsed();
   return [
     { name: 'grade', label: 'Class', options: Array.from({ length: 12 }, (_, i) => [String(i + 1), `Grade ${i + 1}`]), value: last.grade || datasetClass },
-    { name: 'subject', label: 'Subject (math, english or science also feed the tutor)', value: last.subject || '' },
+    { name: 'subject', label: 'Subject (math, english, science, physics, chemistry or biology also feed the tutor)', value: last.subject || '' },
     { name: 'category', label: 'What is it? (videos, audio and pictures are recognised by themselves)', options: QUICK_KINDS.map((c) => [c, CATEGORY_NAMES[c]]), value: last.category || 'TEXTBOOK' },
     { name: 'topic', label: 'Topic', optional: true },
     { name: 'language', label: 'Language', options: pairs(LANGUAGE_NAMES), value: last.language || 'en' },
@@ -474,7 +474,7 @@ async function addToClass(folder) {
   const v = await fill(`Add to grade ${datasetClass}: ${folder.name}`, 'Videos (MP4, WebM), recordings (MP3, M4A) and pictures up to 300 MB; documents up to 10 MB. Choose several at once. Only upload what you have the right to use.', [
     { name: 'files', label: 'Files', type: 'file', multiple: true, accept: 'video/mp4,video/webm,audio/mpeg,audio/mp4,image/jpeg,image/png,.pdf,.docx,.xlsx,.csv,.txt' },
     { name: 'title', label: 'Title (leave empty to use each file name)', optional: true },
-    { name: 'subject', label: 'Subject (math, english and science also feed the tutor)' },
+    { name: 'subject', label: 'Subject (math, english, science, physics, chemistry and biology also feed the tutor)' },
     { name: 'topic', label: 'Topic', optional: true },
     { name: 'documents', label: 'Documents are', options: ['TEXTBOOK', 'LECTURE_NOTES', 'HANDOUT', 'COURSE_MATERIAL', 'EXERCISE', 'LAB', 'PROGRAMMING', 'RESEARCH'].map((c) => [c, CATEGORY_NAMES[c]]) },
     { name: 'notes', label: 'Description or transcript (the tutor learns videos and pictures only from this)', multiline: true, rows: 4, optional: true },

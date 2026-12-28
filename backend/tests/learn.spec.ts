@@ -1,5 +1,5 @@
 import { AI_CLIENT, TextWriter } from '../src/ai/claude.client';
-import { bankQuestions, GRADES, SUBJECTS } from '../src/learn/lessons';
+import { bankQuestions, GRADES, CORE_SUBJECTS } from '../src/learn/lessons';
 import { parseQuestions } from '../src/learn/tutor';
 import { auth, createCtx, Ctx, destroyCtx, familyWithDevice } from './helpers';
 
@@ -12,7 +12,7 @@ describe('learn button', () => {
   afterAll(async () => { await destroyCtx(ctx); });
 
   it('has five good questions for every class and subject', () => {
-    for (const g of GRADES) for (const s of SUBJECTS) for (let i = 0; i < 40; i++) {
+    for (const g of GRADES) for (const s of CORE_SUBJECTS) for (let i = 0; i < 40; i++) {
       const qs = bankQuestions(g, s);
       expect(parseQuestions(JSON.stringify(qs))).not.toBeNull();
     }

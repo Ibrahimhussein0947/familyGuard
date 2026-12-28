@@ -17,7 +17,7 @@ class CardsActivity : LearnScreen() {
         val codes = listOf("en", "am", "om")
         val spinner = picker(listOf("English", "አማርኛ", "Afaan Oromoo"))
         spinner.setSelection(codes.indexOf(language).coerceAtLeast(0))
-        for (subject in listOf("math", "english", "science")) {
+        for (subject in subjectCodes()) {
             col.addView(Ui.button(this, subjectName(subject), Ui.Kind.QUIET) {
                 language = codes[spinner.selectedItemPosition]
                 load(subject)

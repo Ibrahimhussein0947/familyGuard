@@ -5,7 +5,7 @@ import { PrismaService } from '../common/prisma.service';
 import { isoDate, localDate } from '../common/time';
 import { QUIZ_MINUTES } from '../extras/quiz';
 import { NotificationsService } from '../notifications/notifications.service';
-import { PRACTICE_QUESTIONS, Subject, SUBJECT_NAMES, SUBJECTS } from './lessons';
+import { CORE_SUBJECTS, PRACTICE_QUESTIONS, Subject, SUBJECT_NAMES, SUBJECTS } from './lessons';
 import { improved, percent, Result, topicLevels } from './mastery';
 import { skillProgress } from './skill-progress';
 import { understanding } from './diagnosis';
@@ -95,7 +95,8 @@ export class AcademicService {
         sets: now.length, percent: percent(now), percentBefore: percent(past), daysStudied: new Set(current.map((r) => r.day.getTime())).size,
         questionsAsked: current.filter((r) => r.kind === 'ASK').length, minutesEarned: current.filter((r) => r.rewarded).length * QUIZ_MINUTES,
       },
-      subjects: SUBJECTS.map((subject) => {
+      // a separate science is listed once the child has practised it
+      subjects: SUBJECTS.filter((s) => (CORE_SUBJECTS as readonly string[]).includes(s) || mineNow.some((r) => r.subject === s)).map((subject) => {
         const mine = mineNow.filter((r) => r.subject === subject);
         return { subject, sets: mine.length, percent: percent(mine), topics: topics.filter((t) => t.subject === subject).map(({ topic, sets, percent: pct, level }) => ({ topic, sets, percent: pct, level })) };
       }),

@@ -11,7 +11,7 @@ import { AcademicService } from './academic.service';
 import { nextSkill } from './diagnosis';
 import { Label, markSkills, skillProgress } from './skill-progress';
 import { AskDto, PracticeDto, ReportDto } from './learn.dto';
-import { ALL_GRADES, bankQuestions, PRACTICE_QUESTIONS, Question, shuffle, Subject, SUBJECT_NAMES, SUBJECTS, TOPICS } from './lessons';
+import { ALL_GRADES, bankQuestions, CORE_SUBJECTS, PRACTICE_QUESTIONS, Question, shuffle, Subject, SUBJECT_NAMES, SUBJECTS, TOPICS } from './lessons';
 import { difficultyOrder, MIXED } from './mastery';
 import { bestPassages, mentioning, reference } from './passages';
 import { MeaningSearch } from './meaning';
@@ -187,7 +187,8 @@ export class LearnService {
     // a day not studied yet does not break the run until it is over
     for (let t = days.has(day.getTime()) ? day.getTime() : day.getTime() - 24 * 3600_000; days.has(t); t -= 24 * 3600_000) streak++;
     return {
-      subjects: SUBJECTS.map((s) => ({ subject: s, name: SUBJECT_NAMES[s], ...sum(done.filter((r) => r.subject === s)) })),
+      subjects: SUBJECTS.filter((s) => (CORE_SUBJECTS as readonly string[]).includes(s) || done.some((r) => r.subject === s))
+        .map((s) => ({ subject: s, name: SUBJECT_NAMES[s], ...sum(done.filter((r) => r.subject === s)) })),
       weakest, streak, questionsAsked: rows.filter((r) => r.kind === 'ASK').length,
     };
   }
@@ -230,7 +231,7 @@ export class LearnService {
       ? parseQuestions(await this.ai.write(practiceSystem(grade, dto.subject, dto.language) + reference(lesson), `Make questions on this topic: ${dto.topic}`, 4000))
       : null;
     // the built-in bank is English and covers the subject as a whole, not one topic
-    if (!reviewed && !written && !TOPICS[grade]) throw new ServiceUnavailableException('There are no questions for this topic in this language yet.');
+    if (!reviewed && !written && !TOPICS[grade]?.[dto.subject as Subject]) throw new ServiceUnavailableException('There are no questions for this topic in this language yet.');
     const questions = reviewed ?? written ?? bankQuestions(grade, dto.subject as Subject);
     const topic = reviewed || written ? dto.topic : MIXED;
     const set = await this.prisma.learnSet.create({

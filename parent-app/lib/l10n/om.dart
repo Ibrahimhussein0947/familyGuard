@@ -475,8 +475,8 @@ const Map<String, String> oromo = {
       'Sa\'aatii callisaa waamichaa',
   'Calls':
       'Waamichoota',
-  'Calls to and from these numbers are rejected on {child}\'s phone.':
-      'Waamichoonni lakkoofsota kana irraa fi gara lakkoofsota kanaatti bilbila {child} irratti ni didamu.',
+  'Calls to and from these numbers are stopped once your child has allowed call blocking on their phone.':
+      'Mucaan keessan bilbila isaa irratti ugguraa bilbilaa erga heyyamee booda bilbilli gara lakkoofsota kanaa fi isaan irraa ni dhaabbata.',
   'Choose at least one day.':
       'Yoo xiqqaate guyyaa tokko filadhu.',
   'Clear':
@@ -505,8 +505,8 @@ const Map<String, String> oromo = {
       'Haadha',
   'No calls reported yet.':
       'Ammaaf waamichi hin gabaafamne.',
-  'No numbers blocked. Calls to and from a number you add here are rejected on {child}\'s phone.':
-      'Lakkoofsi homtu hin dhorkamne. Waamichoonni lakkoofsa asitti dabaltan irraa fi gara isaatti bilbila {child} irratti ni didamu.',
+  'No numbers blocked. Calls to and from a number you add here are stopped once your child has allowed call blocking on their phone.':
+      'Lakkoofsi ugguraman hin jiran. Bilbilli lakkoofsa asitti dabaltanii mucaan keessan ugguraa bilbilaa erga heyyamee booda ni dhaabbata.',
   'No phone paired':
       'Bilbilli walitti hin hidhamne',
   'No trusted contacts yet, so every incoming call is rejected during quiet hours. Add family numbers under Safety › Trusted contacts to let them through.':
@@ -1630,6 +1630,9 @@ const Map<String, String> oromo = {
   '{subject}: {right} of {total} right in the last 30 days': '{subject}: guyyoota 30 darban keessatti {total} keessaa {right} sirrii',
   'Math': 'Herrega',
   'English': 'Afaan Ingilizii',
+  'Physics': 'Fiiziksii',
+  'Chemistry': 'Keemistrii',
+  'Biology': 'Baayoloojii',
   'General Science': 'Saayinsii Waliigalaa',
   'Getting there': 'Fooyyaʼaa jira',
   'Needs practice': 'Shaakala barbaada',
@@ -1792,4 +1795,10 @@ const Map<String, String> oromo = {
       'Lakkoofsa herregaa yookiin bilbilaa',
   'Save payout details':
       'Odeeffannoo kaffaltii olkaa’i',
+  'Brain Garden games':
+      'Taphoota Iddoo Biqiltuu Sammuu',
+  'Small thinking games on your child\'s phone. They rest during bedtime and your other rules.':
+      'Taphoota yaadaa xixiqqoo bilbila mucaa keessanii irratti. Yeroo hirribaa fi seera keessan biroo keessatti ni dhaabbatu.',
+  'Game minutes a day':
+      'Daqiiqaa taphaa guyyaatti',
 };

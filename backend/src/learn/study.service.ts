@@ -329,7 +329,7 @@ export class StudyService {
     const saved = await this.prisma.studyPlan.findUnique({ where: { childId } });
     const minutes = saved?.minutesPerDay ?? 30;
     const exams = ((saved?.exams ?? []) as { subject: string; date: string }[]).filter((e) => e.date >= isoDate(day));
-    const topics = (await this.learn.catalogue()).get(grade) ?? { math: [], english: [], science: [] };
+    const topics = (await this.learn.catalogue()).get(grade) ?? ({} as Partial<Record<Subject, string[]>>);
     const since = new Date(day.getTime() - 89 * DAY);
     // worked out from what was done before today, so today's tasks stay on the list and can be ticked
     const before = await this.academic.history(childId, since, new Date(day.getTime() - DAY));

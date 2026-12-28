@@ -155,6 +155,20 @@ class _ChildCardsState extends ConsumerState<_ChildCards> {
           ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
+            title: Text(tr('Brain Garden games')),
+            subtitle: Text(tr('Small thinking games on your child\'s phone. They rest during bedtime and your other rules.')),
+            value: data['gamesEnabled'] != false,
+            onChanged: (v) => _save({'gamesEnabled': v}),
+          ),
+          if (data['gamesEnabled'] != false) ...[
+            Text(tr('Game minutes a day')),
+            Wrap(spacing: 8, children: [
+              for (final m in const [5, 10, 15, 30, 45])
+                ChoiceChip(label: Text('$m'), selected: (data['gamesMinutes'] ?? 15) == m, onSelected: (_) => _save({'gamesMinutes': m})),
+            ]),
+          ],
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
             title: Text(tr('Show the Learn button')),
             subtitle: Text(tr('Your child picks a class, practises and asks an AI tutor. 4 of 5 right earns 10 minutes. What your child types to the tutor is sent to an AI service and is not saved by FamilyGuard. The AI can be wrong.')),
             value: data['learnEnabled'] == true,
@@ -215,7 +229,7 @@ class _LearnProgress extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final data = ref.watch(childLearnProvider(childId)).valueOrNull;
     if (data == null || data['subjects'] == null) return const SizedBox.shrink();
-    String name(Object? s) => switch (s) { 'math' => tr('Math'), 'english' => tr('English'), _ => tr('General Science') };
+    String name(Object? s) => switch (s) { 'math' => tr('Math'), 'english' => tr('English'), 'physics' => tr('Physics'), 'chemistry' => tr('Chemistry'), 'biology' => tr('Biology'), _ => tr('General Science') };
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text(data['grade'] == null ? tr('Your child has not chosen a class yet.') : tr('Class: grade {grade}', {'grade': data['grade']})),
       for (final s in (data['subjects'] as List).cast<Map>())

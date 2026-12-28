@@ -88,6 +88,8 @@ export class RestrictionsService {
       parentUnlockUntil: parentUnlock?.toISOString() ?? null,
       quizEnabled: child.quizEnabled,
       learnEnabled: child.learnEnabled,
+      gamesEnabled: child.gamesEnabled,
+      gamesMinutes: child.gamesMinutes,
       sosSmsPhone: child.sosSmsPhone,
       // The phone cuts mobile internet once today's use reaches this. An unlock or a break does not lift it: data costs money.
       dataLimitMb: child.dataLimitMb,
@@ -102,7 +104,7 @@ export class RestrictionsService {
       ...body, limits: [], schedules: [], blockedApps: [], websiteRules: [], webProtection: policyBlock(null),
       remoteCamera: { enabled: false, maxVideoSeconds: body.remoteCamera.maxVideoSeconds },
       callControls: { ...body.callControls, blockedNumbers: [], quiet: { ...body.callControls.quiet, enabled: false }, logEnabled: false },
-      locationSharingEnabled: false, trustedContactsOnly: false, removalPin: null, extraMinutesToday: 0, latestTimeRequest: null, supportBreakUntil: null, parentUnlockUntil: null, quizEnabled: false, learnEnabled: false, sosSmsPhone: null, phoneFree: null, dataLimitMb: null, approveNewApps: false, approvedApps: [],
+      locationSharingEnabled: false, trustedContactsOnly: false, removalPin: null, extraMinutesToday: 0, latestTimeRequest: null, supportBreakUntil: null, parentUnlockUntil: null, quizEnabled: false, learnEnabled: false, gamesEnabled: false, sosSmsPhone: null, phoneFree: null, dataLimitMb: null, approveNewApps: false, approvedApps: [],
     };
     const final = { ...shown, controlsAllowed: open };
     return { ...final, signature: this.crypto.signJson(final) };

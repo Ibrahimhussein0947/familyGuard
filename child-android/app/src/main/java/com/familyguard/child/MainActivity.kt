@@ -182,6 +182,17 @@ class MainActivity : Activity() {
                 CallScreening.requestIntent(this)?.let { startActivityForResult(it, 81) }
             }
         }
+        val callRules = CallControls.policy(this)
+        if ((callRules.trustedOnly || callRules.blocked.isNotEmpty()) && CallScreening.available()) {
+            permRow("Outgoing call blocking (so calls you make to numbers your parent does not allow are stopped)", CallScreening.outgoingHeld(this)) {
+                CallScreening.outgoingIntent(this)?.let { startActivityForResult(it, 86) }
+            }
+        }
+        if (callRules.needsScreening && CallScreening.available()) {
+            permRow("Contacts (so your parent's call rules also cover saved contacts. FamilyGuard does not read or send your contact list)", CallScreening.seesContacts(this)) {
+                requestPermissions(arrayOf(android.Manifest.permission.READ_CONTACTS), 87)
+            }
+        }
         if (!DnsFilterService.rulesFromPolicy(Store.policy(this)).isEmpty || WebProtectionPolicy.fromPolicy(Store.policy(this)).needsFilter) {
             val vpnIntent = DnsFilterService.permissionIntent(this)
             permRow("VPN permission (needed to block websites and apply internet protection; only DNS lookups are filtered)", vpnIntent == null) {

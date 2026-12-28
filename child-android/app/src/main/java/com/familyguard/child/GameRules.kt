@@ -4,7 +4,7 @@ import kotlin.random.Random
 
 /** The rules of the Brain Garden games, with no Android in them so they can be tested. */
 object GameRules {
-    const val DAILY_MS = 15 * 60_000L
+    const val DAILY_MINUTES = 15 // when the parent has not chosen
     const val ROUNDS = 5
 
     // ----- Shape Detective: what comes next? -----

@@ -416,7 +416,7 @@ async function showControl(family) {
   } catch (e) { $('#message').textContent = e.message; }
 }
 
-const SUBJECT_NAMES = { math: 'Math', english: 'English', science: 'General Science' };
+const SUBJECT_NAMES = { math: 'Math', english: 'English', science: 'General Science', physics: 'Physics', chemistry: 'Chemistry', biology: 'Biology' };
 const TYPE_NAMES = { MULTIPLE_CHOICE: 'Multiple choice', TRUE_FALSE: 'True or false', MATCHING: 'Matching', SHORT_ANSWER: 'Short answer', ESSAY: 'Essay' };
 let learningTab = 'material';
 const canWrite = () => role === 'ADMIN' || role === 'EDUCATION_ADMIN';

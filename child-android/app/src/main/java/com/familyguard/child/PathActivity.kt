@@ -12,7 +12,7 @@ import org.json.JSONObject
  * class books, practice and a short test. The server works out the order and where the child is.
  */
 class PathActivity : LearnScreen() {
-    private val subjects = listOf("math", "english", "science")
+    private val subjects = subjectCodes()
     private var subject = 0
 
     override fun onCreate(b: Bundle?) {

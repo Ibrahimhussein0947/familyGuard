@@ -133,8 +133,8 @@ class _Blocked extends ConsumerWidget {
       trailing: TextButton.icon(onPressed: () => _add(context, ref, blocked), icon: const Icon(Icons.add), label: Text(tr('Block'))),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(blocked.isEmpty
-            ? tr('No numbers blocked. Calls to and from a number you add here are rejected on {child}\'s phone.', {'child': child.name})
-            : tr('Calls to and from these numbers are rejected on {child}\'s phone.', {'child': child.name}), style: TextStyle(fontSize: 13, color: context.fg.muted)),
+            ? tr('No numbers blocked. Calls to and from a number you add here are stopped once your child has allowed call blocking on their phone.')
+            : tr('Calls to and from these numbers are stopped once your child has allowed call blocking on their phone.'), style: TextStyle(fontSize: 13, color: context.fg.muted)),
         for (final n in blocked)
           ListTile(
             contentPadding: EdgeInsets.zero, leading: const Icon(Icons.block),

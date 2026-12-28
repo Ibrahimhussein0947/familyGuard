@@ -28,6 +28,8 @@
     <label class="check"><input name="remember" type="checkbox"> Keep me signed in for 12 hours</label>
     <button>Sign in</button>
     <p class="error" role="alert"></p>
+    <button class="install" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Install app</button>
+    <p class="install-hint" role="status" hidden>Tap the Share button, then <b>Add to Home Screen</b>.</p>
   </form>
 
   <div id="panel" hidden>
@@ -50,6 +52,8 @@
         <button data-view="announcements" data-admin><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4h4l8 5V5l-8 5zM19 9a4 4 0 0 1 0 6"/></svg>Announcements</button>
         <button data-view="audit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h8l4 4v14H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM9 12h6M9 16h6"/></svg>Audit log</button>
       </nav>
+      <button class="install" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Install app</button>
+      <p class="install-hint" role="status" hidden>Tap the Share button, then <b>Add to Home Screen</b>.</p>
       <span id="who"></span>
       <button id="logout">Sign out</button>
     </header>

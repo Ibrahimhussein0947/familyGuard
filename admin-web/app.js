@@ -926,6 +926,26 @@ api('/admin/login-options').then(({ codeRequired }) => {
   $('#login').code.required = codeRequired;
 }).catch(() => {});
 
+// The Install app buttons show only when installing is possible: the browser offers it (Chrome, Edge,
+// Android), or it is an iPhone or iPad, where the person has to add it from the Share menu.
+let installPrompt = null;
+const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const appleTouch = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function showInstall(show) {
+  document.querySelectorAll('.install').forEach((b) => { b.hidden = !show; });
+  if (!show) document.querySelectorAll('.install-hint').forEach((p) => { p.hidden = true; });
+}
+window.addEventListener('beforeinstallprompt', (event) => { event.preventDefault(); installPrompt = event; showInstall(true); });
+window.addEventListener('appinstalled', () => { installPrompt = null; showInstall(false); });
+document.querySelectorAll('.install').forEach((button) => button.addEventListener('click', async () => {
+  if (!installPrompt) { button.nextElementSibling.hidden = !button.nextElementSibling.hidden; return; }
+  const prompt = installPrompt;
+  installPrompt = null; // a browser lets each offer be used once
+  showInstall(false);
+  await prompt.prompt();
+}));
+if (appleTouch && !installed) showInstall(true);
+
 // installable app; browsers allow this on https and on localhost only
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 

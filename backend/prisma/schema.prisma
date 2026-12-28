@@ -390,6 +390,7 @@ model ChildProfile {
   learnSteps             LearnStep[]
   uploadsEnabled         Boolean          @default(false) @map("uploads_enabled") // a parent's consent to homework photos and documents
   learnBadges            LearnBadge[]
+  learnRewards           LearnReward[]
   studyPlan              StudyPlan?
   learnCheer             String?          @map("learn_cheer") @db.VarChar(120) // a parent's word of encouragement, shown in the child's Learn screen
   quizAttempts           QuizAttempt[]
@@ -1705,6 +1706,21 @@ model StudyPlan {
   child ChildProfile @relation(fields: [childId], references: [id], onDelete: Cascade)
 
   @@map("study_plans")
+}
+
+/// A parent's reward for learning: extra minutes, a promise in words, or both.
+model LearnReward {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  childId   String   @map("child_id") @db.Uuid
+  minutes   Int      @default(0)
+  note      String   @default("") @db.VarChar(80)
+  givenBy   String   @map("given_by") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  child ChildProfile @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@index([childId, createdAt])
+  @@map("learn_rewards")
 }
 
 model LearnBadge {

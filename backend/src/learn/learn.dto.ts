@@ -51,6 +51,11 @@ export class CheerDto {
   @IsString() @Length(0, 120) message: string;
 }
 
+export class RewardDto {
+  @IsIn([0, 10, 15, 30, 60]) minutes: number;
+  @IsOptional() @IsString() @Length(0, 80) note?: string;
+}
+
 export class DashboardQueryDto {
   @IsOptional() @IsIn(['week', 'month']) period?: 'week' | 'month';
 }

@@ -7,6 +7,7 @@ import '../../state/models.dart';
 import '../../state/providers.dart';
 import '../../widgets/child_page.dart';
 import '../../widgets/common.dart';
+import 'learning_report.dart';
 
 /// Keyed by "childId|period".
 final learnDashboardProvider = FutureProvider.autoDispose.family<Map<String, dynamic>, String>((ref, key) async {
@@ -25,7 +26,7 @@ String _subject(Object? s) => switch (s) {
     };
 /// Text a teacher wrote per language; English where there is none.
 String _local(Object? text) => '${(text as Map)[L10n.current.code] ?? text['en'] ?? ''}';
-String _topics(List list) => [for (final t in list.cast<Map>()) '${_subject(t['subject'])}: ${t['topic']}'].join(', ');
+String learningTopics(List list) => [for (final t in list.cast<Map>()) '${_subject(t['subject'])}: ${t['topic']}'].join(', ');
 String _badge(Object? code) => switch (code) {
       'FIRST_PRACTICE' => tr('First practice set'),
       'TEN_SETS' => tr('Ten practice sets'),
@@ -97,6 +98,13 @@ class _DashboardState extends ConsumerState<_Dashboard> {
             onSelected: (_) => setState(() => _period = p),
           ),
       ]),
+      if ((ref.watch(familiesProvider).valueOrNull?.expand((f) => f.children).length ?? 0) > 1) ...[
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const CompareChildrenScreen())),
+          icon: const Icon(Icons.compare_arrows_rounded), label: Text(tr('Compare your children')),
+        ),
+      ],
       const SizedBox(height: 12),
       if (data == null)
         async.hasError ? ErrorView(async.error!, onRetry: () => ref.invalidate(learnDashboardProvider(key))) : const Center(child: CircularProgressIndicator())
@@ -116,6 +124,13 @@ class _DashboardState extends ConsumerState<_Dashboard> {
     final screen = d['screenMinutesPerDay'] as int?;
     final muted = TextStyle(color: context.fg.muted);
     return [
+      // an older server sends neither
+      if (d['activity'] != null) ...[
+        LearningReportCard(name: widget.child.name, data: d),
+        const SizedBox(height: 12),
+        RewardCard(childId: widget.child.id, data: d, onSent: () => ref.invalidate(learnDashboardProvider('${widget.child.id}|$_period'))),
+        const SizedBox(height: 12),
+      ],
       SectionCard(
         icon: Icons.school_rounded,
         title: tr('Overview'),
@@ -135,9 +150,9 @@ class _DashboardState extends ConsumerState<_Dashboard> {
         title: tr('What the results show'),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           if (improved.isEmpty && strong.isEmpty && revise.isEmpty) Text(tr('Not enough practice yet to say. A topic is judged after two practice sets.')),
-          if (improved.isNotEmpty) Text(tr('Improving: {topics}', {'topics': _topics(improved)})),
-          if (strong.isNotEmpty) Text(tr('Strong: {topics}', {'topics': _topics(strong)})),
-          if (revise.isNotEmpty) Text(tr('More practice would help: {topics}', {'topics': _topics(revise)})),
+          if (improved.isNotEmpty) Text(tr('Improving: {topics}', {'topics': learningTopics(improved)})),
+          if (strong.isNotEmpty) Text(tr('Strong: {topics}', {'topics': learningTopics(strong)})),
+          if (revise.isNotEmpty) Text(tr('More practice would help: {topics}', {'topics': learningTopics(revise)})),
         ]),
       ),
       if (understood.isNotEmpty) ...[

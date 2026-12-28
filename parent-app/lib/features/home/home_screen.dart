@@ -132,6 +132,8 @@ class _Dashboard extends ConsumerWidget {
         ]),
       ),
       const SizedBox(height: 12),
+      LinkTile(icon: Icons.school_rounded, color: const Color(0xFF0B7F7A), title: tr('Learning progress'), onTap: () => context.push('/learning')),
+      const SizedBox(height: 12),
       LinkTile(icon: Icons.chat_rounded, color: const Color(0xFF7C4DE8), title: tr('Family Chat'), onTap: () => context.push('/chat')),
       const SizedBox(height: 12),
       LinkTile(icon: Icons.family_restroom_rounded, color: const Color(0xFFE5793A), title: tr('Family extras'), onTap: () => context.push('/extras')),

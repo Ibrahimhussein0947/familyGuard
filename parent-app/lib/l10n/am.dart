@@ -1807,4 +1807,58 @@ const Map<String, String> amharic = {
       '{n} ወይም ከዚያ ያነሱ ቀናት ይምረጡ።',
   'No usage in these dates.':
       'በእነዚህ ቀናት ምንም አጠቃቀም የለም።',
+  'Report':
+      'ሪፖርት',
+  '{child} has not finished a practice set in this period.':
+      '{child} በዚህ ጊዜ ውስጥ ምንም የልምምድ ስብስብ አልጨረሰም።',
+  '{child} is doing very well.':
+      '{child} በጣም ጥሩ እየሠራ ነው።',
+  '{child} is making progress.':
+      '{child} እየተሻሻለ ነው።',
+  '{child} needs your support.':
+      '{child} የእርስዎን ድጋፍ ይፈልጋል።',
+  '{percent}% of answers right over {sets} practice sets, on {days} days.':
+      'በ{days} ቀናት ውስጥ ከ{sets} የልምምድ ስብስቦች {percent}% መልሶች ትክክል ናቸው።',
+  'Up {n} points from the period before.':
+      'ከቀደመው ጊዜ በ{n} ነጥብ ጨምሯል።',
+  'Down {n} points from the period before.':
+      'ከቀደመው ጊዜ በ{n} ነጥብ ቀንሷል።',
+  'About the same as the period before.':
+      'ከቀደመው ጊዜ ጋር ተመሳሳይ ነው ማለት ይቻላል።',
+  'About {n} seconds to answer each question.':
+      'እያንዳንዱን ጥያቄ ለመመለስ {n} ሰከንድ ያህል።',
+  'In the period before: {n} seconds.':
+      'በቀደመው ጊዜ፦ {n} ሰከንድ።',
+  'Answers are very quick and often wrong. Ask your child to read each question to the end.':
+      'መልሶቹ በጣም ፈጣን ሲሆኑ ብዙ ጊዜ ስህተት ናቸው። ልጅዎ እያንዳንዱን ጥያቄ እስከ መጨረሻ እንዲያነብ ይጠይቁ።',
+  'Started {started} sets and finished {finished}.':
+      '{started} ስብስቦች ጀምሮ {finished} ጨርሷል።',
+  'Praise the effort, and ask your child to teach you one thing they learned.':
+      'ጥረቱን ያድንቁ፤ ልጅዎ የተማረውን አንድ ነገር እንዲያስተምርዎ ይጠይቁ።',
+  'Sit together for one short set and ask how your child worked out an answer.':
+      'ለአንድ አጭር ስብስብ አብረው ይቀመጡና ልጅዎ መልሱን እንዴት እንዳገኘ ይጠይቁ።',
+  'Practice sets each day':
+      'በየቀኑ የልምምድ ስብስቦች',
+  'Reward your child':
+      'ልጅዎን ይሸልሙ',
+  'Choose extra minutes or write the reward.':
+      'ተጨማሪ ደቂቃ ይምረጡ ወይም ሽልማቱን ይጻፉ።',
+  'Reward sent.':
+      'ሽልማቱ ተልኳል።',
+  'A good time for a reward: {percent}% right.':
+      'ለሽልማት ጥሩ ጊዜ ነው፦ {percent}% ትክክል።',
+  'No extra time':
+      'ተጨማሪ ሰዓት የለም',
+  '+{n} min':
+      '+{n} ደቂቃ',
+  'A promise, for example: football on Saturday':
+      'ቃል ኪዳን፣ ለምሳሌ፦ ቅዳሜ እግር ኳስ',
+  'Send reward':
+      'ሽልማት ላክ',
+  'Your child sees it on their Learn screen. Extra minutes count today only.':
+      'ልጅዎ በመማሪያ ማያ ገጹ ላይ ያየዋል። ተጨማሪ ደቂቃዎች ለዛሬ ብቻ ናቸው።',
+  'Compare your children':
+      'ልጆችዎን ያነጻጽሩ',
+  'Children learn at different speeds and in different classes. Compare each child with their own earlier results, and keep this page to yourself.':
+      'ልጆች በተለያየ ፍጥነትና ክፍል ይማራሉ። እያንዳንዱን ልጅ ከራሱ የቀድሞ ውጤት ጋር ያነጻጽሩ፤ ይህን ገጽ ለራስዎ ብቻ ያቆዩ።',
 };

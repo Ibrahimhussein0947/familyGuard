@@ -1807,4 +1807,58 @@ const Map<String, String> oromo = {
       'Guyyoota {n} yookiin isaa gadi filadhaa.',
   'No usage in these dates.':
       'Guyyoota kana keessatti fayyadamni hin jiru.',
+  'Report':
+      'Gabaasa',
+  '{child} has not finished a practice set in this period.':
+      '{child} yeroo kana keessatti tuuta shaakalaa tokkollee hin xumurre.',
+  '{child} is doing very well.':
+      '{child} baayʼee gaarii hojjechaa jira.',
+  '{child} is making progress.':
+      '{child} fooyyaʼaa jira.',
+  '{child} needs your support.':
+      '{child} deeggarsa keessan barbaada.',
+  '{percent}% of answers right over {sets} practice sets, on {days} days.':
+      'Guyyoota {days} keessatti, tuuta shaakalaa {sets} irraa deebii %{percent} sirrii dha.',
+  'Up {n} points from the period before.':
+      'Yeroo darbe irraa qabxii {n} dabaleera.',
+  'Down {n} points from the period before.':
+      'Yeroo darbe irraa qabxii {n} hirʼateera.',
+  'About the same as the period before.':
+      'Yeroo darbe wajjin walfakkaata.',
+  'About {n} seconds to answer each question.':
+      'Gaaffii tokko deebisuuf sekoondii {n} naannoo.',
+  'In the period before: {n} seconds.':
+      'Yeroo darbetti: sekoondii {n}.',
+  'Answers are very quick and often wrong. Ask your child to read each question to the end.':
+      'Deebiin baayʼee ariifataa fi yeroo baayʼee dogoggora. Mucaan keessan gaaffii hunda hanga dhumaatti akka dubbisu gaafadhaa.',
+  'Started {started} sets and finished {finished}.':
+      'Tuuta {started} jalqabee {finished} xumureera.',
+  'Praise the effort, and ask your child to teach you one thing they learned.':
+      'Carraaqqii isaa jajaa; mucaan keessan waan barate tokko akka isin barsiisu gaafadhaa.',
+  'Sit together for one short set and ask how your child worked out an answer.':
+      'Tuuta gabaabaa tokkoof waliin taaʼaatii mucaan keessan deebii akkamitti akka argate gaafadhaa.',
+  'Practice sets each day':
+      'Tuuta shaakalaa guyyaa guyyaatti',
+  'Reward your child':
+      'Mucaa keessan badhaasaa',
+  'Choose extra minutes or write the reward.':
+      'Daqiiqaa dabalataa filadhaa yookiin badhaasa barreessaa.',
+  'Reward sent.':
+      'Badhaasni ergameera.',
+  'A good time for a reward: {percent}% right.':
+      'Yeroo badhaasaaf gaarii: %{percent} sirrii.',
+  'No extra time':
+      'Yeroo dabalataa hin jiru',
+  '+{n} min':
+      '+{n} daqiiqaa',
+  'A promise, for example: football on Saturday':
+      'Waadaa, fakkeenyaaf: Sanbata kubbaa miilaa',
+  'Send reward':
+      'Badhaasa ergi',
+  'Your child sees it on their Learn screen. Extra minutes count today only.':
+      'Mucaan keessan fuula Barnootaa isaa irratti arga. Daqiiqaan dabalataa harʼaaf qofa.',
+  'Compare your children':
+      'Ijoollee keessan walbira qabaa',
+  'Children learn at different speeds and in different classes. Compare each child with their own earlier results, and keep this page to yourself.':
+      'Ijoolleen saffisaa fi kutaa adda addaatiin baratu. Mucaa hunda bu’aa isaa isa duraa wajjin walbira qabaa; fuula kana ofii keessaniif qofa eeggadhaa.',
 };

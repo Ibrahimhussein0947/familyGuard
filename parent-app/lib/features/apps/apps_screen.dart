@@ -317,7 +317,7 @@ class _Summary extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(22),
-        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF3B74FF), Color(0xFF16345F)]),
+        gradient: brandGradient,
       ),
       child: Row(children: [stat('$apps', tr('Apps')), stat('$blocked', tr('Blocked')), stat(fmtMs(usedMs), tr('Used today'))]),
     );

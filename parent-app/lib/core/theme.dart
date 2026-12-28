@@ -1,6 +1,12 @@
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
 
+/// The FamilyGuard look: deep indigo through violet to teal, used by every header and hero card. White text reads on all of it.
+const brandGradient = LinearGradient(
+  begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF3A1C8C), Color(0xFF5A35D6), Color(0xFF0B7F7A)], stops: [0, 0.55, 1],
+);
+const brandGlow = Color(0xFF5A35D6);
+
 /// Design tokens from the Phase 2 design system.
 class FgColors extends ThemeExtension<FgColors> {
   const FgColors({
@@ -11,14 +17,14 @@ class FgColors extends ThemeExtension<FgColors> {
   final Color navy900, navy700, ok, okBg, warn, warnBg, danger, dangerBg, accentBg, muted, border;
 
   static const light = FgColors(
-    navy900: Color(0xFF0B1F3A), navy700: Color(0xFF16345F), ok: Color(0xFF12805C), okBg: Color(0xFFE3F5EE),
+    navy900: Color(0xFF22134F), navy700: Color(0xFF3A1C8C), ok: Color(0xFF12805C), okBg: Color(0xFFE3F5EE),
     warn: Color(0xFFB26A00), warnBg: Color(0xFFFFF1DB), danger: Color(0xFFC23B3B), dangerBg: Color(0xFFFBE6E6),
-    accentBg: Color(0xFFE6EEFF), muted: Color(0xFF5B6B83), border: Color(0xFFE1E6EF),
+    accentBg: Color(0xFFEDE8FF), muted: Color(0xFF615C7A), border: Color(0xFFE6E2F2),
   );
   static const dark = FgColors(
-    navy900: Color(0xFF0B1F3A), navy700: Color(0xFF16345F), ok: Color(0xFF34C38F), okBg: Color(0xFF10372C),
+    navy900: Color(0xFF22134F), navy700: Color(0xFF3A1C8C), ok: Color(0xFF34C38F), okBg: Color(0xFF10372C),
     warn: Color(0xFFF5B547), warnBg: Color(0xFF3A2C10), danger: Color(0xFFFF7A7A), dangerBg: Color(0xFF3C1B1B),
-    accentBg: Color(0xFF17294D), muted: Color(0xFF9FB0C8), border: Color(0xFF223552),
+    accentBg: Color(0xFF2A2257), muted: Color(0xFFABA6C8), border: Color(0xFF332D58),
   );
 
   @override
@@ -34,11 +40,12 @@ extension FgTheme on BuildContext {
 ThemeData buildTheme(Brightness b) {
   final dark = b == Brightness.dark;
   final fg = dark ? FgColors.dark : FgColors.light;
-  final accent = dark ? const Color(0xFF5B8CFF) : const Color(0xFF2F6BFF);
+  final accent = dark ? const Color(0xFFA794FF) : const Color(0xFF5A35D6);
   final scheme = ColorScheme.fromSeed(seedColor: accent, brightness: b).copyWith(
     primary: accent,
-    surface: dark ? const Color(0xFF122036) : Colors.white,
-    onSurface: dark ? const Color(0xFFE8EEF8) : const Color(0xFF0B1F3A),
+    secondary: dark ? const Color(0xFF4FD1C5) : const Color(0xFF0B7F7A),
+    surface: dark ? const Color(0xFF191534) : Colors.white,
+    onSurface: dark ? const Color(0xFFEDEAFB) : const Color(0xFF1C1440),
     error: fg.danger,
   );
   final base = ThemeData(brightness: b);
@@ -50,7 +57,7 @@ ThemeData buildTheme(Brightness b) {
     fontFamilyFallback: const ['NotoSansEthiopic'], // Amharic text; the bundled font also works where the system has none (web)
     colorScheme: scheme,
     textTheme: text,
-    scaffoldBackgroundColor: dark ? const Color(0xFF0A1424) : const Color(0xFFF4F6FA),
+    scaffoldBackgroundColor: dark ? const Color(0xFF100D24) : const Color(0xFFF6F4FD),
     extensions: [fg],
     // The sparkle splash needs fragment shaders: use it on Android only, as Flutter itself does, and the ripple elsewhere (web, tests).
     splashFactory: (defaultTargetPlatform == TargetPlatform.android && !kIsWeb) ? InkSparkle.splashFactory : InkRipple.splashFactory,
@@ -61,7 +68,7 @@ ThemeData buildTheme(Brightness b) {
     ),
     cardTheme: CardThemeData(
       color: scheme.surface, elevation: 1, margin: EdgeInsets.zero, surfaceTintColor: Colors.transparent,
-      shadowColor: (dark ? Colors.black : const Color(0xFF16345F)).withValues(alpha: dark ? 0.4 : 0.08),
+      shadowColor: (dark ? Colors.black : const Color(0xFF3A1C8C)).withValues(alpha: dark ? 0.4 : 0.08),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: BorderSide(color: fg.border.withValues(alpha: 0.6))),
     ),
     filledButtonTheme: FilledButtonThemeData(
@@ -80,7 +87,7 @@ ThemeData buildTheme(Brightness b) {
     ),
     textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(textStyle: const TextStyle(fontWeight: FontWeight.w600))),
     inputDecorationTheme: InputDecorationTheme(
-      filled: true, fillColor: dark ? const Color(0xFF16263F) : const Color(0xFFF7F9FC),
+      filled: true, fillColor: dark ? const Color(0xFF221D45) : const Color(0xFFF9F8FE),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       border: outline(fg.border), enabledBorder: outline(fg.border),
       focusedBorder: outline(accent, 1.8), errorBorder: outline(fg.danger), focusedErrorBorder: outline(fg.danger, 1.8),

@@ -183,9 +183,10 @@ class BarBackground extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DecoratedBox(
         decoration: BoxDecoration(
-          gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [context.fg.navy700, context.fg.navy900]),
+          gradient: brandGradient,
           borderRadius: const BorderRadius.vertical(bottom: Radius.circular(24)),
         ),
+        child: const SizedBox.expand(),
       );
 }
 
@@ -198,6 +199,7 @@ class LinkTile extends StatelessWidget {
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) => Card(
+        color: Color.alphaBlend(color.withValues(alpha: 0.07), Theme.of(context).colorScheme.surface),
         child: InkWell(
           borderRadius: BorderRadius.circular(22),
           onTap: onTap,

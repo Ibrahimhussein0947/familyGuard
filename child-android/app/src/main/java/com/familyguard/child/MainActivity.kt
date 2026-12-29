@@ -54,10 +54,11 @@ class MainActivity : Activity() {
         // A header that answers "is it working?" at a glance; the full details sit under "About this phone".
         val hero = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Color.parseColor("#14285A"), Color.parseColor("#2F6BFF"))).apply { cornerRadius = Ui.dp(context, 22).toFloat() }
-            setPadding(Ui.dp(context, 20), Ui.dp(context, 20), Ui.dp(context, 20), Ui.dp(context, 20))
+            background = Ui.gradient(context, Color.parseColor("#2A1E78"), Color.parseColor("#7A45E8"), 28)
+            elevation = Ui.dp(context, 6).toFloat()
+            setPadding(Ui.dp(context, 24), Ui.dp(context, 26), Ui.dp(context, 24), Ui.dp(context, 26))
         }
-        hero.addView(Ui.body(this, "FamilyGuard", Color.parseColor("#C9D8FF")))
+        hero.addView(Ui.body(this, "FamilyGuard", Color.parseColor("#D9CCFF")))
         greeting = Ui.title(this, "").apply { setTextColor(Color.WHITE); textSize = 26f }
         hero.addView(greeting)
         headline = Ui.body(this, "", Color.WHITE)
@@ -73,16 +74,16 @@ class MainActivity : Activity() {
         col.addView(perms)
 
         // The things a child uses, as big buttons. Learn is always shown; lessons open once a parent has turned them on.
-        val learn = tile("📚", "Learn", "#3D5AFE") { openLearn() }
-        val games = tile("🌼", "Brain Garden", "#00897B") { startActivity(Intent(this, GamesActivity::class.java)) }
+        val learn = tile("📚", "Learn", "#4338CA") { openLearn() }
+        val games = tile("🌼", "Brain Garden", "#047857") { startActivity(Intent(this, GamesActivity::class.java)) }
         col.addView(row(learn, games), spaced(14))
         col.addView(row(
-            tile("📝", "Exit Exam", "#8E24AA") { openLearn(ExamActivity::class.java) },
-            tile("💬", "Family Chat", "#EF6C00") { startActivity(Intent(this, ChatActivity::class.java)) },
+            tile("📝", "Exit Exam", "#8B21A8") { openLearn(ExamActivity::class.java) },
+            tile("💬", "Family Chat", "#C2560C") { startActivity(Intent(this, ChatActivity::class.java)) },
         ), spaced(10))
         col.addView(row(
-            tile("📇", "My contacts", "#3949AB") { startActivity(Intent(this, ContactsActivity::class.java)) },
-            tile("⏳", "Ask for more time", "#5D4037") { askForTime() },
+            tile("📇", "My contacts", "#0369A1") { startActivity(Intent(this, ContactsActivity::class.java)) },
+            tile("⏳", "Ask for more time", "#BE185D") { askForTime() },
         ), spaced(10))
         quizButton = Ui.button(this, "Answer questions for extra time") { startQuiz() }
         col.addView(quizButton)
@@ -123,9 +124,15 @@ class MainActivity : Activity() {
     private fun tile(icon: String, name: String, colour: String, onClick: () -> Unit) = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         gravity = Gravity.CENTER
-        background = GradientDrawable().apply { cornerRadius = Ui.dp(context, 18).toFloat(); setColor(Color.parseColor(colour)) }
-        setPadding(Ui.dp(context, 8), Ui.dp(context, 16), Ui.dp(context, 8), Ui.dp(context, 16))
-        addView(TextView(context).apply { text = icon; textSize = 28f; gravity = Gravity.CENTER })
+        val base = Color.parseColor(colour)
+        background = Ui.press(Ui.gradient(context, base, Ui.lighter(base, 0.18f)))
+        elevation = Ui.dp(context, 4).toFloat()
+        setPadding(Ui.dp(context, 10), Ui.dp(context, 18), Ui.dp(context, 10), Ui.dp(context, 18))
+        // the picture sits in a soft circle
+        addView(TextView(context).apply {
+            text = icon; textSize = 28f; gravity = Gravity.CENTER
+            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.parseColor("#33FFFFFF")) }
+        }, LinearLayout.LayoutParams(Ui.dp(context, 60), Ui.dp(context, 60)).apply { bottomMargin = Ui.dp(context, 8) })
         addView(TextView(context).apply { text = name; textSize = 15f; gravity = Gravity.CENTER; setTextColor(Color.WHITE); setTypeface(typeface, Typeface.BOLD) })
         isClickable = true
         isFocusable = true
@@ -133,6 +140,7 @@ class MainActivity : Activity() {
     }
 
     private fun row(left: View, right: View) = LinearLayout(this).apply {
+        clipChildren = false
         for ((i, v) in listOf(left, right).withIndex())
             addView(v, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply { if (i == 1) leftMargin = Ui.dp(context, 10) })
     }

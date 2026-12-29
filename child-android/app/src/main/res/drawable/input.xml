@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<inset xmlns:android="http://schemas.android.com/apk/res/android" android:insetTop="4dp" android:insetBottom="4dp">
+    <selector>
+        <item android:state_focused="true">
+            <shape><solid android:color="#FFFFFF" /><corners android:radius="16dp" /><stroke android:width="2dp" android:color="#5146E5" />
+                <padding android:left="14dp" android:top="12dp" android:right="14dp" android:bottom="12dp" /></shape>
+        </item>
+        <item>
+            <shape><solid android:color="#FFFFFF" /><corners android:radius="16dp" /><stroke android:width="1dp" android:color="#DEDBF5" />
+                <padding android:left="14dp" android:top="12dp" android:right="14dp" android:bottom="12dp" /></shape>
+        </item>
+    </selector>
+</inset>

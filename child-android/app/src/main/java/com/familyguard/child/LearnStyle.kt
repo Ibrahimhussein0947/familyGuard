@@ -38,7 +38,7 @@ object LearnStyle {
 
     /** The top of every learning page. */
     fun banner(c: Context, title: String) = text(c, title, 24f, Color.WHITE, true).apply {
-        background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(colour("#2F6BFF"), colour("#7B3FE4")))
+        background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(colour("#5146E5"), colour("#9B45E4")))
             .apply { cornerRadius = Ui.dp(c, 24).toFloat() }
         pad(this, 20)
         layoutParams = spaced(c, 0).apply { bottomMargin = Ui.dp(c, 10) }
@@ -81,7 +81,7 @@ object LearnStyle {
         orientation = LinearLayout.HORIZONTAL
         layoutParams = spaced(c, 6)
         answered.forEachIndexed { i, done ->
-            val fill = when { i == at -> "#2F6BFF"; done -> "#0F9D6E"; else -> "#D5DCE8" }
+            val fill = when { i == at -> "#5146E5"; done -> "#0F9D6E"; else -> "#D5DCE8" }
             addView(View(c).apply { background = box(c, colour(fill), 4) },
                 LinearLayout.LayoutParams(0, Ui.dp(c, 8), 1f).apply { if (i > 0) marginStart = Ui.dp(c, 6) })
         }

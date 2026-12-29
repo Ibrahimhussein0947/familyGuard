@@ -370,6 +370,8 @@ model ChildProfile {
   friendsAsked           GameFriend[]     @relation("asker")
   friendsAskedOf         GameFriend[]     @relation("asked")
   gameScores             GameScore[]
+  vaultRuns              VaultRun[]
+  rewardEntries          RewardEntry[]
   phoneContacts          PhoneContact[]
   trustedContactsOnly    Boolean          @default(false) @map("trusted_contacts_only") // young-child mode: calls and messages only with approved numbers
   supportBreakUntil      DateTime?        @map("support_break_until") @db.Timestamptz(6) // staff gave this child a break from schedules and limits until then
@@ -2040,4 +2042,42 @@ model GameScore {
 
   @@id([childId, day])
   @@map("game_scores")
+}
+
+/// One attempt at a MindVault puzzle. The server makes the puzzle and checks the moves.
+model VaultRun {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  childId    String    @map("child_id") @db.Uuid
+  level      Int
+  puzzle     Json
+  moves      Json?
+  status     String    @default("OPEN") @db.VarChar(10) // OPEN, SOLVED, REJECTED
+  stars      Int?      @db.SmallInt
+  reason     String?   @db.VarChar(40)
+  startedAt  DateTime  @default(now()) @map("started_at") @db.Timestamptz(6)
+  finishedAt DateTime? @map("finished_at") @db.Timestamptz(6)
+
+  child ChildProfile @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@index([childId, level])
+  @@map("vault_runs")
+}
+
+/// Double entry: XP is for show, CREDIT could one day be paid to a parent. Never updated, only added to.
+model RewardEntry {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  childId   String   @map("child_id") @db.Uuid
+  award     String   @db.VarChar(80)
+  account   String   @db.VarChar(60)
+  unit      String   @db.VarChar(6) // XP, CREDIT
+  amount    Int
+  runId     String   @map("run_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  child ChildProfile @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@unique([award, account, unit])
+  @@index([account, unit])
+  @@index([childId])
+  @@map("reward_ledger")
 }

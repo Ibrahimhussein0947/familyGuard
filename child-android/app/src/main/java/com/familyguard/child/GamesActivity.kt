@@ -18,6 +18,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.time.ZoneId
@@ -32,6 +33,7 @@ class GamesActivity : Activity() {
     private val main = Handler(Looper.getMainLooper())
     private val prefs by lazy { getSharedPreferences("brain_garden", Context.MODE_PRIVATE) }
     private var tickedAt = 0L
+    private val vaultLock = Any()
     private var resting = false
     /** Changes with every new screen, so a delayed step from an old one does nothing. */
     private var screen = 0
@@ -197,6 +199,7 @@ class GamesActivity : Activity() {
         val left = ((dailyMs() - playedToday()) / 60_000).coerceAtLeast(1)
         col.addView(Ui.body(this, "Play, earn stars and grow your garden. $left minutes left today.", Ui.MUTED))
         col.addView(summitTile(), spaced(14))
+        col.addView(vaultTile(), spaced(12))
         showGarden()
         for (g in games) col.addView(tile(g))
         col.addView(Ui.heading(this, "Challenge for preparatory students"))
@@ -209,6 +212,145 @@ class GamesActivity : Activity() {
         atHome = true
         showBadges()
         col.addView(Ui.button(this, "Close", Ui.Kind.QUIET) { finish() })
+    }
+
+    // ----- MindVault: puzzles made and checked by the server -----
+
+    private fun vaultTile() = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Color.parseColor("#4A148C"), Color.parseColor("#00838F"))).apply { cornerRadius = Ui.dp(context, 22).toFloat() }
+        setPadding(Ui.dp(context, 20), Ui.dp(context, 22), Ui.dp(context, 20), Ui.dp(context, 22))
+        addView(label("🔐 MindVault", 26f, Color.WHITE))
+        addView(label("Light every lamp to open the vault. Fewer moves, more stars.", 14f, Color.WHITE))
+        setOnClickListener { vault() }
+    }
+
+    private fun vault() {
+        page("🔐 MindVault")
+        val from = screen
+        col.addView(Ui.body(this, "Opening the vault…", Ui.MUTED))
+        thread {
+            val result = runCatching {
+                sendVault()
+                Api.obj(this, "GET", "/device/vault")
+            }
+            runOnUiThread { if (screen == from && !isFinishing) result.fold(::showVault) { vaultProblem(it) } }
+        }
+    }
+
+    private fun showVault(data: JSONObject) {
+        page("🔐 MindVault")
+        val level = data.getInt("level")
+        col.addView(label("🧠 ${data.getInt("xp")} BrainXP", 22f, Ui.NAVY), spaced(10))
+        col.addView(Ui.body(this, "Level $level of ${data.getInt("levels")}. Three stars: the fewest moves, and quickly.", Ui.MUTED))
+        col.addView(Ui.button(this, "Play level $level") { startRun(level) })
+        if (level > 1) col.addView(Ui.button(this, "Play level ${level - 1} again", Ui.Kind.QUIET) { startRun(level - 1) })
+        col.addView(Ui.button(this, "Back to the garden", Ui.Kind.QUIET) { home() })
+    }
+
+    private fun vaultProblem(e: Throwable) {
+        page("🔐 MindVault")
+        val said = (e as? ApiException)?.let { runCatching { JSONObject(it.body).getString("message") }.getOrNull() }
+        col.addView(Ui.body(this, said ?: "BrainXP needs the internet. You can still practise on puzzles you have opened before.", Ui.NAVY))
+        col.addView(Ui.button(this, "Try again") { vault() })
+        val saved = savedPuzzles()
+        if (said == null && saved.isNotEmpty()) col.addView(Ui.button(this, "Practise without internet", Ui.Kind.QUIET) { puzzle(saved.random(), null) })
+        col.addView(Ui.button(this, "Back to the garden", Ui.Kind.QUIET) { home() })
+    }
+
+    private fun savedPuzzles() = prefs.getString("vaultSaved", null)?.split("\n")?.map(::JSONObject) ?: emptyList()
+
+    private fun startRun(level: Int) {
+        page("🔐 MindVault")
+        val from = screen
+        col.addView(Ui.body(this, "Making your puzzle…", Ui.MUTED))
+        thread {
+            val result = runCatching { Api.obj(this, "POST", "/device/vault/runs", JSONObject().put("level", level)) }
+            runOnUiThread {
+                if (screen != from || isFinishing) return@runOnUiThread
+                result.fold({
+                    val p = it.getJSONObject("puzzle")
+                    prefs.edit().putString("vaultSaved", (savedPuzzles() + p).takeLast(20).joinToString("\n")).apply()
+                    puzzle(p, it.getString("runId"))
+                }) { vaultProblem(it) }
+            }
+        }
+    }
+
+    /** The game loop: each press changes the lamps at once and is remembered with its time, for the server to check. */
+    private fun puzzle(p: JSONObject, runId: String?) {
+        val wiring = p.getJSONArray("switches").let { a -> (0 until a.length()).map { i -> a.getJSONArray(i).let { s -> (0 until s.length()).map(s::getInt) } } }
+        val start = p.getJSONArray("lit").let { a -> (0 until a.length()).map(a::getBoolean) }
+        val game = VaultRules.Game(wiring, start)
+        val shownAt = SystemClock.elapsedRealtime()
+        page("Level ${p.getInt("level")}${if (runId == null) " · practice" else ""}")
+        col.addView(Ui.body(this, "Each switch changes some lamps. Light them all. Best: ${p.getInt("par")} moves.", Ui.NAVY))
+        val lamps = start.indices.map { label("", 26f, Ui.NAVY).apply { gravity = Gravity.CENTER } }
+        col.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            for (lamp in lamps) addView(lamp, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+        }, spaced(14))
+        val said = label("", 18f, Ui.NAVY)
+        fun draw() = lamps.forEachIndexed { i, lamp -> lamp.text = "${if (game.lit[i]) "💡" else "⚫"}\n${i + 1}" }
+        draw()
+        wiring.forEachIndexed { i, flips ->
+            col.addView(Ui.button(this, "Switch ${'A' + i}  →  lamps ${flips.joinToString(", ") { "${it + 1}" }}", Ui.Kind.QUIET) {
+                if (!game.press(i, SystemClock.elapsedRealtime() - shownAt)) return@button
+                draw()
+                said.text = "Moves: ${game.moves.size}"
+                if (game.open) finishRun(runId, game)
+            })
+        }
+        col.addView(said, spaced(10))
+        col.addView(Ui.button(this, "Back to MindVault", Ui.Kind.QUIET) { vault() })
+    }
+
+    private fun finishRun(runId: String?, game: VaultRules.Game) {
+        if (runId == null) {
+            page("Vault open! 🎉")
+            col.addView(Ui.body(this, "Solved in ${game.moves.size} moves. Practice gives no BrainXP.", Ui.NAVY))
+            col.addView(Ui.button(this, "Back to MindVault") { vault() })
+            return
+        }
+        val moves = JSONArray(game.moves.map { JSONObject().put("s", it.switch).put("t", it.at) })
+        // kept on the phone until the server has it
+        prefs.edit().putString("vaultDone", JSONObject().put("runId", runId).put("moves", moves).toString()).apply()
+        page("Vault open! 🎉")
+        val from = screen
+        col.addView(Ui.body(this, "Checking your moves…", Ui.MUTED))
+        thread {
+            val result = runCatching { sendVault() }
+            runOnUiThread {
+                if (screen != from || isFinishing) return@runOnUiThread
+                result.fold({ showResult(it) }) { vaultProblem(it) }
+            }
+        }
+    }
+
+    /** Sends a finished puzzle, if one is waiting. Null when there was nothing to send or it no longer counts. */
+    private fun sendVault(): JSONObject? = synchronized(vaultLock) {
+        val done = prefs.getString("vaultDone", null)?.let(::JSONObject) ?: return null
+        val result = try {
+            Api.obj(this, "POST", "/device/vault/runs/${done.getString("runId")}/submit", JSONObject().put("moves", done.getJSONArray("moves")))
+        } catch (e: ApiException) {
+            if (e.status !in listOf(400, 404, 409)) throw e // refused, gone or already counted: let it go
+            null
+        }
+        prefs.edit().remove("vaultDone").apply()
+        result
+    }
+
+    private fun showResult(data: JSONObject?) {
+        if (data == null || !data.getBoolean("solved")) {
+            page("Not counted")
+            col.addView(Ui.body(this, "The vault could not check that game. Try a new puzzle.", Ui.NAVY))
+        } else {
+            val stars = data.getInt("stars")
+            page("Vault open! 🎉")
+            col.addView(label("⭐".repeat(stars), 48f, Ui.NAVY))
+            col.addView(Ui.body(this, "+${data.getInt("newXp")} BrainXP. You have ${data.getInt("xp")}.", Ui.NAVY).apply { textSize = 18f })
+        }
+        col.addView(Ui.button(this, "Continue") { vault() })
     }
 
     // ----- Summit Race: the daily climb against friends -----
@@ -367,10 +509,15 @@ class GamesActivity : Activity() {
     private fun tile(g: Game) = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        background = round(Color.parseColor(g.colour))
-        setPadding(Ui.dp(context, 18), Ui.dp(context, 18), Ui.dp(context, 18), Ui.dp(context, 18))
+        val base = Color.parseColor(g.colour)
+        background = Ui.press(Ui.gradient(context, base, Ui.lighter(base)))
+        elevation = Ui.dp(context, 3).toFloat()
+        setPadding(Ui.dp(context, 16), Ui.dp(context, 16), Ui.dp(context, 16), Ui.dp(context, 16))
         layoutParams = spaced(12)
-        addView(label(g.icon, 36f, Color.WHITE))
+        addView(label(g.icon, 30f, Color.WHITE).apply {
+            gravity = Gravity.CENTER
+            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.parseColor("#33FFFFFF")) }
+        }, LinearLayout.LayoutParams(Ui.dp(context, 58), Ui.dp(context, 58)))
         addView(LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(Ui.dp(context, 14), 0, 0, 0)

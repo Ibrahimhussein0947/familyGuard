@@ -1721,6 +1721,8 @@ const Map<String, String> oromo = {
       'Koodii affeerraa keessan',
   'When a parent you invite makes a first payment, you get {days} free days. Earned {count} of {max}.':
       'Maatiin isin affeertan kaffaltii jalqabaa yoo raawwatan guyyoota bilisaa {days} argattu. {max} keessaa {count} argattaniittu.',
+  'Send invitation':
+      'Afeerraa ergi',
   'Copy code':
       'Koodii koppii godhi',
   'Code from the parent who invited you':

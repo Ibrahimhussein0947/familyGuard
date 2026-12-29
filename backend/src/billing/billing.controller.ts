@@ -32,6 +32,8 @@ export class BillingController {
   @Post('payment-claims/:id/reject') @HttpCode(200)
   reject(@CurrentUser() u: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: ReasonDto, @ClientIp() ip: string | null) { return this.manual.reject(u, id, dto.reason, ip); }
 
+  @Get('invites') invites() { return this.svc.invites(); }
+
   @Get('invite-rewards') rewards() { return this.svc.inviteRewards(); }
 
   @Post('invite-rewards/:id/paid') @HttpCode(200)

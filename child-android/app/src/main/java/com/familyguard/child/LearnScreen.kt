@@ -154,16 +154,40 @@ abstract class LearnScreen : Activity() {
         }
     }
 
-    private fun showMembership() {
-        page("Learn membership")
-        col.addView(Ui.body(this, "Learn gives you a tutor, practice, exams and a study plan. A parent can turn it on for your family.", Ui.NAVY))
-        col.addView(Ui.button(this, "Ask my parent") {
-            call("POST", "/device/learn/ask-parent", JSONObject()) {
-                Toast.makeText(this, "Your parent has been asked.", Toast.LENGTH_LONG).show()
-                finish()
-            }
-        })
-        col.addView(Ui.button(this, "Close", Ui.Kind.QUIET) { finish() })
+    /** Membership and invitations. The child can look and ask; a parent pays and decides. */
+    protected fun showMembership(back: () -> Unit = { finish() }): Unit = call("GET", "/device/learn/membership", null) { m ->
+        page("Membership and invites")
+        if (!m.optBoolean("offered")) {
+            note("There is no membership to buy at the moment.")
+            col.addView(Ui.button(this, "Back", Ui.Kind.QUIET) { back() })
+            return@call
+        }
+        val price = "%.2f".format(m.getInt("priceCents") / 100.0)
+        val member = !m.isNull("until")
+        col.addView(LearnStyle.panel(this, if (member) "✅ Your family is a member" else "⭐ Learn membership", listOf(
+            if (member) "Paid until ${m.getString("until").take(10)}." else "$price ETB a month for every child in your family.",
+            "Tutor, practice, exams and a study plan.",
+        ), if (member) "#E3F4E8" else "#FFF1CC"))
+        fun ask(path: String) = call("POST", path, JSONObject()) {
+            Toast.makeText(this, "Your parent has been asked.", Toast.LENGTH_LONG).show()
+            showMembership(back)
+        }
+        if (!member) {
+            note("Your parent pays in the FamilyGuard parent app, under Plan and payment.")
+            if (m.optString("join") == "PENDING") note("You asked. Waiting for your parent.")
+            else col.addView(Ui.button(this, "Ask my parent to pay") { ask("/device/learn/ask-parent") })
+        }
+        col.addView(Ui.heading(this, "Invite another family"))
+        if (!m.isNull("invitation")) {
+            val invitation = m.getString("invitation")
+            note("Your parent said yes. Send this to a parent you know.")
+            col.addView(Ui.body(this, invitation, Ui.NAVY).apply { setTextIsSelectable(true) })
+            col.addView(Ui.button(this, "Send the invitation") {
+                startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, invitation), "Send the invitation"))
+            })
+        } else if (m.optString("invite") == "PENDING") note("You asked. Waiting for your parent.")
+        else col.addView(Ui.button(this, "Ask my parent for an invitation", Ui.Kind.QUIET) { ask("/device/learn/ask-invite") })
+        col.addView(Ui.button(this, "Back", Ui.Kind.QUIET) { back() })
     }
 
     protected fun page(title: String) {

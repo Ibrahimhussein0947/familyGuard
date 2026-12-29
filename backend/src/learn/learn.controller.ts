@@ -23,6 +23,9 @@ export class LearnController {
   @Get('device/learn/game-questions') @UseGuards(DeviceAuthGuard) @Throttle({ default: { limit: 20, ttl: 60_000 } })
   gameQuestions(@CurrentDevice() d: AuthDevice) { return this.svc.gameQuestions(d.childId); }
 
+  @Get('device/learn/membership') @UseGuards(DeviceAuthGuard) @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  membership(@CurrentDevice() d: AuthDevice) { return this.svc.membership(d.childId); }
+
   @Post('device/learn/ask-parent') @HttpCode(200) @UseGuards(DeviceAuthGuard) @Throttle({ default: { limit: 3, ttl: 60_000 } })
   askParent(@CurrentDevice() d: AuthDevice) { return this.svc.askParent(d.childId); }
 

@@ -1721,6 +1721,8 @@ const Map<String, String> amharic = {
       'የእርስዎ የግብዣ ኮድ',
   'When a parent you invite makes a first payment, you get {days} free days. Earned {count} of {max}.':
       'የጋበዙት ወላጅ የመጀመሪያ ክፍያ ሲፈጽም {days} ነፃ ቀናት ያገኛሉ። ከ{max} ውስጥ {count} አግኝተዋል።',
+  'Send invitation':
+      'ግብዣ ላክ',
   'Copy code':
       'ኮዱን ቅዳ',
   'Code from the parent who invited you':

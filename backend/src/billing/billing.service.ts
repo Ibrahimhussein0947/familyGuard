@@ -73,6 +73,46 @@ export class BillingService {
     }
   }
 
+  /** Who invited whom, what each invited family has paid for Learn, and what the inviting parent earned from it. */
+  async invites() {
+    const invited = await this.prisma.familyAccount.findMany({
+      where: { invitedByFamilyId: { not: null } }, orderBy: { createdAt: 'desc' }, take: 500,
+      select: {
+        id: true, name: true, createdAt: true, invitedByFamilyId: true, learnUntil: true, inviteRewardedAt: true, owner: { select: { email: true } },
+        payments: { where: { planCode: LEARN_PLAN, voidedAt: null }, orderBy: { createdAt: 'asc' }, select: { amountCents: true, createdAt: true } },
+      },
+    });
+    const inviterIds = [...new Set(invited.map((f) => f.invitedByFamilyId!))];
+    const [inviters, rewards] = await Promise.all([
+      this.prisma.familyAccount.findMany({
+        where: { id: { in: inviterIds } },
+        select: { id: true, name: true, inviteCode: true, payoutKind: true, payoutName: true, payoutAccount: true, owner: { select: { email: true } } },
+      }),
+      this.prisma.inviteReward.findMany({ where: { familyId: { in: inviterIds } } }),
+    ]);
+    const total = (list: { amountCents: number }[]) => list.reduce((a, x) => a + x.amountCents, 0);
+    const rows = inviters.map((f) => {
+      const families = invited.filter((i) => i.invitedByFamilyId === f.id).map((i) => {
+        const reward = rewards.find((r) => r.invitedFamilyId === i.id);
+        return {
+          name: i.name, email: i.owner.email, joinedAt: i.createdAt, firstPaidAt: i.payments[0]?.createdAt ?? null,
+          payments: i.payments.length, paidCents: total(i.payments), memberUntil: i.learnUntil,
+          reward: reward ? { id: reward.id, amountCents: reward.amountCents, status: reward.status, reference: reward.reference, paidAt: reward.paidAt } : null,
+          // a first payment with no money owed was rewarded in free days, or passed the limit
+          rewardedWithoutMoney: !reward && !!i.inviteRewardedAt,
+        };
+      });
+      const mine = rewards.filter((r) => r.familyId === f.id);
+      return {
+        name: f.name, email: f.owner.email, code: f.inviteCode, payoutKind: f.payoutKind, payoutName: f.payoutName, payoutAccount: f.payoutAccount,
+        invited: families.length, paying: families.filter((x) => x.payments > 0).length, broughtCents: total(families.map((x) => ({ amountCents: x.paidCents }))),
+        owedCents: total(mine.filter((r) => r.status === 'OWED')), paidOutCents: total(mine.filter((r) => r.status === 'PAID')), families,
+      };
+    }).sort((a, b) => b.broughtCents - a.broughtCents || b.invited - a.invited);
+    const sum = (key: 'invited' | 'paying' | 'broughtCents' | 'owedCents' | 'paidOutCents') => rows.reduce((a, r) => a + r[key], 0);
+    return { totals: { inviters: rows.length, invited: sum('invited'), paying: sum('paying'), broughtCents: sum('broughtCents'), owedCents: sum('owedCents'), paidOutCents: sum('paidOutCents') }, inviters: rows };
+  }
+
   async inviteRewards() {
     const rows = await this.prisma.inviteReward.findMany({
       orderBy: [{ status: 'asc' }, { createdAt: 'asc' }], take: 200,

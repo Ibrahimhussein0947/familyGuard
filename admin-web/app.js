@@ -791,6 +791,36 @@ ${l.origin === 'AI' ? 'AI draft' : 'Written by staff'}`),
       table(['When', 'Family', 'Plan', 'Amount', 'Months', 'Paid by', 'Receipt', 'Status'], data.items.map((p) => [date(p.createdAt), p.ownerEmail || p.familyName,
         p.planCode, money(p.amountCents, p.currency), String(p.months), p.method, p.reference, p.voidedAt ? 'Cancelled' : voidButton(p)])));
   },
+  async invites() {
+    const { totals, inviters } = await api('/admin/invites');
+    const birr = (cents) => money(cents, 'ETB');
+    const stat = (value, label) => el('div', { class: 'card' }, el('b', {}, String(value)), el('span', {}, label));
+    const pay = (inviter, r) => el('button', {
+      class: 'primary', onclick: async () => {
+        const values = await fill('Mark this reward as paid?', `First send ${birr(r.amountCents)} to ${inviter.payoutKind} ${inviter.payoutAccount} (${inviter.payoutName}). This only records that you sent it.`, [{ name: 'reference', label: 'Transaction number of your payment' }]);
+        if (values) await change(() => api(`/admin/invite-rewards/${r.id}/paid`, values), 'Reward marked as paid');
+      },
+    }, 'Mark paid');
+    const earned = (inviter, f) => {
+      if (!f.reward) return f.rewardedWithoutMoney ? 'No money (free days or over the limit)' : 'Nothing yet';
+      return birr(f.reward.amountCents);
+    };
+    const status = (inviter, r) => {
+      if (!r) return '-';
+      if (r.status === 'PAID') return `Paid ${date(r.paidAt)}: ${r.reference}`;
+      return inviter.payoutAccount ? pay(inviter, r) : 'Waiting for payout details';
+    };
+    return el('div', {},
+      el('div', { class: 'cards' }, stat(totals.inviters, 'Parents who invited'), stat(totals.invited, 'Families invited'), stat(totals.paying, 'of them paid'),
+        stat(birr(totals.broughtCents), 'Paid by invited families'), stat(birr(totals.owedCents), 'Owed to inviters'), stat(birr(totals.paidOutCents), 'Already paid out')),
+      inviters.length ? null : el('p', {}, 'Nobody has joined with an invite code yet.'),
+      ...inviters.map((i) => el('div', {},
+        el('h3', {}, `${i.email} (${i.name})`),
+        el('p', {}, `Code ${i.code}. Invited ${i.invited}, ${i.paying} paid. They brought ${birr(i.broughtCents)}. Earned: ${birr(i.owedCents)} owed, ${birr(i.paidOutCents)} paid. `,
+          i.payoutAccount ? `Send money to ${i.payoutKind} ${i.payoutAccount} (${i.payoutName}).` : 'No payout details yet.'),
+        table(['Invited parent', 'Joined', 'First payment', 'Payments', 'Total paid', 'Inviter earned', 'Payout'], i.families.map((f) => [
+          f.email, date(f.joinedAt), date(f.firstPaidAt), String(f.payments), birr(f.paidCents), earned(i, f), status(i, f.reward)])))));
+  },
   async plans(data) {
     return el('div', {}, el('button', { class: 'primary', onclick: () => editPlan(null) }, 'New plan'),
       table(['Code', 'Name', 'Price a month', 'Children', 'Offered', 'Actions'], data.map((p) => [p.code, p.name, money(p.priceCents, p.currency),
@@ -806,12 +836,12 @@ const SUBTITLES = {
   health: 'How the service is doing right now.', users: 'Parents and staff who can sign in.', families: 'Families, their plans and who controls them.',
   domains: 'Websites blocked for every child.', learning: 'What pupils learn from: books, questions, skills and reports.',
   dataset: 'Upload books and past examinations, check them, then publish them to pupils.', complaints: 'Messages waiting for an answer.',
-  breaks: 'Children asking for a break.', payments: 'Money received.', plans: 'What families can subscribe to.', audit: 'Who did what, and when.', announcements: 'Tell everybody something, in the app or by email.',
+  breaks: 'Children asking for a break.', payments: 'Money received.', plans: 'What families can subscribe to.', invites: 'Who invited whom, and what was earned.', audit: 'Who did what, and when.', announcements: 'Tell everybody something, in the app or by email.',
 };
 
 async function load() {
   const current = view;
-  const paged = current !== 'health' && current !== 'dataset' && current !== 'plans' && current !== 'breaks' && current !== 'announcements' && !(current === 'learning' && ['overview', 'skills'].includes(learningTab));
+  const paged = current !== 'health' && current !== 'dataset' && current !== 'plans' && current !== 'breaks' && current !== 'announcements' && current !== 'invites' && !(current === 'learning' && ['overview', 'skills'].includes(learningTab));
   $('#message').textContent = 'Loading...';
   $('#search').hidden = !['users', 'families', 'domains'].includes(current);
   $('#search').q.placeholder = current === 'domains' ? 'Search websites' : 'Search by email';

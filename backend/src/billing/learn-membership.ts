@@ -47,3 +47,9 @@ export async function extendLearn(tx: Prisma.TransactionClient, familyId: string
 export const rewardMessage = (cents: number) => (cents > 0
   ? { title: 'You earned money', body: `A family you invited joined. ${(cents / 100).toFixed(2)} ETB is owed to you. Check your payout details under Plan and payment.` }
   : { title: 'You earned free days', body: `A family you invited joined. ${REWARD_DAYS} days of Learn were added.` });
+
+/** What a parent sends to another parent. The link appears once INVITE_LINK names a page that is online. */
+export function inviteMessage(code: string, link = process.env.INVITE_LINK) {
+  return `Join us on FamilyGuard Learn. In the FamilyGuard parent app open Plan and payment and enter the invite code ${code} before your first payment.` +
+    (link ? `\n${link}?invite=${code}` : '');
+}

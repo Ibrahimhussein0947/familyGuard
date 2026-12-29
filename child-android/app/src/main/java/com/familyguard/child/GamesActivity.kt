@@ -60,6 +60,7 @@ class GamesActivity : Activity() {
     private val elements = Game("elements", "⚗️", "Element Lab", "Symbols, atoms and ions", "#AD1457", ChallengeRules.ROUNDS)
     private val scholar = Game("scholar", "🎓", "Word Scholar", "English for entrance exams", "#37474F", ChallengeRules.ROUNDS)
     private val breaker = Game("code", "🔐", "Code Breaker", "Crack the secret number", "#4E342E", 1)
+    private val dotTrails = Game("dots", "✨", "Dot Trails", "Join the glowing pairs", "#3B1C78", 1)
     private val challenges by lazy { listOf(mathMaster, logic, physics, elements, scholar, breaker) }
     private val games by lazy { listOf(detective, robot, market, twins, treasure, freeze, kind) }
     /** Picked once for a whole level, so nothing repeats inside it. */
@@ -212,6 +213,11 @@ class GamesActivity : Activity() {
         page("Brain Garden 🌼")
         val left = ((dailyMs() - playedToday()) / 60_000).coerceAtLeast(1)
         col.addView(Ui.body(this, "Play, earn stars and grow your garden. $left minutes left today.", Ui.MUTED))
+        col.addView(tile(dotTrails).apply {
+            background = Ui.press(GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Color.parseColor("#15104A"), Color.parseColor("#7B2FF7"), Color.parseColor("#FF5C7A")))
+                .apply { cornerRadius = Ui.dp(context, 24).toFloat() })
+            setPadding(Ui.dp(context, 18), Ui.dp(context, 26), Ui.dp(context, 18), Ui.dp(context, 26))
+        })
         if (connected) {
             col.addView(summitTile(), spaced(14))
             col.addView(vaultTile(), spaced(12))
@@ -521,7 +527,7 @@ class GamesActivity : Activity() {
     }
 
     private fun badges() = GameRules.badges(
-        prefs.getInt("stars", 0), prefs.getInt("levels", 0), (games + challenges).count { level(it) > 1 },
+        prefs.getInt("stars", 0), prefs.getInt("levels", 0), (games + challenges + dotTrails).count { level(it) > 1 },
         prefs.getBoolean("perfect", false), prefs.getBoolean("keptTrying", false),
     )
 
@@ -574,6 +580,7 @@ class GamesActivity : Activity() {
             }
             robot -> road(g, round, mistakes)
             twins -> matching(g)
+            dotTrails -> trails(g)
             treasure -> spelling(g, round, mistakes)
             freeze -> signal(g, round, mistakes)
             mathMaster -> challenge(g, round, mistakes, ChallengeRules.math(level(g)))
@@ -662,6 +669,25 @@ class GamesActivity : Activity() {
         })
         col.addView(Ui.button(this, "Undo last move", Ui.Kind.QUIET) { if (!running) { moves.removeLastOrNull(); showPlan() } })
         col.addView(said, spaced(10))
+        col.addView(Ui.button(this, "Back to the garden", Ui.Kind.QUIET) { home() })
+    }
+
+    private fun trails(g: Game) {
+        val board = DotRules.Board(DotRules.level(level(g)))
+        val pairs = board.level.dots.size
+        col.addView(Ui.body(this, "Drag from a dot to its twin. Trails must not cross. Fill every square for 3 stars.", Ui.NAVY))
+        val progress = label("", 17f, Ui.NAVY)
+        fun show() {
+            val full = board.trails.sumOf { it.size } * 100 / (board.level.size * board.level.size)
+            progress.text = "Pairs ${board.trails.indices.count(board::joined)} of $pairs   •   Board $full%"
+        }
+        show()
+        col.addView(progress, spaced(10))
+        val from = screen
+        // the celebration must not end on a screen the child has already left
+        val view = DotBoardView(this, board, ::show) { if (screen == from) finishLevel(g, if (board.filled) 0 else 2) }
+        col.addView(view, spaced(8))
+        col.addView(Ui.button(this, "Start again", Ui.Kind.QUIET) { if (!board.solved) { board.clear(); show(); view.invalidate() } })
         col.addView(Ui.button(this, "Back to the garden", Ui.Kind.QUIET) { home() })
     }
 

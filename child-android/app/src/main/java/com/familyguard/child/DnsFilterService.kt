@@ -108,6 +108,8 @@ class DnsFilterService : VpnService() {
         }
         when {
             byRule -> { Store.log(this, "website blocked: $name"); send(Dns.nxdomain(dns)) }
+            // Not a category block, so no alert to the parent: apps ask for these on their own.
+            name != null && WebProtection.policy.needsFilter && SecureDns.isService(name) && !rules.isExplicitlyAllowed(name) -> send(Dns.nxdomain(dns))
             category != null -> {
                 Store.log(this, "web protection blocked (${category.name.lowercase()}): $name")
                 WebProtection.blocks.add(Domains.registrable(name!!) ?: name, category)

@@ -157,6 +157,25 @@ object SafeSearch {
     }
 }
 
+/**
+ * Well-known "secure DNS" (DNS over HTTPS) services. A browser that uses one looks names up without the filter seeing them.
+ * The browser first has to look up the service's own name, so refusing that sends it back to the phone's ordinary DNS.
+ * This is a list of the common ones, not all of them, and it cannot stop a browser that reaches a service by its address.
+ */
+object SecureDns {
+    private val services = listOf(
+        "use-application-dns.net", // Firefox turns its own secure DNS off when this name does not resolve
+        "dns.google", "cloudflare-dns.com", "one.one.one.one", "dns.quad9.net", "dns9.quad9.net", "dns10.quad9.net", "dns11.quad9.net",
+        "doh.opendns.com", "doh.familyshield.opendns.com", "doh.cleanbrowsing.org", "dns.nextdns.io",
+        "dns.adguard.com", "dns.adguard-dns.com", "unfiltered.adguard-dns.com", "dns.mullvad.net", "freedns.controld.com",
+    )
+    /** True for a listed service or a name under it. */
+    fun isService(host: String): Boolean {
+        val h = host.trim().trim('.').lowercase()
+        return services.any { h == it || h.endsWith(".$it") }
+    }
+}
+
 /** DNS message pieces needed to rewrite an answer. Plain UDP DNS only. */
 object DnsRewrite {
     const val TYPE_A = 1

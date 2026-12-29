@@ -108,4 +108,9 @@ class WebProtectionRulesTest {
         for (cut in 0 until good.size) DnsRewrite.parseA(good.copyOf(cut)) // must never throw
         assertEquals(-1, DnsRewrite.queryType(ByteArray(5)))
     }
+
+    @Test fun secureDnsServicesAreRecognisedWithTheirSubdomains() {
+        for (h in listOf("dns.google", "chrome.cloudflare-dns.com", "DNS.Quad9.net.", "abc123.dns.nextdns.io", "use-application-dns.net")) assertTrue(h, SecureDns.isService(h))
+        for (h in listOf("google.com", "www.google.com", "quad9.net", "notdns.google", "dns.google.example.com")) assertFalse(h, SecureDns.isService(h))
+    }
 }

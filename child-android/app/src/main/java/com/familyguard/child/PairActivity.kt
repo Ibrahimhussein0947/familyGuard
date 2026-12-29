@@ -108,7 +108,7 @@ class PairActivity : Activity() {
             "• Whether this phone is online, and whether FamilyGuard still has the permissions it needs\n" +
             "• Only while website rules or internet protection are on: the names of websites this phone looks up (for example example.com), counted per day. Never the pages, searches or what you type."
         private const val CONSENT_NOT_COLLECTED =
-            "Messages, calls, passwords, what you type, photos, what is on your screen, the pages you open or your searches."
+            "Your text messages, what is said in calls, passwords, what you type, your photos, what is on your screen, the pages you open or your searches. Your contacts and your call list are shared only if you turn that on yourself."
         private const val CONSENT_CAN_DO =
             "• See the same usage numbers you can see in this app\n• Block specific apps (you will see a screen saying the app is blocked)\n" +
             "• Set daily time limits, bedtime, school and study time, and hours when games, social and video apps are allowed (you will see a screen when a rule applies)\n" +

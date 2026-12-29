@@ -5,7 +5,7 @@ import { AuditService } from '../common/audit.service';
 import { PrismaService } from '../common/prisma.service';
 import { CommandsService } from '../commands/commands.service';
 import { NotificationsService } from '../notifications/notifications.service';
-import { CallBatchDto, CallMeDto } from './calls.dto';
+import { CallBatchDto, CallMeDto, ShareContactsDto } from './calls.dto';
 import { CALL_DEFAULTS, CALL_ME_PER_HOUR, CALL_ME_TTL_MIN, callBlockers, cleanPhone, isUnknown, MAX_AGE_DAYS, repeatedUnknown, UNKNOWN_WINDOW_HOURS } from './calls-rules';
 
 const ONLINE_WITHIN_MS = 3 * 60_000;
@@ -27,7 +27,7 @@ export class CallsService {
     const child = await this.access.child(userId, childId);
     const [settings, blocked, trusted, devices, recent] = await Promise.all([
       this.prisma.callControlSettings.findUnique({ where: { childId } }),
-      this.prisma.blockedNumber.findMany({ where: { childId }, orderBy: { createdAt: 'asc' }, select: { id: true, name: true, phone: true } }),
+      this.prisma.blockedNumber.findMany({ where: { childId }, orderBy: { createdAt: 'asc' }, select: { id: true, name: true, phone: true, addedByChild: true } }),
       this.prisma.trustedContact.findMany({ where: { childId }, orderBy: { createdAt: 'asc' }, select: { id: true, name: true, phone: true } }),
       this.prisma.device.findMany({ where: { childId, status: 'ACTIVE' }, orderBy: { createdAt: 'asc' } }),
       this.prisma.remoteCommand.findMany({ where: { childId, type: 'CALL_ME' }, orderBy: { createdAt: 'desc' }, take: 5 }),
@@ -43,6 +43,9 @@ export class CallsService {
         quietTimezone: s.quietTimezone, quietDuringBedtime: s.quietDuringBedtime, quietDuringSchool: s.quietDuringSchool,
       },
       blocked, trusted,
+      // Present only while the child shares them.
+      contactsSharedAt: child.contactsSharedAt?.toISOString() ?? null,
+      contacts: child.contactsSharedAt ? await this.prisma.phoneContact.findMany({ where: { childId }, orderBy: { name: 'asc' }, select: { name: true, phone: true } }) : [],
       trustedContactsOnly: child.trustedContactsOnly,
       devices: devices.map((d) => ({
         id: d.id, name: d.name, online: d.lastSeenAt !== null && now - d.lastSeenAt.getTime() < ONLINE_WITHIN_MS,
@@ -70,6 +73,26 @@ export class CallsService {
     const r = await this.prisma.callLogEntry.deleteMany({ where: { childId } });
     await this.audit.record({ actorUserId: userId, familyId: child.familyId, action: 'CALL_LOG_CLEARED', entity: 'child_profiles', entityId: childId, metadata: { deleted: r.count } });
     return { deleted: r.count };
+  }
+
+  /** The child turns sharing on (sending the whole list) or off (which deletes what was sent). */
+  async shareContacts(deviceId: string, dto: ShareContactsDto) {
+    const d = await this.prisma.device.findUniqueOrThrow({ where: { id: deviceId }, include: { child: true } });
+    if (d.status !== 'ACTIVE') throw new ConflictException('This phone is no longer paired');
+    const contacts = dto.share ? [...new Map((dto.contacts ?? []).map((c) => [c.phone, c])).values()] : [];
+    await this.prisma.$transaction([
+      this.prisma.phoneContact.deleteMany({ where: { childId: d.childId } }),
+      this.prisma.phoneContact.createMany({ data: contacts.map((c) => ({ childId: d.childId, name: c.name, phone: c.phone })) }),
+      this.prisma.childProfile.update({ where: { id: d.childId }, data: { contactsSharedAt: dto.share ? new Date() : null } }),
+    ]);
+    return { shared: dto.share, count: contacts.length };
+  }
+
+  /** What the child's own screen shows: whether they are sharing, and what is blocked and by whom. */
+  async contactSharing(deviceId: string) {
+    const d = await this.prisma.device.findUniqueOrThrow({ where: { id: deviceId }, include: { child: true } });
+    const blocked = await this.prisma.blockedNumber.findMany({ where: { childId: d.childId }, orderBy: { createdAt: 'asc' }, select: { name: true, phone: true, addedByChild: true } });
+    return { shared: d.child.contactsSharedAt !== null, blocked };
   }
 
   /** The phone uploads what it saw. Accepted only while both switches are on, so a phone cannot send a log nobody agreed to. */

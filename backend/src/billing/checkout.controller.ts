@@ -1,14 +1,24 @@
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Put, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { Throttle } from '@nestjs/throttler';
-import { IsInt, IsString, Length, Max, Min } from 'class-validator';
+import { IsBoolean, IsIn, IsInt, IsString, Length, Matches, Max, Min } from 'class-validator';
 import { AuthUser, CurrentUser, UserAuthGuard } from '../common/guards';
-import { ClaimDto } from './billing.dto';
+import { ClaimDto, KINDS } from './billing.dto';
 import { CheckoutService } from './checkout.service';
 import { MAX_RECEIPT_BYTES, ManualPaymentService } from './manual-payment.service';
 
 export class InviteDto {
   @IsString() @Length(4, 12) code: string;
+}
+
+export class DecisionDto {
+  @IsBoolean() approve: boolean;
+}
+
+export class PayoutDto {
+  @IsIn(KINDS) kind: (typeof KINDS)[number];
+  @IsString() @Length(2, 80) name: string;
+  @Matches(/^[0-9+ -]{6,40}$/) account: string;
 }
 
 export class OrderDto {
@@ -36,6 +46,12 @@ export class CheckoutController {
   // tight, so codes cannot be guessed
   @Post('learn/invite') @HttpCode(200) @UseGuards(UserAuthGuard) @Throttle({ default: { limit: 5, ttl: 60_000 } })
   invite(@CurrentUser() u: AuthUser, @Body() dto: InviteDto) { return this.svc.useInvite(u.id, dto.code); }
+
+  @Post('learn/requests/:id') @HttpCode(200) @UseGuards(UserAuthGuard)
+  decide(@CurrentUser() u: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: DecisionDto) { return this.svc.decide(u.id, id, dto.approve); }
+
+  @Put('learn/payout') @UseGuards(UserAuthGuard) @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  payout(@CurrentUser() u: AuthUser, @Body() dto: PayoutDto) { return this.svc.setPayout(u.id, dto.kind, dto.name, dto.account); }
 
   @Post('orders') @UseGuards(UserAuthGuard) @Throttle({ default: { limit: 5, ttl: 60_000 } })
   start(@CurrentUser() u: AuthUser, @Body() dto: OrderDto) { return this.svc.start(u.id, dto.planCode, dto.months); }

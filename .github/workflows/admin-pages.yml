@@ -1,0 +1,42 @@
+# Publishes the staff admin panel (admin-web/) to GitHub Pages, pointed at the API below.
+# The API must allow the panel's origin: CORS_ORIGINS=https://ibrahimhussein0947.github.io
+name: admin-pages
+
+on:
+  push:
+    branches: [main, learn-membership]
+    paths: ['admin-web/**', '.github/workflows/admin-pages.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: admin-pages
+  cancel-in-progress: false
+
+env:
+  # the test server; it answers only while the PC that runs it is on
+  API_BASE: https://a111.tail491857.ts.net/v1
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Collect the panel's files
+        run: |
+          mkdir -p site
+          cp -r admin-web/index.html admin-web/app.js admin-web/dataset.js admin-web/style.css admin-web/sw.js admin-web/manifest.webmanifest admin-web/icons site/
+          echo "window.API_BASE = '$API_BASE';" > site/config.js
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4

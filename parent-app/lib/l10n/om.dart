@@ -475,8 +475,8 @@ const Map<String, String> oromo = {
       'Sa\'aatii callisaa waamichaa',
   'Calls':
       'Waamichoota',
-  'Calls to and from these numbers are rejected on {child}\'s phone.':
-      'Waamichoonni lakkoofsota kana irraa fi gara lakkoofsota kanaatti bilbila {child} irratti ni didamu.',
+  'Calls to and from these numbers are stopped once your child has allowed call blocking on their phone.':
+      'Mucaan keessan bilbila isaa irratti ugguraa bilbilaa erga heyyamee booda bilbilli gara lakkoofsota kanaa fi isaan irraa ni dhaabbata.',
   'Choose at least one day.':
       'Yoo xiqqaate guyyaa tokko filadhu.',
   'Clear':
@@ -505,8 +505,8 @@ const Map<String, String> oromo = {
       'Haadha',
   'No calls reported yet.':
       'Ammaaf waamichi hin gabaafamne.',
-  'No numbers blocked. Calls to and from a number you add here are rejected on {child}\'s phone.':
-      'Lakkoofsi homtu hin dhorkamne. Waamichoonni lakkoofsa asitti dabaltan irraa fi gara isaatti bilbila {child} irratti ni didamu.',
+  'No numbers blocked. Calls to and from a number you add here are stopped once your child has allowed call blocking on their phone.':
+      'Lakkoofsi ugguraman hin jiran. Bilbilli lakkoofsa asitti dabaltanii mucaan keessan ugguraa bilbilaa erga heyyamee booda ni dhaabbata.',
   'No phone paired':
       'Bilbilli walitti hin hidhamne',
   'No trusted contacts yet, so every incoming call is rejected during quiet hours. Add family numbers under Safety › Trusted contacts to let them through.':
@@ -1630,6 +1630,9 @@ const Map<String, String> oromo = {
   '{subject}: {right} of {total} right in the last 30 days': '{subject}: guyyoota 30 darban keessatti {total} keessaa {right} sirrii',
   'Math': 'Herrega',
   'English': 'Afaan Ingilizii',
+  'Physics': 'Fiiziksii',
+  'Chemistry': 'Keemistrii',
+  'Biology': 'Baayoloojii',
   'General Science': 'Saayinsii Waliigalaa',
   'Getting there': 'Fooyyaʼaa jira',
   'Needs practice': 'Shaakala barbaada',
@@ -1766,4 +1769,134 @@ const Map<String, String> oromo = {
       'Mirkaneeffamaa jira',
   'My receipts':
       'Nagaheewwan koo',
+  'Approved.':
+      'Hayyamameera.',
+  'Declined.':
+      'Didameera.',
+  '{child} is asking you to invite another family.':
+      '{child} maatii biraa akka afeertu si gaafachaa jira.',
+  '{child} is asking to join Learn.':
+      '{child} Learn keessa seenuuf gaafachaa jira.',
+  'If you approve, share your invite code yourself.':
+      'Yoo hayyamte, koodii afeerraa kee ofii keetii qoodi.',
+  'If you approve, pay below. Nothing is charged by approving.':
+      'Yoo hayyamte, gaditti kaffali. Hayyamuu qofaan kaffaltiin hin muramu.',
+  'When a parent you invite makes a first payment, you earn {amount} ETB. Earned {count} of {max}.':
+      'Maatiin ati afeerte yeroo jalqabaaf kaffalu, qarshii {amount} argatta. {max} keessaa {count} argatteetta.',
+  'Waiting to be paid to you: {owed} ETB. Already paid: {paid} ETB.':
+      'Kaffaltii siif eegamu: qarshii {owed}. Hanga ammaatti kan kaffalame: qarshii {paid}.',
+  'Payout details saved.':
+      'Odeeffannoon kaffaltii itti fudhattu olkaa’ameera.',
+  'Send my money by':
+      'Maallaqni koo karaa kanaan haa ergamu',
+  'Name on the account':
+      'Maqaa herrega irra jiru',
+  'Account or phone number':
+      'Lakkoofsa herregaa yookiin bilbilaa',
+  'Save payout details':
+      'Odeeffannoo kaffaltii olkaa’i',
+  'Brain Garden games':
+      'Taphoota Iddoo Biqiltuu Sammuu',
+  'Small thinking games on your child\'s phone. They rest during bedtime and your other rules.':
+      'Taphoota yaadaa xixiqqoo bilbila mucaa keessanii irratti. Yeroo hirribaa fi seera keessan biroo keessatti ni dhaabbatu.',
+  'Game minutes a day':
+      'Daqiiqaa taphaa guyyaatti',
+  'Custom':
+      'Kan filattan',
+  'Choose {n} days or fewer.':
+      'Guyyoota {n} yookiin isaa gadi filadhaa.',
+  'No usage in these dates.':
+      'Guyyoota kana keessatti fayyadamni hin jiru.',
+  'Report':
+      'Gabaasa',
+  '{child} has not finished a practice set in this period.':
+      '{child} yeroo kana keessatti tuuta shaakalaa tokkollee hin xumurre.',
+  '{child} is doing very well.':
+      '{child} baayʼee gaarii hojjechaa jira.',
+  '{child} is making progress.':
+      '{child} fooyyaʼaa jira.',
+  '{child} needs your support.':
+      '{child} deeggarsa keessan barbaada.',
+  '{percent}% of answers right over {sets} practice sets, on {days} days.':
+      'Guyyoota {days} keessatti, tuuta shaakalaa {sets} irraa deebii %{percent} sirrii dha.',
+  'Up {n} points from the period before.':
+      'Yeroo darbe irraa qabxii {n} dabaleera.',
+  'Down {n} points from the period before.':
+      'Yeroo darbe irraa qabxii {n} hirʼateera.',
+  'About the same as the period before.':
+      'Yeroo darbe wajjin walfakkaata.',
+  'About {n} seconds to answer each question.':
+      'Gaaffii tokko deebisuuf sekoondii {n} naannoo.',
+  'In the period before: {n} seconds.':
+      'Yeroo darbetti: sekoondii {n}.',
+  'Answers are very quick and often wrong. Ask your child to read each question to the end.':
+      'Deebiin baayʼee ariifataa fi yeroo baayʼee dogoggora. Mucaan keessan gaaffii hunda hanga dhumaatti akka dubbisu gaafadhaa.',
+  'Started {started} sets and finished {finished}.':
+      'Tuuta {started} jalqabee {finished} xumureera.',
+  'Praise the effort, and ask your child to teach you one thing they learned.':
+      'Carraaqqii isaa jajaa; mucaan keessan waan barate tokko akka isin barsiisu gaafadhaa.',
+  'Sit together for one short set and ask how your child worked out an answer.':
+      'Tuuta gabaabaa tokkoof waliin taaʼaatii mucaan keessan deebii akkamitti akka argate gaafadhaa.',
+  'Practice sets each day':
+      'Tuuta shaakalaa guyyaa guyyaatti',
+  'Reward your child':
+      'Mucaa keessan badhaasaa',
+  'Choose extra minutes or write the reward.':
+      'Daqiiqaa dabalataa filadhaa yookiin badhaasa barreessaa.',
+  'Reward sent.':
+      'Badhaasni ergameera.',
+  'A good time for a reward: {percent}% right.':
+      'Yeroo badhaasaaf gaarii: %{percent} sirrii.',
+  'No extra time':
+      'Yeroo dabalataa hin jiru',
+  '+{n} min':
+      '+{n} daqiiqaa',
+  'A promise, for example: football on Saturday':
+      'Waadaa, fakkeenyaaf: Sanbata kubbaa miilaa',
+  'Send reward':
+      'Badhaasa ergi',
+  'Your child sees it on their Learn screen. Extra minutes count today only.':
+      'Mucaan keessan fuula Barnootaa isaa irratti arga. Daqiiqaan dabalataa harʼaaf qofa.',
+  'Compare your children':
+      'Ijoollee keessan walbira qabaa',
+  'Children learn at different speeds and in different classes. Compare each child with their own earlier results, and keep this page to yourself.':
+      'Ijoolleen saffisaa fi kutaa adda addaatiin baratu. Mucaa hunda bu’aa isaa isa duraa wajjin walbira qabaa; fuula kana ofii keessaniif qofa eeggadhaa.',
+  'Score each day':
+      'Qabxii guyyaa guyyaa',
+  'Score by subject':
+      'Qabxii gosa barnootaatiin',
+  'At a glance':
+      'Gabaabumatti',
+  'Right answers':
+      'Deebii sirrii',
+  'Days studied':
+      'Guyyoota qoʼatame',
+  'Practice sets':
+      'Tuuta shaakalaa',
+  'Blocked by {child}':
+      '{child}n kan cufame',
+  '{child}\'s contacts':
+      'Quunnamtiiwwan {child}',
+  '{child} has not shared their contacts. To share them, on their phone open FamilyGuard, then My contacts and blocked numbers.':
+      '{child} quunnamtiiwwan isaanii hin qoodne. Qooduuf bilbila isaaniirratti FamilyGuard banaatii My contacts and blocked numbers filadhaa.',
+  'As the phone had them on {date}.':
+      'Akka bilbilli guyyaa {date} qabutti.',
+  'Search a name or number':
+      'Maqaa yookiin lakkoofsa barbaadi',
+  'Trusted':
+      'Amanamaa',
+  'Search to find the others.':
+      'Warra kaan argachuuf barbaadaa.',
+  'Game friends':
+      'Hiriyoota taphaa',
+  'In the Summit Race, friends see each other\'s first name and how high they climbed. There are no messages. Say yes only to a friend your child knows in real life.':
+      'Dorgommii gaaraa keessatti hiriyoonni maqaa jalqabaa fi olka’iinsa bahan qofa argu. Ergaan hin jiru. Hiriyaa ijoolleen keessan qaamaan beeku qofaaf eeyyamaa.',
+  'No friend requests yet.':
+      'Amma ammaatti gaaffiin hiriyummaa hin jiru.',
+  'Waiting for your answer':
+      'Deebii keessan eegaa jira',
+  'Racing together':
+      'Waliin dorgomaa jiru',
+  'Waiting for the other parent':
+      'Maatii isa kaanii eegaa jira',
 };

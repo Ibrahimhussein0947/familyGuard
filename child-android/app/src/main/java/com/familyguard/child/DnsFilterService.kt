@@ -9,7 +9,11 @@ import java.io.FileOutputStream
 import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.InetAddress
+import java.net.URL
 import java.nio.ByteBuffer
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
+import javax.net.ssl.HttpsURLConnection
 
 /**
  * Local DNS-only VPN: only traffic to the virtual DNS address enters the tunnel, so no other traffic is touched or
@@ -47,7 +51,8 @@ class DnsFilterService : VpnService() {
                     .addRoute("::", 0)
                     .addDisallowedApplication(packageName)
             } else {
-                b.setSession("FamilyGuard website filter").addDnsServer(VIRTUAL_DNS).addRoute(VIRTUAL_DNS, 32)
+                // FamilyGuard itself stays outside, so it can always reach the family's server even if a network blocks the resolver.
+                b.setSession("FamilyGuard website filter").addDnsServer(VIRTUAL_DNS).addRoute(VIRTUAL_DNS, 32).addDisallowedApplication(packageName)
             }
             b.establish()
         } catch (e: Exception) { null }
@@ -73,18 +78,19 @@ class DnsFilterService : VpnService() {
         val input = FileInputStream(fd.fileDescriptor)
         val output = FileOutputStream(fd.fileDescriptor)
         val buf = ByteArray(32767)
-        val upstream = DatagramSocket().also { protect(it); it.soTimeout = 4000 }
+        // Lookups wait on the network, so several run at once; the rules are still applied here, one packet at a time.
+        val lookups = Executors.newFixedThreadPool(8)
         try {
             while (!Thread.currentThread().isInterrupted) {
                 val n = input.read(buf)
                 if (n <= 0) continue
-                handlePacket(buf, n, upstream, output)
+                handlePacket(buf, n, lookups, output)
             }
         } catch (_: Exception) {
-        } finally { upstream.close() }
+        } finally { lookups.shutdownNow() }
     }
 
-    private fun handlePacket(buf: ByteArray, n: Int, upstream: DatagramSocket, out: FileOutputStream) {
+    private fun handlePacket(buf: ByteArray, n: Int, lookups: ExecutorService, out: FileOutputStream) {
         if (n < 28 || (buf[0].toInt() shr 4) != 4 || buf[9].toInt() != 17) return // IPv4 UDP only
         val ihl = (buf[0].toInt() and 0x0F) * 4
         val dstPort = ((buf[ihl + 2].toInt() and 0xFF) shl 8) or (buf[ihl + 3].toInt() and 0xFF)
@@ -96,25 +102,75 @@ class DnsFilterService : VpnService() {
         val byRule = name != null && rules.isBlocked(name)
         // A parent's own "allow" rule beats a category block, so a site blocked by mistake can be fixed.
         val category = if (name != null && !byRule && !rules.isExplicitlyAllowed(name)) WebProtection.categoryOf(name) else null
-        val reply: ByteArray? = when {
-            byRule -> { Store.log(this, "website blocked: $name"); Dns.nxdomain(dns) }
+        val request = buf.copyOfRange(0, ihl + 8) // the addresses and ports the answer goes back to
+        fun send(reply: ByteArray?) {
+            if (reply != null) synchronized(out) { runCatching { out.write(buildResponse(request, ihl, reply)) } }
+        }
+        when {
+            byRule -> { Store.log(this, "website blocked: $name"); send(Dns.nxdomain(dns)) }
+            // Not a category block, so no alert to the parent: apps ask for these on their own.
+            name != null && WebProtection.policy.needsFilter && SecureDns.isService(name) && !rules.isExplicitlyAllowed(name) -> send(Dns.nxdomain(dns))
             category != null -> {
                 Store.log(this, "web protection blocked (${category.name.lowercase()}): $name")
                 WebProtection.blocks.add(Domains.registrable(name!!) ?: name, category)
-                Dns.nxdomain(dns)
+                send(Dns.nxdomain(dns))
             }
-            else -> safeSearchReply(dns, name, upstream) ?: forward(dns, upstream)
+            else -> lookups.execute { send(safeSearchReply(dns, name) ?: lookUp(dns, name)) }
         }
-        if (reply == null) return
-        out.write(buildResponse(buf, ihl, reply))
     }
 
-    private fun forward(dns: ByteArray, upstream: DatagramSocket): ByteArray? = try {
-        upstream.send(DatagramPacket(dns, dns.size, InetAddress.getByName(UPSTREAM_DNS), 53))
-        val rb = ByteArray(4096)
-        val rp = DatagramPacket(rb, rb.size)
-        upstream.receive(rp)
-        rb.copyOf(rp.length)
+    /**
+     * With adult websites blocked, names are looked up at a family resolver, which knows far more such sites than any list here.
+     * It is asked over HTTPS, which also works on networks that block outside DNS servers, and there is deliberately no fall back to
+     * an unfiltered resolver. A parent's own "allow" rule skips the filter.
+     */
+    private fun lookUp(dns: ByteArray, name: String?): ByteArray? {
+        val family = WebCat.ADULT in WebProtection.policy.categories && !(name != null && rules.isExplicitlyAllowed(name))
+        if (!family) return forward(dns)
+        val reply = https(FAMILY_RESOLVER, dns) ?: return null
+        if (name != null && DnsRewrite.isNullRouted(DnsRewrite.parseA(reply))) {
+            // The family resolver also stops malware. Asking the malware-only one tells the two apart, so the parent is not misinformed.
+            val safeFromMalware = https(MALWARE_RESOLVER, dns)?.let { DnsRewrite.parseA(it) }.orEmpty()
+            val category = if (safeFromMalware.isNotEmpty() && !DnsRewrite.isNullRouted(safeFromMalware)) WebCat.ADULT else WebCat.HARMFUL
+            Store.log(this, "web protection blocked (${category.name.lowercase()}) by the family resolver: $name")
+            WebProtection.blocks.add(Domains.registrable(name) ?: name, category)
+        }
+        return reply
+    }
+
+    /** The ordinary resolver. Where the network blocks it, the same question is asked over HTTPS, so the internet keeps working. */
+    private fun forward(dns: ByteArray): ByteArray? {
+        if (System.currentTimeMillis() >= plainBlockedUntil) {
+            plain(dns)?.let { return it }
+            return https(OPEN_RESOLVER, dns)?.also { plainBlockedUntil = System.currentTimeMillis() + 5 * 60_000 }
+        }
+        return https(OPEN_RESOLVER, dns)
+    }
+
+    private fun plain(dns: ByteArray): ByteArray? = try {
+        DatagramSocket().use { socket ->
+            protect(socket)
+            socket.soTimeout = 2000
+            socket.send(DatagramPacket(dns, dns.size, InetAddress.getByName(UPSTREAM_DNS), 53))
+            val rb = ByteArray(4096)
+            val rp = DatagramPacket(rb, rb.size)
+            socket.receive(rp)
+            rb.copyOf(rp.length)
+        }
+    } catch (e: Exception) { null }
+
+    /** DNS over HTTPS (RFC 8484). FamilyGuard is outside its own tunnel, so this goes straight out. */
+    private fun https(url: String, dns: ByteArray): ByteArray? = try {
+        val c = URL(url).openConnection() as HttpsURLConnection
+        c.requestMethod = "POST"
+        c.connectTimeout = 4000
+        c.readTimeout = 4000
+        c.doOutput = true
+        c.setRequestProperty("Content-Type", "application/dns-message")
+        c.setRequestProperty("Accept", "application/dns-message")
+        c.outputStream.use { it.write(dns) }
+        // Read to the end and closed, not disconnected: the connection is then reused for the next question.
+        if (c.responseCode == 200) c.inputStream.use { it.readBytes() } else null
     } catch (e: Exception) { null }
 
     /**
@@ -122,10 +178,10 @@ class DnsFilterService : VpnService() {
      * get an empty answer so the browser uses the rewritten IPv4 address. If the safe-search address cannot be found, the normal answer
      * is used, so search never breaks. A browser using its own encrypted DNS skips all of this (see the documented limits).
      */
-    private fun safeSearchReply(dns: ByteArray, name: String?, upstream: DatagramSocket): ByteArray? {
+    private fun safeSearchReply(dns: ByteArray, name: String?): ByteArray? {
         if (name == null || !WebProtection.policy.safeSearch) return null
         val target = SafeSearch.target(name) ?: return null
-        val ips = forward(DnsRewrite.buildQuery(target, ((dns[0].toInt() and 0xFF) shl 8) or (dns[1].toInt() and 0xFF)), upstream)?.let { DnsRewrite.parseA(it) }.orEmpty()
+        val ips = forward(DnsRewrite.buildQuery(target, ((dns[0].toInt() and 0xFF) shl 8) or (dns[1].toInt() and 0xFF)))?.let { DnsRewrite.parseA(it) }.orEmpty()
         if (ips.isEmpty()) return null
         return if (DnsRewrite.queryType(dns) == DnsRewrite.TYPE_A) DnsRewrite.reply(dns, ips) else DnsRewrite.reply(dns, emptyList())
     }
@@ -166,6 +222,11 @@ class DnsFilterService : VpnService() {
         private const val VPN_ADDR6 = "fd77::2"
         private const val VIRTUAL_DNS = "10.77.0.1"
         private const val UPSTREAM_DNS = "8.8.8.8"
+        /** Cloudflare for Families stops adult sites and malware; "security" stops malware only. */
+        private const val FAMILY_RESOLVER = "https://family.cloudflare-dns.com/dns-query"
+        private const val MALWARE_RESOLVER = "https://security.cloudflare-dns.com/dns-query"
+        private const val OPEN_RESOLVER = "https://cloudflare-dns.com/dns-query"
+        @Volatile private var plainBlockedUntil = 0L
         @Volatile var running = false
         /** Set while the daily mobile data limit is in force. */
         @Volatile var cutting = false

@@ -117,6 +117,10 @@ abstract class LearnScreen : Activity() {
 
     companion object { const val DICTATE = 41 }
 
+    /** The subjects this child's class has something in, as the Learn home last heard it. */
+    protected fun subjectCodes(): List<String> =
+        (getSharedPreferences("learn", MODE_PRIVATE).getString("subjects", null) ?: "math,english,science").split(",")
+
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
         col = Ui.column(this)
@@ -164,7 +168,11 @@ abstract class LearnScreen : Activity() {
 
     protected fun page(title: String) {
         col.removeAllViews()
-        col.addView(Ui.title(this, title))
+        col.addView(LearnStyle.banner(this, title))
+        // each new page slides in gently
+        col.alpha = 0f
+        col.translationY = Ui.dp(this, 16).toFloat()
+        col.animate().alpha(1f).translationY(0f).setDuration(220).start()
     }
 
     protected fun note(text: String) = col.addView(Ui.body(this, text, Ui.MUTED))

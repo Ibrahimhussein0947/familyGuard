@@ -44,6 +44,37 @@ describe('Learn membership', () => {
     expect((await ctx.http().get('/v1/plans').expect(200)).body.map((x: { code: string }) => x.code)).not.toContain('LEARN');
   });
 
+  it('lets a child only ask, and the family owner decides', async () => {
+    await sell();
+    const f = await family();
+    const invite = () => ctx.http().post('/v1/device/learn/ask-invite').set(f.deviceAuth).expect(200);
+    await invite();
+    await invite();
+    const { requests } = await state(f.parent.token);
+    expect(requests).toHaveLength(1);
+    expect(requests[0].kind).toBe('INVITE');
+    const answer = (token: string) => ctx.http().post(`/v1/billing/learn/requests/${requests[0].id}`).set(auth(token)).send({ approve: true });
+    await answer((await registerParent(ctx)).token).expect(404); // not another family's parent
+    expect((await answer(f.parent.token).expect(200)).body.requests).toHaveLength(0);
+    await answer(f.parent.token).expect(404);
+  });
+
+  it('owes the inviting parent money once', async () => {
+    await sell();
+    await ctx.prisma.subscriptionPlan.update({ where: { code: 'LEARN' }, data: { inviteRewardCents: 2500 } });
+    const inviter = await registerParent(ctx);
+    const invited = await registerParent(ctx);
+    const { inviteCode } = await state(inviter.token);
+    await ctx.http().post('/v1/billing/learn/invite').set(auth(invited.token)).send({ code: inviteCode }).expect(200);
+    expect((await pay(invited.familyId)).rewardCents).toBe(2500);
+    await pay(invited.familyId);
+    const after = await state(inviter.token);
+    expect([after.owedCents, after.paidCents, after.until]).toEqual([2500, 0, null]);
+    const saved = await ctx.http().put('/v1/billing/learn/payout').set(auth(inviter.token)).send({ kind: 'TELEBIRR', name: 'Abebe', account: '0911000000' }).expect(200);
+    expect(saved.body.payout.account).toBe('0911000000');
+    await ctx.prisma.subscriptionPlan.update({ where: { code: 'LEARN' }, data: { inviteRewardCents: 0 } });
+  });
+
   it('gives the inviting family free days once, on the first payment only', async () => {
     await sell();
     const inviter = await registerParent(ctx);

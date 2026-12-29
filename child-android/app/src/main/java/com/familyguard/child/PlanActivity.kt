@@ -61,7 +61,7 @@ class PlanActivity : LearnScreen() {
 
         col.addView(Ui.heading(this, "My exam dates"))
         val exams = examDates()
-        val subjects = listOf("math", "english", "science")
+        val subjects = subjectCodes()
         for ((subject, date) in exams) col.addView(Ui.button(this, "${subjectName(subject)}: $date (remove)", Ui.Kind.QUIET) { save(minutes, exams.filterKeys { it != subject }) })
         val pick = Spinner(this).apply { adapter = ArrayAdapter(context, android.R.layout.simple_spinner_dropdown_item, subjects.map { subjectName(it) }) }
         col.addView(pick)

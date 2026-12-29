@@ -7,8 +7,6 @@ import android.widget.Button
 import android.view.View
 import android.widget.EditText
 import android.widget.LinearLayout
-import android.widget.RadioButton
-import android.widget.RadioGroup
 import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
@@ -17,6 +15,7 @@ import org.json.JSONObject
 
 /** The Learn button: a dashboard leading to the tutor, practice and progress. The server holds the answers until the child has tried. */
 class LearnActivity : LearnScreen() {
+    private val SUBJECT_ORDER = listOf("math", "english", "science", "physics", "chemistry", "biology")
     private var home: JSONObject? = null
     private var level = "INTERMEDIATE"
     private val history = ArrayList<Pair<String, String>>() // this lesson only; never saved
@@ -30,9 +29,16 @@ class LearnActivity : LearnScreen() {
     // the learning path opens this screen straight into practice on one topic
     private fun load() = call("GET", "/device/learn", null) {
         home = it
+        remember(it)
         val topic = intent.getStringExtra("topic")
         intent.removeExtra("topic") // once only: "Back" then leads to the Learn home as usual
         if (topic == null || it.isNull("grade")) showHome() else practise(intent.getStringExtra("subject")!!, topic)
+    }
+
+    private fun remember(h: JSONObject) {
+        val topics = h.optJSONObject("topics") ?: return
+        val codes = SUBJECT_ORDER.filter { (topics.optJSONArray(it)?.length() ?: 0) > 0 }
+        if (codes.isNotEmpty()) getSharedPreferences("learn", MODE_PRIVATE).edit().putString("subjects", codes.joinToString(",")).apply()
     }
 
     private fun showClasses() {
@@ -41,7 +47,7 @@ class LearnActivity : LearnScreen() {
         for (i in 0 until (grades?.length() ?: 0)) {
             val g = grades!!.getInt(i)
             col.addView(Ui.button(this, "Grade $g") {
-                call("PUT", "/device/learn/grade", JSONObject().put("grade", g)) { home = it; showHome() }
+                call("PUT", "/device/learn/grade", JSONObject().put("grade", g)) { home = it; remember(it); showHome() }
             })
         }
     }
@@ -108,6 +114,12 @@ class LearnActivity : LearnScreen() {
                 LearnTiles.Tile("🚀", "Careers", "What you could become") { area("career") },
             )),
         ).forEach { LearnTiles.add(col, it) }
+        // only a parent can invite; the child can ask them to
+        if (h.optBoolean("canAskInvite")) col.addView(Ui.button(this, "Ask my parent to invite a family", Ui.Kind.QUIET) {
+            call("POST", "/device/learn/ask-invite", JSONObject()) {
+                android.widget.Toast.makeText(this, "Your parent has been asked.", android.widget.Toast.LENGTH_LONG).show()
+            }
+        })
         col.addView(Ui.button(this, "Close", Ui.Kind.QUIET) { finish() })
     }
 
@@ -121,16 +133,23 @@ class LearnActivity : LearnScreen() {
             val target = g.getInt("target")
             col.addView(Ui.body(this, "${g.getString("name")}: $done of $target practice sets" + if (done >= target) ". Reached, well done!" else ".", Ui.NAVY))
             if (!g.getBoolean("agreed")) col.addView(Ui.button(this, "I agree to this goal", Ui.Kind.QUIET) {
-                call("POST", "/device/learn/goals/agree", JSONObject().put("subject", g.getString("subject"))) { home = it; showHome() }
+                call("POST", "/device/learn/goals/agree", JSONObject().put("subject", g.getString("subject"))) { home = it; remember(it); showHome() }
             })
         }
     }
+
+    private fun icon(subject: String) = when (subject) { "math" -> "🔢"; "english" -> "🔤"; "science" -> "🔬"; "physics" -> "🧲"; "chemistry" -> "⚗️"; "biology" -> "🧬"; else -> "📘" }
+    private fun tint(subject: String) = when (subject) { "math" -> "#2F6BFF"; "english" -> "#E8710A"; "science" -> "#0F9D6E"; else -> "#7B3FE4" }
 
     private fun showSubjects() {
         page("My Subjects")
         for (s in subjects()) {
             val subject = s.getString("subject")
-            if (topics(subject).isNotEmpty()) col.addView(Ui.button(this, s.getString("name"), Ui.Kind.QUIET) { showSubject(subject, s.getString("name")) })
+            val name = s.getString("name")
+            val of = s.optInt("of")
+            val percent = if (of == 0) 0 else s.optInt("right") * 100 / of
+            val about = if (of == 0) "Start your first set" else "$percent% right so far"
+            if (topics(subject).isNotEmpty()) col.addView(LearnStyle.card(this, icon(subject), name, about, tint(subject), percent) { showSubject(subject, name) })
         }
         col.addView(Ui.button(this, "Back") { showHome() })
     }
@@ -139,7 +158,19 @@ class LearnActivity : LearnScreen() {
         page(name)
         if (home?.optBoolean("aiReady") == true) languagePicker()
         col.addView(Ui.heading(this, "Practise a topic"))
-        for (t in topics(subject)) col.addView(Ui.button(this, t, Ui.Kind.QUIET) { practise(subject, t) })
+        val levels = home?.optJSONArray("levels")
+        val reached = (0 until (levels?.length() ?: 0)).map { levels!!.getJSONObject(it) }.filter { it.getString("subject") == subject }.associateBy { it.getString("topic") }
+        for (t in topics(subject)) {
+            val level = reached[t]
+            val (mark, word) = when (level?.getString("level")) {
+                "STRONG" -> "🏆" to "You are strong here"
+                "GETTING_THERE" -> "🚀" to "Getting there"
+                "NEEDS_PRACTICE" -> "💪" to "Practise more"
+                null -> "✨" to "New for you"
+                else -> "🌱" to "Just started"
+            }
+            col.addView(LearnStyle.card(this, mark, t, word, tint(subject), level?.getInt("percent")) { practise(subject, t) })
+        }
         col.addView(Ui.button(this, "Ask the tutor about $name") { history.clear(); showTutor(subject, name) })
         col.addView(Ui.button(this, "Back", Ui.Kind.QUIET) { showSubjects() })
     }
@@ -149,8 +180,8 @@ class LearnActivity : LearnScreen() {
     private fun showAchievements() = call("GET", "/device/learn/badges", null) {
         page("My Achievements")
         val list = it.getJSONArray("badges")
-        if (list.length() == 0) note("None yet. Finish a practice set to earn your first.")
-        for (i in 0 until list.length()) col.addView(Ui.body(this, "★ " + badgeName(list.getString(i)), Ui.NAVY))
+        if (list.length() == 0) col.addView(LearnStyle.panel(this, "🌱 Your first badge is waiting", listOf("Finish a practice set to earn it."), "#E3F4E8"))
+        for (i in 0 until list.length()) col.addView(LearnStyle.panel(this, "🏅 " + badgeName(list.getString(i)), emptyList(), "#FFF1CC"))
         col.addView(Ui.button(this, "Back") { showHome() })
     }
 
@@ -192,7 +223,7 @@ class LearnActivity : LearnScreen() {
     private fun showTutorSubjects() {
         page("My AI Tutor")
         if (home?.optBoolean("aiReady") != true) note("The tutor is not set up yet. Practice still works, in My Subjects.")
-        else for (s in subjects()) col.addView(Ui.button(this, s.getString("name"), Ui.Kind.QUIET) { history.clear(); showTutor(s.getString("subject"), s.getString("name")) })
+        else for (s in subjects().filter { topics(it.getString("subject")).isNotEmpty() }) col.addView(Ui.button(this, s.getString("name"), Ui.Kind.QUIET) { history.clear(); showTutor(s.getString("subject"), s.getString("name")) })
         col.addView(Ui.button(this, "Back") { showHome() })
     }
 
@@ -208,9 +239,6 @@ class LearnActivity : LearnScreen() {
         }
         val talk = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         col.addView(talk)
-        fun line(text: String, color: Int) = TextView(this).apply {
-            this.text = text; textSize = 16f; setTextColor(color); setTextIsSelectable(true); setPadding(0, Ui.dp(context, 10), 0, 0)
-        }
         val status = Ui.body(this, "", Ui.MUTED)
         val input = EditText(this).apply { hint = "Ask, or answer the tutor's question"; filters = arrayOf(InputFilter.LengthFilter(500)); minLines = 3 }
         val follow = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE }
@@ -223,14 +251,16 @@ class LearnActivity : LearnScreen() {
             val body = JSONObject().put("subject", subject).put("question", question).put("language", language).put("level", at)
             if (style != null) body.put("style", style)
             mode?.let { body.put("mode", it) }
-            body.put("history", JSONArray(history.takeLast(4).map { JSONObject().put("question", it.first).put("answer", it.second) }))
+            // "Help me think" runs over many short replies, so the child's own question (the first turn) is always sent with the latest three
+            val turns = if (mode == "THINK" && history.size > 4) listOf(history.first()) + history.takeLast(3) else history.takeLast(4)
+            body.put("history", JSONArray(turns.map { JSONObject().put("question", it.first).put("answer", it.second) }))
             call("POST", "/device/learn/ask", body, { status.text = "" }) {
                 val answer = it.getString("answer")
                 val sources = it.optJSONArray("sources")
                 val from = (0 until (sources?.length() ?: 0)).joinToString("; ") { i -> sources!!.getString(i) }
                 history.add(question to answer.take(4000))
-                talk.addView(line("You: $question", Ui.MUTED))
-                talk.addView(line(answer, Ui.NAVY))
+                talk.addView(LearnStyle.bubble(this, question, true))
+                talk.addView(LearnStyle.bubble(this, "🤖 $answer", false))
                 talk.addView(Ui.button(this, "Read aloud", Ui.Kind.QUIET) { voice.say(answer, language) })
                 talk.addView(Ui.body(this, if (from.isEmpty()) "This is not from your lesson library. Check it with your teacher." else "From: $from", Ui.MUTED))
                 status.text = "Questions left today: ${it.getInt("asksLeft")}"
@@ -251,6 +281,11 @@ class LearnActivity : LearnScreen() {
             send(question)
         }
         fun chosen() = topic?.selectedItem as String? ?: name
+        col.addView(Ui.button(this, "Help me think", Ui.Kind.QUIET) {
+            val question = input.text.toString().trim()
+            if (question.isEmpty()) Toast.makeText(this, "First write your question in the box below.", Toast.LENGTH_LONG).show()
+            else start("THINK", question)
+        })
         col.addView(Ui.button(this, "Teach me from the start", Ui.Kind.QUIET) { start("TEACH", "Teach me ${chosen()} from the start.") })
         col.addView(Ui.button(this, "Test me", Ui.Kind.QUIET) { start("TEST", "Test me on ${chosen()}.") })
         col.addView(Ui.button(this, "Compare these", Ui.Kind.QUIET) {
@@ -293,42 +328,67 @@ class LearnActivity : LearnScreen() {
     }
 
     private fun showQuestions(set: JSONObject, topic: String) {
-        page(set.optString("topic", topic))
-        if (!set.isNull("stepBack")) note("The first questions go back a step, to ${set.getString("stepBack")}. It will help you with this topic.")
         val questions = set.getJSONArray("questions")
-        val groups = ArrayList<RadioGroup>()
-        for (i in 0 until questions.length()) {
-            val q = questions.getJSONObject(i)
-            col.addView(Ui.heading(this, "Question ${i + 1}"))
-            col.addView(TextView(this).apply { text = q.getString("text"); textSize = 17f; setTextColor(Ui.NAVY) })
-            val options = q.getJSONArray("options")
-            val group = RadioGroup(this)
-            for (j in 0 until options.length()) group.addView(RadioButton(this).apply { text = options.getString(j); id = j + 1 })
-            groups.add(group)
-            col.addView(group)
+        showQuestion(set, topic, IntArray(questions.length()) { -1 }, 0)
+    }
+
+    private fun showQuestion(set: JSONObject, topic: String, picked: IntArray, at: Int) {
+        val questions = set.getJSONArray("questions")
+        val q = questions.getJSONObject(at)
+        page(set.optString("topic", topic))
+        col.addView(LearnStyle.progress(this, picked.map { it >= 0 }, at))
+        col.addView(Ui.heading(this, "Question ${at + 1} of ${questions.length()}"))
+        if (at == 0 && !set.isNull("stepBack")) note("The first questions go back a step, to ${set.getString("stepBack")}. It will help you with this topic.")
+        col.addView(LearnStyle.question(this, q.getString("text")))
+        val options = q.getJSONArray("options")
+        val choices = ArrayList<LinearLayout>()
+        val last = at == questions.length() - 1
+        val next = Ui.button(this, if (last) "Check my answers ✅" else "Next question ➡️") {
+            val missing = picked.indexOfFirst { it < 0 }
+            when {
+                !last -> showQuestion(set, topic, picked, at + 1)
+                missing >= 0 -> showQuestion(set, topic, picked, missing)
+                else -> {
+                    val answers = JSONArray()
+                    picked.forEach { answers.put(it) }
+                    call("POST", "/device/learn/practice/${set.getString("id")}/answers", JSONObject().put("answers", answers)) { showResult(it, questions) }
+                }
+            }
         }
-        col.addView(Ui.button(this, "Check my answers") {
-            if (groups.any { it.checkedRadioButtonId == -1 }) { Toast.makeText(this, "Answer every question first.", Toast.LENGTH_SHORT).show(); return@button }
-            val answers = JSONArray()
-            groups.forEach { answers.put(it.checkedRadioButtonId - 1) }
-            call("POST", "/device/learn/practice/${set.getString("id")}/answers", JSONObject().put("answers", answers)) { showResult(it, questions) }
-        })
-        col.addView(Ui.button(this, "Back", Ui.Kind.QUIET) { load() })
+        fun ready() { next.isEnabled = picked[at] >= 0; next.alpha = if (next.isEnabled) 1f else 0.4f }
+        for (j in 0 until options.length()) {
+            val choice = LearnStyle.choice(this, 'A' + j, options.getString(j)) {
+                picked[at] = j
+                choices.forEachIndexed { i, v -> LearnStyle.paint(v, i == j) }
+                ready()
+            }
+            LearnStyle.paint(choice, picked[at] == j)
+            choices.add(choice)
+            col.addView(choice)
+        }
+        ready()
+        col.addView(next)
+        if (at > 0) col.addView(Ui.button(this, "Question before", Ui.Kind.QUIET) { showQuestion(set, topic, picked, at - 1) })
+        col.addView(Ui.button(this, "Leave this practice", Ui.Kind.QUIET) { load() })
     }
 
     private fun showResult(r: JSONObject, questions: JSONArray) {
-        page("${r.getInt("right")} of ${r.getInt("of")} right")
+        val right = r.getInt("right")
+        val of = r.getInt("of")
+        page(when { right == of -> "Amazing! 🎉"; right * 2 >= of -> "Good work! 👏"; else -> "Keep going! 💪" })
+        col.addView(LearnStyle.big(this, "⭐".repeat(right) + "☆".repeat((of - right).coerceAtLeast(0))))
         val minutes = r.getInt("minutes")
-        note(if (minutes > 0) "Well done. You earned $minutes minutes." else "Read why below, then try another set.")
+        col.addView(LearnStyle.panel(this, "$right of $of right",
+            listOf(if (minutes > 0) "You earned $minutes minutes ⏱️" else "Read why below, then try another set."), if (minutes > 0) "#E3F4E8" else "#E3ECFF"))
         val badges = r.optJSONArray("newBadges")
-        for (i in 0 until (badges?.length() ?: 0)) col.addView(Ui.body(this, "New achievement: ${badgeName(badges!!.getString(i))}", Ui.NAVY))
+        for (i in 0 until (badges?.length() ?: 0)) col.addView(LearnStyle.panel(this, "🏅 New achievement", listOf(badgeName(badges!!.getString(i))), "#FFF1CC"))
         val review = r.getJSONArray("review")
         for (i in 0 until review.length()) {
             val v = review.getJSONObject(i)
             val q = questions.getJSONObject(i)
-            col.addView(Ui.heading(this, "Question ${i + 1}: ${if (v.getBoolean("correct")) "right" else "not yet"}"))
-            col.addView(Ui.body(this, q.getString("text")))
-            col.addView(Ui.body(this, "Answer: ${q.getJSONArray("options").getString(v.getInt("answer"))}. ${v.getString("why")}", Ui.NAVY))
+            val good = v.getBoolean("correct")
+            col.addView(LearnStyle.panel(this, "${if (good) "✅" else "🔁"} Question ${i + 1}: ${if (good) "right" else "not yet"}",
+                listOf(q.getString("text"), "Answer: ${q.getJSONArray("options").getString(v.getInt("answer"))}", v.getString("why")), if (good) "#E3F4E8" else "#FFEBD9"))
         }
         col.addView(Ui.button(this, "Continue") { load() })
     }

@@ -2,9 +2,13 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src http: https:; img-src blob:; media-src blob:; form-action 'none'; base-uri 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111433">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src http: https:; img-src 'self' blob:; manifest-src 'self'; worker-src 'self'; media-src blob:; form-action 'none'; base-uri 'none'">
   <title>FamilyGuard Admin</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -24,12 +28,17 @@
     <label class="check"><input name="remember" type="checkbox"> Keep me signed in for 12 hours</label>
     <button>Sign in</button>
     <p class="error" role="alert"></p>
+    <button class="install" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Install app</button>
+    <p class="install-hint" role="status" hidden>Tap the Share button, then <b>Add to Home Screen</b>.</p>
   </form>
 
   <div id="panel" hidden>
     <header>
       <strong>FamilyGuard Admin</strong>
-      <nav>
+      <button id="menu" type="button" aria-controls="nav" aria-expanded="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Menu
+      </button>
+      <nav id="nav">
         <button data-view="health"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>Health</button>
         <button data-view="users"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>Accounts</button>
         <button data-view="families"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-5.5 7-5.5s7 2 7 5.5M16 5a3.5 3.5 0 0 1 0 6.5M18 15c2.5.7 4 2.4 4 5"/></svg>Families</button>
@@ -43,6 +52,8 @@
         <button data-view="announcements" data-admin><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4h4l8 5V5l-8 5zM19 9a4 4 0 0 1 0 6"/></svg>Announcements</button>
         <button data-view="audit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h8l4 4v14H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM9 12h6M9 16h6"/></svg>Audit log</button>
       </nav>
+      <button class="install" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Install app</button>
+      <p class="install-hint" role="status" hidden>Tap the Share button, then <b>Add to Home Screen</b>.</p>
       <span id="who"></span>
       <button id="logout">Sign out</button>
     </header>

@@ -1,7 +1,7 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Post, Put, Query, UseGuards } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { AuthDevice, AuthUser, CurrentDevice, CurrentUser, DeviceAuthGuard, UserAuthGuard } from '../common/guards';
-import { CallBatchDto, CallMeDto } from './calls.dto';
+import { CallBatchDto, CallMeDto, ShareContactsDto } from './calls.dto';
 import { CallsService } from './calls.service';
 
 @Controller()
@@ -23,6 +23,12 @@ export class CallsController {
   callMe(@CurrentUser() u: AuthUser, @Param('deviceId', ParseUUIDPipe) id: string, @Body() dto: CallMeDto) { return this.svc.callMe(u.id, id, dto); }
 
   // ── device realm ──
+  @Get('device/contacts') @UseGuards(DeviceAuthGuard)
+  sharing(@CurrentDevice() d: AuthDevice) { return this.svc.contactSharing(d.id); }
+
+  @Put('device/contacts') @UseGuards(DeviceAuthGuard) @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  contacts(@CurrentDevice() d: AuthDevice, @Body() dto: ShareContactsDto) { return this.svc.shareContacts(d.id, dto); }
+
   @Post('device/calls') @HttpCode(200) @UseGuards(DeviceAuthGuard) @Throttle({ default: { limit: 30, ttl: 60_000 } })
   ingest(@CurrentDevice() d: AuthDevice, @Body() dto: CallBatchDto) { return this.svc.ingest(d.id, dto); }
 }

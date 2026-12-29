@@ -105,7 +105,7 @@ object CallRules {
     /** Shown to the child so they know what their parent asked for. */
     fun describe(p: CallPolicy): List<String> {
         val out = ArrayList<String>()
-        if (p.blocked.isNotEmpty()) out.add("Your parent blocked ${p.blocked.size} number${if (p.blocked.size == 1) "" else "s"}: calls to and from them are rejected. Emergency numbers always work.")
+        if (p.blocked.isNotEmpty()) out.add("Blocked by your parent or by you, ${p.blocked.size} number${if (p.blocked.size == 1) "" else "s"}: calls to and from them are rejected. Emergency numbers always work.")
         p.quiet?.let {
             val what = buildList { add("${PolicyEngine.clock(it.start)} to ${PolicyEngine.clock(it.end)}"); if (it.duringBedtime) add("bedtime"); if (it.duringSchool) add("school time") }.joinToString(", ")
             out.add("Call quiet hours are on ($what): calls coming in are rejected unless they are from a number your parent approved. Emergency numbers always work.")

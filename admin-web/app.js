@@ -33,6 +33,7 @@ async function api(path, body, method) {
 
 function signOut(message = '') {
   token = null;
+  openMenu(false);
   $('#alarm').hidden = true;
   sessionStorage.removeItem('session');
   $('#content').replaceChildren();
@@ -47,7 +48,8 @@ function table(headings, rows) {
   if (!rows.length) return el('p', { class: 'empty' }, 'Nothing to show.');
   return el('div', { class: 'scroll' }, el('table', {},
     el('thead', {}, el('tr', {}, ...headings.map((h) => el('th', {}, h)))),
-    el('tbody', {}, ...rows.map((cells) => el('tr', {}, ...cells.map((c) => el('td', {}, c)))))));
+    // data-label names each value when a narrow screen shows a row as a card
+    el('tbody', {}, ...rows.map((cells) => el('tr', {}, ...cells.map((c, i) => el('td', { 'data-label': headings[i] }, c)))))));
 }
 
 /** Resolves to the typed reason (and chosen plan when a list is given), or null if cancelled. */
@@ -362,6 +364,7 @@ async function editPlan(plan) {
     { name: 'currency', label: 'Currency (ETB, USD...)', value: plan?.currency || 'ETB' },
     { name: 'maxChildren', label: 'Children allowed', type: 'number', value: plan?.maxChildren || 1 },
     { name: 'active', label: 'Offered to families', type: 'checkbox', value: plan ? plan.active : true },
+    { name: 'inviteReward', label: 'LEARN only: money owed per invited family (0 = free days)', type: 'number', step: '0.01', value: (plan?.inviteRewardCents || 0) / 100 },
     { name: 'reason', label: 'Reason (saved in the audit log)' },
   ]);
   if (values) await change(() => api('/admin/plans', values), `Plan ${values.code} saved`);
@@ -415,7 +418,7 @@ async function showControl(family) {
   } catch (e) { $('#message').textContent = e.message; }
 }
 
-const SUBJECT_NAMES = { math: 'Math', english: 'English', science: 'General Science' };
+const SUBJECT_NAMES = { math: 'Math', english: 'English', science: 'General Science', physics: 'Physics', chemistry: 'Chemistry', biology: 'Biology' };
 const TYPE_NAMES = { MULTIPLE_CHOICE: 'Multiple choice', TRUE_FALSE: 'True or false', MATCHING: 'Matching', SHORT_ANSWER: 'Short answer', ESSAY: 'Essay' };
 let learningTab = 'material';
 const canWrite = () => role === 'ADMIN' || role === 'EDUCATION_ADMIN';
@@ -760,7 +763,13 @@ ${l.origin === 'AI' ? 'AI draft' : 'Written by staff'}`),
       el('div', {}, el('button', { onclick: () => decide(r, true) }, 'Give a break'), ' ', el('button', { onclick: () => decide(r, false) }, 'Decline'))]));
   },
   async payments(data) {
-    const [methods, claims] = await Promise.all([api('/admin/payment-methods'), api('/admin/payment-claims')]);
+    const [methods, claims, rewards] = await Promise.all([api('/admin/payment-methods'), api('/admin/payment-claims'), api('/admin/invite-rewards')]);
+    const paidButton = (r) => el('button', {
+      class: 'primary', onclick: async () => {
+        const values = await fill('Mark this reward as paid?', `First send ${money(r.amountCents, 'ETB')} to ${r.payoutKind} ${r.payoutAccount} (${r.payoutName}). This only records that you sent it.`, [{ name: 'reference', label: 'Transaction number of your payment' }]);
+        if (values) await change(() => api(`/admin/invite-rewards/${r.id}/paid`, values), 'Reward marked as paid');
+      },
+    }, 'Mark paid');
     const totals = (label, list) => el('div', { class: 'card' }, el('b', {}, list.map((t) => money(t.cents, t.currency)).join(', ') || '0'), el('span', {}, label));
     const voidButton = (p) => el('button', {
       onclick: async () => {
@@ -771,6 +780,10 @@ ${l.origin === 'AI' ? 'AI draft' : 'Written by staff'}`),
     return el('div', {}, el('div', { class: 'cards' }, totals('Received this month', data.thisMonth), totals('Received in total', data.allTime)),
       el('h3', {}, 'Receipts to check'),
       claimsTable(claims),
+      el('h3', {}, 'Invite money owed to parents'),
+      table(['Earned', 'Parent', 'Amount', 'Send to', 'Status'], rewards.map((r) => [date(r.createdAt), r.ownerEmail, money(r.amountCents, 'ETB'),
+        r.payoutAccount ? `${r.payoutKind} ${r.payoutAccount} (${r.payoutName})` : 'No payout details yet',
+        r.status === 'PAID' ? `Paid ${date(r.paidAt)}: ${r.reference}` : r.payoutAccount ? paidButton(r) : 'Waiting for details'])),
       el('h3', {}, 'Where parents pay'),
       el('button', { class: 'primary', onclick: () => editMethod(null) }, 'Add payment method'),
       methodsTable(methods),
@@ -876,7 +889,17 @@ $('#login').addEventListener('submit', async (event) => {
   } catch (e) { form.querySelector('.error').textContent = e.message; }
 });
 
+// on narrow screens the sections sit behind a Menu button
+function openMenu(open) {
+  $('#panel header').classList.toggle('open', open);
+  $('#menu').setAttribute('aria-expanded', String(open));
+}
+$('#menu').addEventListener('click', () => openMenu($('#menu').getAttribute('aria-expanded') !== 'true'));
+document.addEventListener('keydown', (event) => { if (event.key === 'Escape') openMenu(false); });
+
 document.querySelectorAll('nav button').forEach((button) => button.addEventListener('click', () => {
+  openMenu(false);
+  window.scrollTo(0, 0);
   view = button.dataset.view;
   page = 1;
   search = '';
@@ -902,6 +925,29 @@ api('/admin/login-options').then(({ codeRequired }) => {
   $('#code-field').hidden = !codeRequired;
   $('#login').code.required = codeRequired;
 }).catch(() => {});
+
+// The Install app buttons show only when installing is possible: the browser offers it (Chrome, Edge,
+// Android), or it is an iPhone or iPad, where the person has to add it from the Share menu.
+let installPrompt = null;
+const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const appleTouch = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function showInstall(show) {
+  document.querySelectorAll('.install').forEach((b) => { b.hidden = !show; });
+  if (!show) document.querySelectorAll('.install-hint').forEach((p) => { p.hidden = true; });
+}
+window.addEventListener('beforeinstallprompt', (event) => { event.preventDefault(); installPrompt = event; showInstall(true); });
+window.addEventListener('appinstalled', () => { installPrompt = null; showInstall(false); });
+document.querySelectorAll('.install').forEach((button) => button.addEventListener('click', async () => {
+  if (!installPrompt) { button.nextElementSibling.hidden = !button.nextElementSibling.hidden; return; }
+  const prompt = installPrompt;
+  installPrompt = null; // a browser lets each offer be used once
+  showInstall(false);
+  await prompt.prompt();
+}));
+if (appleTouch && !installed) showInstall(true);
+
+// installable app; browsers allow this on https and on localhost only
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
 const saved = sessionStorage.getItem('session');
 if (saved) start(JSON.parse(saved));

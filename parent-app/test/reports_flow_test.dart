@@ -142,6 +142,19 @@ void main() {
     expect(fb.requests.any((r) => r.startsWith('/children/c1/reports/weekly.pdf?date=')), isTrue);
   });
 
+  testWidgets('Reports: Custom asks for the chosen dates and lets the parent change them', (t) async {
+    final fb = FakeReports();
+    await boot(t, fb);
+    await t.tap(find.text('Custom'));
+    await pumpUntil(t, find.text('No usage in these dates.'));
+    String day(DateTime d) => d.toIso8601String().substring(0, 10);
+    final now = DateTime.now();
+    expect(fb.requests, contains('/children/c1/usage?from=${day(DateTime(now.year, now.month, now.day - 13))}&to=${day(now)}'));
+    await t.tap(find.byIcon(Icons.date_range_rounded));
+    await t.pumpAndSettle();
+    expect(find.byType(DateRangePickerDialog), findsOneWidget);
+  });
+
   testWidgets('Reports: the Day tab can export that day as a PDF', (t) async {
     final fb = FakeReports();
     String? savedName;

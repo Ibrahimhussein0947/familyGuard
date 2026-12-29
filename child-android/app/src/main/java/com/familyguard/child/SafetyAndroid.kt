@@ -5,7 +5,13 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.telecom.Call
+import android.telecom.CallRedirectionService
 import android.telecom.CallScreeningService
+import android.telecom.PhoneAccountHandle
+import android.net.Uri
+import android.os.Handler
+import android.os.Looper
+import android.widget.Toast
 import android.telephony.PhoneNumberUtils
 import androidx.annotation.RequiresApi
 import org.json.JSONObject
@@ -59,6 +65,25 @@ object CallScreening {
     fun available() = Build.VERSION.SDK_INT >= 29
     fun held(c: Context): Boolean = available() && (c.getSystemService(RoleManager::class.java)?.isRoleHeld(RoleManager.ROLE_CALL_SCREENING) == true)
     fun requestIntent(c: Context): Intent? = if (!available()) null else c.getSystemService(RoleManager::class.java)?.createRequestRoleIntent(RoleManager.ROLE_CALL_SCREENING)
+
+    // outgoing calls are a second role: Android ignores what a screening service answers about them
+    fun outgoingHeld(c: Context): Boolean = available() && (c.getSystemService(RoleManager::class.java)?.isRoleHeld(RoleManager.ROLE_CALL_REDIRECTION) == true)
+    fun outgoingIntent(c: Context): Intent? = if (!available()) null else c.getSystemService(RoleManager::class.java)?.createRequestRoleIntent(RoleManager.ROLE_CALL_REDIRECTION)
+
+    fun seesContacts(c: Context) = c.checkSelfPermission(android.Manifest.permission.READ_CONTACTS) == android.content.pm.PackageManager.PERMISSION_GRANTED
+}
+
+/** Stops calls the child places to a blocked number, or to anyone off the list while only approved numbers are allowed. */
+@RequiresApi(29)
+class OutgoingCallService : CallRedirectionService() {
+    override fun onPlaceCall(handle: Uri, initialPhoneAccount: PhoneAccountHandle, allowInteractiveResponse: Boolean) {
+        val number = handle.schemeSpecificPart
+        val emergency = number != null && runCatching { PhoneNumberUtils.isEmergencyNumber(number) }.getOrDefault(false)
+        val verdict = if (!Store.isPaired(this)) CallRules.Verdict.ALLOW else CallRules.decide(CallControls.policy(this), number, emergency, false, System.currentTimeMillis())
+        if (verdict == CallRules.Verdict.ALLOW) return placeCallUnmodified()
+        cancelCall()
+        Handler(Looper.getMainLooper()).post { Toast.makeText(applicationContext, "Your parent does not allow calls to this number", Toast.LENGTH_LONG).show() }
+    }
 }
 
 /**

@@ -1,5 +1,5 @@
 import { AI_CLIENT, TextWriter } from '../src/ai/claude.client';
-import { bankQuestions, GRADES, SUBJECTS } from '../src/learn/lessons';
+import { bankQuestions, GRADES, CORE_SUBJECTS } from '../src/learn/lessons';
 import { parseQuestions } from '../src/learn/tutor';
 import { auth, createCtx, Ctx, destroyCtx, familyWithDevice } from './helpers';
 
@@ -12,7 +12,7 @@ describe('learn button', () => {
   afterAll(async () => { await destroyCtx(ctx); });
 
   it('has five good questions for every class and subject', () => {
-    for (const g of GRADES) for (const s of SUBJECTS) for (let i = 0; i < 40; i++) {
+    for (const g of GRADES) for (const s of CORE_SUBJECTS) for (let i = 0; i < 40; i++) {
       const qs = bankQuestions(g, s);
       expect(parseQuestions(JSON.stringify(qs))).not.toBeNull();
     }
@@ -89,6 +89,9 @@ describe('learn button', () => {
     await ask({ question: 'Test me on Percentages.', mode: 'TEST' }).expect(200);
     expect(asked.at(-1)!.system).toContain('do not explain first');
     await ask({ question: 'x', mode: 'OBEY' }).expect(400);
+    await ask({ question: 'What is 3 x 4?', mode: 'THINK' }).expect(200);
+    expect(asked.at(-1)!.system).toContain('Never state the final answer');
+    expect(asked.at(-1)!.system).not.toContain('Answer the question directly');
     // nothing has been practised, so there is no mistake to help with and the AI is not asked
     const before = asked.length;
     await ask({ question: 'Help with my mistakes.', mode: 'MISTAKES' }).expect(409);

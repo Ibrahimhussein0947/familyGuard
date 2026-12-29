@@ -51,7 +51,7 @@ class TargetActivity : LearnScreen() {
         page("Set a goal")
         note("Choose what you want to learn and the date to learn it by. Your parent can see your goal.")
         val all = home.optJSONObject("topics")
-        val subjects = listOf("math", "english", "science").filter { (all?.optJSONArray(it)?.length() ?: 0) > 0 }
+        val subjects = subjectCodes().filter { (all?.optJSONArray(it)?.length() ?: 0) > 0 }
         if (subjects.isEmpty()) {
             note("There are no topics for your class yet.")
             col.addView(Ui.button(this, "Back", Ui.Kind.QUIET) { finish() })

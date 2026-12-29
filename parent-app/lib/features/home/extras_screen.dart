@@ -8,6 +8,7 @@ import '../../state/models.dart';
 import '../../state/providers.dart';
 import '../../widgets/child_page.dart';
 import '../../widgets/common.dart';
+import 'game_friends_card.dart';
 
 final phoneFreeProvider = FutureProvider.autoDispose.family<Map<String, dynamic>, String>(
     (ref, familyId) async => await ref.watch(apiProvider).get('/families/$familyId/phone-free') as Map<String, dynamic>);
@@ -142,6 +143,7 @@ class _ChildCardsState extends ConsumerState<_ChildCards> {
         ),
       ),
       const SizedBox(height: 12),
+      if (data['gamesEnabled'] != false) ...[GameFriendsCard(child: widget.child), const SizedBox(height: 12)],
       SectionCard(
         icon: Icons.menu_book_rounded,
         title: tr('Learning helper'),
@@ -153,6 +155,20 @@ class _ChildCardsState extends ConsumerState<_ChildCards> {
             value: data['approveNewApps'] == true,
             onChanged: (v) => _save({'approveNewApps': v}),
           ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(tr('Brain Garden games')),
+            subtitle: Text(tr('Small thinking games on your child\'s phone. They rest during bedtime and your other rules.')),
+            value: data['gamesEnabled'] != false,
+            onChanged: (v) => _save({'gamesEnabled': v}),
+          ),
+          if (data['gamesEnabled'] != false) ...[
+            Text(tr('Game minutes a day')),
+            Wrap(spacing: 8, children: [
+              for (final m in const [5, 10, 15, 30, 45])
+                ChoiceChip(label: Text('$m'), selected: (data['gamesMinutes'] ?? 15) == m, onSelected: (_) => _save({'gamesMinutes': m})),
+            ]),
+          ],
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             title: Text(tr('Show the Learn button')),
@@ -215,7 +231,7 @@ class _LearnProgress extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final data = ref.watch(childLearnProvider(childId)).valueOrNull;
     if (data == null || data['subjects'] == null) return const SizedBox.shrink();
-    String name(Object? s) => switch (s) { 'math' => tr('Math'), 'english' => tr('English'), _ => tr('General Science') };
+    String name(Object? s) => switch (s) { 'math' => tr('Math'), 'english' => tr('English'), 'physics' => tr('Physics'), 'chemistry' => tr('Chemistry'), 'biology' => tr('Biology'), _ => tr('General Science') };
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text(data['grade'] == null ? tr('Your child has not chosen a class yet.') : tr('Class: grade {grade}', {'grade': data['grade']})),
       for (final s in (data['subjects'] as List).cast<Map>())

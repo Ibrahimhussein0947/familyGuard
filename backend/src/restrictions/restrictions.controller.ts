@@ -47,6 +47,9 @@ export class RestrictionsController {
   @Put('children/:childId/blocked-numbers') @UseGuards(UserAuthGuard)
   blockedNumbers(@CurrentUser() u: AuthUser, @Param('childId', ParseUUIDPipe) c: string, @Body() dto: SetBlockedDto) { return this.svc.setBlockedNumbers(u.id, c, dto); }
 
+  @Put('device/blocked-numbers') @UseGuards(DeviceAuthGuard) @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  childBlocks(@CurrentDevice() d: AuthDevice, @Body() dto: SetBlockedDto) { return this.svc.setChildBlocks(d.id, dto); }
+
   @Put('children/:childId/web-protection') @UseGuards(UserAuthGuard)
   webProtection(@CurrentUser() u: AuthUser, @Param('childId', ParseUUIDPipe) c: string, @Body() dto: SetWebProtectionDto) { return this.svc.setWebProtection(u.id, c, dto); }
 

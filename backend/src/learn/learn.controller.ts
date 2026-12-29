@@ -3,7 +3,7 @@ import type { Response } from 'express';
 import { Throttle } from '@nestjs/throttler';
 import { AuthDevice, AuthUser, CurrentDevice, CurrentUser, DeviceAuthGuard, UserAuthGuard } from '../common/guards';
 import { AcademicService } from './academic.service';
-import { AgreeDto, AskDto, CheerDto, DashboardQueryDto, GoalDto, GradeDto, PracticeAnswersDto, PracticeDto, ReportDto } from './learn.dto';
+import { AgreeDto, AskDto, CheerDto, DashboardQueryDto, GoalDto, GradeDto, PracticeAnswersDto, PracticeDto, ReportDto, RewardDto } from './learn.dto';
 import { LearnService } from './learn.service';
 import { ShelfService } from './shelf.service';
 import { CardsService } from './cards.service';
@@ -20,8 +20,14 @@ export class LearnController {
   @Get('device/learn') @UseGuards(DeviceAuthGuard)
   home(@CurrentDevice() d: AuthDevice) { return this.svc.home(d.childId); }
 
+  @Get('device/learn/game-questions') @UseGuards(DeviceAuthGuard) @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  gameQuestions(@CurrentDevice() d: AuthDevice) { return this.svc.gameQuestions(d.childId); }
+
   @Post('device/learn/ask-parent') @HttpCode(200) @UseGuards(DeviceAuthGuard) @Throttle({ default: { limit: 3, ttl: 60_000 } })
   askParent(@CurrentDevice() d: AuthDevice) { return this.svc.askParent(d.childId); }
+
+  @Post('device/learn/ask-invite') @HttpCode(200) @UseGuards(DeviceAuthGuard) @Throttle({ default: { limit: 3, ttl: 60_000 } })
+  askInvite(@CurrentDevice() d: AuthDevice) { return this.svc.askInvite(d.childId); }
 
   @Put('device/learn/grade') @UseGuards(DeviceAuthGuard)
   grade(@CurrentDevice() d: AuthDevice, @Body() dto: GradeDto) { return this.svc.setGrade(d.childId, dto.grade); }
@@ -132,6 +138,9 @@ export class LearnController {
 
   @Put('children/:childId/learn/cheer') @UseGuards(UserAuthGuard) @Throttle({ default: { limit: 10, ttl: 60_000 } })
   cheer(@CurrentUser() u: AuthUser, @Param('childId', ParseUUIDPipe) c: string, @Body() dto: CheerDto) { return this.academic.cheer(u.id, c, dto.message); }
+
+  @Post('children/:childId/learn/rewards') @UseGuards(UserAuthGuard) @Throttle({ default: { limit: 6, ttl: 60_000 } })
+  reward(@CurrentUser() u: AuthUser, @Param('childId', ParseUUIDPipe) c: string, @Body() dto: RewardDto) { return this.academic.reward(u.id, c, dto.minutes, dto.note); }
 
   @Get('children/:childId/learn') @UseGuards(UserAuthGuard)
   progress(@CurrentUser() u: AuthUser, @Param('childId', ParseUUIDPipe) c: string) { return this.svc.progress(u.id, c); }

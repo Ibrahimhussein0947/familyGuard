@@ -143,7 +143,11 @@ class _RingPainter extends CustomPainter {
 }
 
 class MiniBars extends StatelessWidget {
-  const MiniBars({required this.values, required this.labels, this.highlight, this.valueLabel, super.key});
+  const MiniBars({required this.values, required this.labels, this.highlight, this.valueLabel, this.color, this.max, super.key});
+  /// Every bar in this colour; without it only the highlighted bar stands out.
+  final Color? color;
+  /// The value of a full-height bar, when the tallest one should not decide it (100 for percentages).
+  final double? max;
   final List<double> values;
   final List<String> labels;
   final int? highlight;
@@ -151,7 +155,7 @@ class MiniBars extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final maxV = values.fold<double>(0, math.max);
+    final maxV = max ?? values.fold<double>(0, math.max);
     final summary = [for (var i = 0; i < values.length; i++) '${labels[i]} ${valueLabel?.call(values[i]) ?? values[i]}'].join(', ');
     return Semantics(
       label: tr('Chart. {summary}', {'summary': summary}),
@@ -165,7 +169,7 @@ class MiniBars extends StatelessWidget {
                 const SizedBox(height: 2),
                 Container(
                   height: maxV == 0 ? 2 : math.max(2, 70 * values[i] / maxV), margin: EdgeInsets.symmetric(horizontal: values.length > 12 ? 1 : 6), // dense charts (a month) need thin gaps
-                  decoration: BoxDecoration(color: i == highlight ? Theme.of(context).colorScheme.primary : context.fg.border, borderRadius: BorderRadius.circular(6)),
+                  decoration: BoxDecoration(color: values[i] > 0 && color != null ? color : i == highlight ? Theme.of(context).colorScheme.primary : context.fg.border, borderRadius: BorderRadius.circular(6)),
                 ),
                 const SizedBox(height: 4),
                 Text(labels[i], softWrap: false, maxLines: 1, style: TextStyle(fontSize: 11, color: context.fg.muted)),
@@ -183,9 +187,10 @@ class BarBackground extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DecoratedBox(
         decoration: BoxDecoration(
-          gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [context.fg.navy700, context.fg.navy900]),
+          gradient: brandGradient,
           borderRadius: const BorderRadius.vertical(bottom: Radius.circular(24)),
         ),
+        child: const SizedBox.expand(),
       );
 }
 
@@ -198,6 +203,7 @@ class LinkTile extends StatelessWidget {
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) => Card(
+        color: Color.alphaBlend(color.withValues(alpha: 0.07), Theme.of(context).colorScheme.surface),
         child: InkWell(
           borderRadius: BorderRadius.circular(22),
           onTap: onTap,
@@ -339,19 +345,25 @@ void showInfo(BuildContext context, String msg) => ScaffoldMessenger.of(context)
 /// Child selector shown at the top of every tab: one chip per child, the selected one filled and ticked.
 /// The chips wrap onto more lines, so with several children none is squeezed or hidden off screen.
 class ChildSwitcher extends ConsumerWidget {
-  const ChildSwitcher({super.key});
+  const ChildSwitcher({this.pinned = false, super.key});
+
+  /// Held above a scrolling list: it brings its own margins and scrolls by itself past about two rows.
+  final bool pinned;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final fams = ref.watch(familiesProvider).valueOrNull;
     final current = ref.watch(currentChildProvider);
     final kids = fams?.expand((f) => f.children).toList() ?? [];
     if (kids.length < 2) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Wrap(spacing: 8, runSpacing: 8, children: [
-        for (final c in kids)
-          _ChildChip(name: c.name, selected: c.id == current?.id, onTap: () => ref.read(selectedChildIdProvider.notifier).state = c.id),
-      ]),
+    final chips = Wrap(spacing: 8, runSpacing: 8, children: [
+      for (final c in kids)
+        _ChildChip(name: c.name, selected: c.id == current?.id, onTap: () => ref.read(selectedChildIdProvider.notifier).state = c.id),
+    ]);
+    if (!pinned) return Padding(padding: const EdgeInsets.only(bottom: 12), child: chips);
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxHeight: 120),
+      child: SingleChildScrollView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 0), child: Align(alignment: AlignmentDirectional.centerStart, heightFactor: 1, child: chips)),
     );
   }
 }

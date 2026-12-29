@@ -132,7 +132,9 @@ class _Dashboard extends ConsumerWidget {
         ]),
       ),
       const SizedBox(height: 12),
-      LinkTile(icon: Icons.chat_rounded, color: const Color(0xFF2F6BFF), title: tr('Family Chat'), onTap: () => context.push('/chat')),
+      LinkTile(icon: Icons.school_rounded, color: const Color(0xFF0B7F7A), title: tr('Learning progress'), onTap: () => context.push('/learning')),
+      const SizedBox(height: 12),
+      LinkTile(icon: Icons.chat_rounded, color: const Color(0xFF7C4DE8), title: tr('Family Chat'), onTap: () => context.push('/chat')),
       const SizedBox(height: 12),
       LinkTile(icon: Icons.family_restroom_rounded, color: const Color(0xFFE5793A), title: tr('Family extras'), onTap: () => context.push('/extras')),
       const SizedBox(height: 12),
@@ -152,6 +154,7 @@ class _Tile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Card(
+        color: Color.alphaBlend(color.withValues(alpha: 0.09), Theme.of(context).colorScheme.surface),
         child: InkWell(
           borderRadius: BorderRadius.circular(22),
           onTap: onTap,
@@ -207,8 +210,8 @@ class _UsageSection extends StatelessWidget {
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(28),
-            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF3B74FF), Color(0xFF16345F)]),
-            boxShadow: [BoxShadow(color: const Color(0xFF2F6BFF).withValues(alpha: 0.28), blurRadius: 24, offset: const Offset(0, 10))],
+            gradient: brandGradient,
+            boxShadow: [BoxShadow(color: brandGlow.withValues(alpha: 0.32), blurRadius: 24, offset: const Offset(0, 10))],
           ),
           child: Row(children: [
             UsageRing(onDark: true, fraction: frac, center: fmtMs(todayMs), caption: limitMinutes == null ? tr('no limit set') : 'of ${fmtMinutes(limitMinutes)}'),

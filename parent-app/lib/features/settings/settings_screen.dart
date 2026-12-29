@@ -144,8 +144,8 @@ class _ProfileHeader extends StatelessWidget {
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(28),
-          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF3B74FF), Color(0xFF16345F)]),
-          boxShadow: [BoxShadow(color: const Color(0xFF2F6BFF).withValues(alpha: 0.28), blurRadius: 24, offset: const Offset(0, 10))],
+          gradient: brandGradient,
+          boxShadow: [BoxShadow(color: brandGlow.withValues(alpha: 0.32), blurRadius: 24, offset: const Offset(0, 10))],
         ),
         child: Row(children: [
           CircleAvatar(

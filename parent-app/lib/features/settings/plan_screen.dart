@@ -34,6 +34,14 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
         _say(tr('Invite code added.'));
       });
 
+  Future<void> _decide(String id, bool approve) => _run(() async {
+        await ref.read(apiProvider).post('/billing/learn/requests/$id', body: {'approve': approve});
+        ref.invalidate(learnBillingProvider);
+        _say(approve ? tr('Approved.') : tr('Declined.'));
+      });
+
+  String _birr(Object? cents) => (((cents as int?) ?? 0) / 100).toStringAsFixed(2);
+
   /// Learn membership: what it costs, paying, and inviting other parents. Hidden until staff set a price.
   List<Widget> _learn(Map<String, dynamic>? learn, bool canPay) {
     if (learn == null || learn['required'] != true) return const [];
@@ -42,6 +50,23 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
       const SizedBox(height: 24),
       Text(tr('Learn membership'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 18)),
       Text(tr('Lessons, practice and exams for every child in your family.')),
+      for (final r in ((learn['requests'] as List?) ?? const []).cast<Map<String, dynamic>>())
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(r['kind'] == 'INVITE'
+                  ? tr('{child} is asking you to invite another family.', {'child': r['childName']})
+                  : tr('{child} is asking to join Learn.', {'child': r['childName']})),
+              Text(r['kind'] == 'INVITE' ? tr('If you approve, share your invite code yourself.') : tr('If you approve, pay below. Nothing is charged by approving.'),
+                  style: TextStyle(fontSize: 12, color: context.fg.muted)),
+              Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+                TextButton(onPressed: _busy ? null : () => _decide(r['id'] as String, false), child: Text(tr('Decline'))),
+                TextButton(onPressed: _busy ? null : () => _decide(r['id'] as String, true), child: Text(tr('Approve'))),
+              ]),
+            ]),
+          ),
+        ),
       ListTile(
         contentPadding: EdgeInsets.zero,
         title: Text(until == null ? tr('Not active') : '${tr('Paid until')} ${until.year}-${until.month}-${until.day}'),
@@ -52,8 +77,11 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
       Card(
         child: ListTile(
           title: Text('${tr('Your invite code')}: ${learn['inviteCode']}'),
-          subtitle: Text(tr('When a parent you invite makes a first payment, you get {days} free days. Earned {count} of {max}.',
-              {'days': learn['rewardDays'], 'count': learn['rewards'], 'max': learn['maxRewards']})),
+          subtitle: Text((learn['rewardCents'] ?? 0) > 0
+              ? tr('When a parent you invite makes a first payment, you earn {amount} ETB. Earned {count} of {max}.',
+                  {'amount': _birr(learn['rewardCents']), 'count': learn['rewards'], 'max': learn['maxRewards']})
+              : tr('When a parent you invite makes a first payment, you get {days} free days. Earned {count} of {max}.',
+                  {'days': learn['rewardDays'], 'count': learn['rewards'], 'max': learn['maxRewards']})),
           trailing: IconButton(
             icon: const Icon(Icons.copy_rounded),
             tooltip: tr('Copy code'),
@@ -61,6 +89,8 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
           ),
         ),
       ),
+      if ((learn['rewardCents'] ?? 0) > 0 || (learn['owedCents'] ?? 0) > 0 || (learn['paidCents'] ?? 0) > 0)
+        _Payout(learn: learn, money: tr('Waiting to be paid to you: {owed} ETB. Already paid: {paid} ETB.', {'owed': _birr(learn['owedCents']), 'paid': _birr(learn['paidCents'])})),
       if (learn['canEnterCode'] == true) ...[
         TextField(controller: _code, maxLength: 12, textCapitalization: TextCapitalization.characters, decoration: InputDecoration(labelText: tr('Code from the parent who invited you'))),
         OutlinedButton(onPressed: _busy ? null : _useCode, child: Text(tr('Add invite code'))),
@@ -141,4 +171,57 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
       ]),
     );
   }
+}
+
+/// Where staff send invite money. Staff pay by hand; the app never moves money.
+class _Payout extends ConsumerStatefulWidget {
+  const _Payout({required this.learn, required this.money});
+  final Map<String, dynamic> learn;
+  final String money;
+  @override
+  ConsumerState<_Payout> createState() => _PayoutState();
+}
+
+class _PayoutState extends ConsumerState<_Payout> {
+  late final Map<String, dynamic>? _saved = widget.learn['payout'] as Map<String, dynamic>?;
+  late String _kind = (_saved?['kind'] as String?) ?? 'TELEBIRR';
+  late final _name = TextEditingController(text: _saved?['name'] as String?);
+  late final _account = TextEditingController(text: _saved?['account'] as String?);
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _account.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    setState(() => _busy = true);
+    try {
+      await ref.read(apiProvider).put('/billing/learn/payout', body: {'kind': _kind, 'name': _name.text.trim(), 'account': _account.text.trim()});
+      ref.invalidate(learnBillingProvider);
+      if (mounted) showInfo(context, tr('Payout details saved.'));
+    } catch (e) {
+      if (mounted) showError(context, e);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(widget.money)),
+        DropdownButtonFormField<String>(
+          value: _kind,
+          decoration: InputDecoration(labelText: tr('Send my money by')),
+          items: [for (final k in const ['TELEBIRR', 'CBE', 'BANK', 'OTHER']) DropdownMenuItem(value: k, child: Text(k))],
+          onChanged: (v) => setState(() => _kind = v ?? _kind),
+        ),
+        const SizedBox(height: 8),
+        TextField(controller: _name, maxLength: 80, decoration: InputDecoration(labelText: tr('Name on the account'))),
+        TextField(controller: _account, maxLength: 40, keyboardType: TextInputType.phone, decoration: InputDecoration(labelText: tr('Account or phone number'))),
+        OutlinedButton(onPressed: _busy ? null : _save, child: Text(tr('Save payout details'))),
+        const SizedBox(height: 12),
+      ]);
 }

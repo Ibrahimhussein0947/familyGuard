@@ -475,8 +475,8 @@ const Map<String, String> amharic = {
       'የጥሪ ጸጥታ ሰዓቶች',
   'Calls':
       'ጥሪዎች',
-  'Calls to and from these numbers are rejected on {child}\'s phone.':
-      'ወደ እነዚህ ቁጥሮች እና ከእነዚህ ቁጥሮች የሚመጡ ጥሪዎች በ{child} ስልክ ላይ ውድቅ ይደረጋሉ።',
+  'Calls to and from these numbers are stopped once your child has allowed call blocking on their phone.':
+      'ልጅዎ በስልኩ ላይ የጥሪ እገዳን ከፈቀደ በኋላ ወደ እነዚህ ቁጥሮችና ከእነሱ የሚመጡ ጥሪዎች ይከለከላሉ።',
   'Choose at least one day.':
       'ቢያንስ አንድ ቀን ይምረጡ።',
   'Clear':
@@ -505,8 +505,8 @@ const Map<String, String> amharic = {
       'እማዬ',
   'No calls reported yet.':
       'እስካሁን ምንም ጥሪ አልተነገረም።',
-  'No numbers blocked. Calls to and from a number you add here are rejected on {child}\'s phone.':
-      'ምንም ቁጥር አልታገደም። እዚህ የሚያክሉት ቁጥር ጥሪዎች በ{child} ስልክ ላይ ውድቅ ይደረጋሉ።',
+  'No numbers blocked. Calls to and from a number you add here are stopped once your child has allowed call blocking on their phone.':
+      'ምንም ቁጥር አልታገደም። እዚህ የሚጨምሩት ቁጥር ጥሪዎች ልጅዎ በስልኩ ላይ የጥሪ እገዳን ከፈቀደ በኋላ ይከለከላሉ።',
   'No phone paired':
       'ምንም ስልክ አልተጣመረም',
   'No trusted contacts yet, so every incoming call is rejected during quiet hours. Add family numbers under Safety › Trusted contacts to let them through.':
@@ -1630,6 +1630,9 @@ const Map<String, String> amharic = {
   '{subject}: {right} of {total} right in the last 30 days': '{subject}፦ ባለፉት 30 ቀናት ከ{total} {right} ትክክል',
   'Math': 'ሒሳብ',
   'English': 'እንግሊዝኛ',
+  'Physics': 'ፊዚክስ',
+  'Chemistry': 'ኬሚስትሪ',
+  'Biology': 'ባዮሎጂ',
   'General Science': 'አጠቃላይ ሳይንስ',
   'Getting there': 'እየተሻሻለ ነው',
   'Needs practice': 'ልምምድ ያስፈልገዋል',
@@ -1766,4 +1769,134 @@ const Map<String, String> amharic = {
       'በማረጋገጥ ላይ',
   'My receipts':
       'ደረሰኞቼ',
+  'Approved.':
+      'ተፈቅዷል።',
+  'Declined.':
+      'ውድቅ ተደርጓል።',
+  '{child} is asking you to invite another family.':
+      '{child} ሌላ ቤተሰብ እንዲጋብዙ እየጠየቀ ነው።',
+  '{child} is asking to join Learn.':
+      '{child} Learn ለመቀላቀል እየጠየቀ ነው።',
+  'If you approve, share your invite code yourself.':
+      'ከፈቀዱ፣ የግብዣ ኮድዎን እርስዎ ራስዎ ያጋሩ።',
+  'If you approve, pay below. Nothing is charged by approving.':
+      'ከፈቀዱ፣ ከታች ይክፈሉ። በመፍቀድ ብቻ ምንም ክፍያ አይቆረጥም።',
+  'When a parent you invite makes a first payment, you earn {amount} ETB. Earned {count} of {max}.':
+      'የጋበዙት ወላጅ የመጀመሪያ ክፍያ ሲፈጽም {amount} ብር ያገኛሉ። ከ{max} ውስጥ {count} አግኝተዋል።',
+  'Waiting to be paid to you: {owed} ETB. Already paid: {paid} ETB.':
+      'ሊከፈልዎ የሚጠባበቅ፦ {owed} ብር። እስካሁን የተከፈለ፦ {paid} ብር።',
+  'Payout details saved.':
+      'የክፍያ መቀበያ መረጃ ተቀምጧል።',
+  'Send my money by':
+      'ገንዘቤ የሚላክበት መንገድ',
+  'Name on the account':
+      'በሂሳቡ ላይ ያለው ስም',
+  'Account or phone number':
+      'የሂሳብ ወይም የስልክ ቁጥር',
+  'Save payout details':
+      'የክፍያ መቀበያ መረጃ አስቀምጥ',
+  'Brain Garden games':
+      'የአእምሮ መናፈሻ ጨዋታዎች',
+  'Small thinking games on your child\'s phone. They rest during bedtime and your other rules.':
+      'በልጅዎ ስልክ ላይ ያሉ ትናንሽ የማሰብ ጨዋታዎች። በመኝታ ሰዓትና በሌሎች ደንቦችዎ ጊዜ ይቆማሉ።',
+  'Game minutes a day':
+      'በቀን የጨዋታ ደቂቃዎች',
+  'Custom':
+      'የራስዎ',
+  'Choose {n} days or fewer.':
+      '{n} ወይም ከዚያ ያነሱ ቀናት ይምረጡ።',
+  'No usage in these dates.':
+      'በእነዚህ ቀናት ምንም አጠቃቀም የለም።',
+  'Report':
+      'ሪፖርት',
+  '{child} has not finished a practice set in this period.':
+      '{child} በዚህ ጊዜ ውስጥ ምንም የልምምድ ስብስብ አልጨረሰም።',
+  '{child} is doing very well.':
+      '{child} በጣም ጥሩ እየሠራ ነው።',
+  '{child} is making progress.':
+      '{child} እየተሻሻለ ነው።',
+  '{child} needs your support.':
+      '{child} የእርስዎን ድጋፍ ይፈልጋል።',
+  '{percent}% of answers right over {sets} practice sets, on {days} days.':
+      'በ{days} ቀናት ውስጥ ከ{sets} የልምምድ ስብስቦች {percent}% መልሶች ትክክል ናቸው።',
+  'Up {n} points from the period before.':
+      'ከቀደመው ጊዜ በ{n} ነጥብ ጨምሯል።',
+  'Down {n} points from the period before.':
+      'ከቀደመው ጊዜ በ{n} ነጥብ ቀንሷል።',
+  'About the same as the period before.':
+      'ከቀደመው ጊዜ ጋር ተመሳሳይ ነው ማለት ይቻላል።',
+  'About {n} seconds to answer each question.':
+      'እያንዳንዱን ጥያቄ ለመመለስ {n} ሰከንድ ያህል።',
+  'In the period before: {n} seconds.':
+      'በቀደመው ጊዜ፦ {n} ሰከንድ።',
+  'Answers are very quick and often wrong. Ask your child to read each question to the end.':
+      'መልሶቹ በጣም ፈጣን ሲሆኑ ብዙ ጊዜ ስህተት ናቸው። ልጅዎ እያንዳንዱን ጥያቄ እስከ መጨረሻ እንዲያነብ ይጠይቁ።',
+  'Started {started} sets and finished {finished}.':
+      '{started} ስብስቦች ጀምሮ {finished} ጨርሷል።',
+  'Praise the effort, and ask your child to teach you one thing they learned.':
+      'ጥረቱን ያድንቁ፤ ልጅዎ የተማረውን አንድ ነገር እንዲያስተምርዎ ይጠይቁ።',
+  'Sit together for one short set and ask how your child worked out an answer.':
+      'ለአንድ አጭር ስብስብ አብረው ይቀመጡና ልጅዎ መልሱን እንዴት እንዳገኘ ይጠይቁ።',
+  'Practice sets each day':
+      'በየቀኑ የልምምድ ስብስቦች',
+  'Reward your child':
+      'ልጅዎን ይሸልሙ',
+  'Choose extra minutes or write the reward.':
+      'ተጨማሪ ደቂቃ ይምረጡ ወይም ሽልማቱን ይጻፉ።',
+  'Reward sent.':
+      'ሽልማቱ ተልኳል።',
+  'A good time for a reward: {percent}% right.':
+      'ለሽልማት ጥሩ ጊዜ ነው፦ {percent}% ትክክል።',
+  'No extra time':
+      'ተጨማሪ ሰዓት የለም',
+  '+{n} min':
+      '+{n} ደቂቃ',
+  'A promise, for example: football on Saturday':
+      'ቃል ኪዳን፣ ለምሳሌ፦ ቅዳሜ እግር ኳስ',
+  'Send reward':
+      'ሽልማት ላክ',
+  'Your child sees it on their Learn screen. Extra minutes count today only.':
+      'ልጅዎ በመማሪያ ማያ ገጹ ላይ ያየዋል። ተጨማሪ ደቂቃዎች ለዛሬ ብቻ ናቸው።',
+  'Compare your children':
+      'ልጆችዎን ያነጻጽሩ',
+  'Children learn at different speeds and in different classes. Compare each child with their own earlier results, and keep this page to yourself.':
+      'ልጆች በተለያየ ፍጥነትና ክፍል ይማራሉ። እያንዳንዱን ልጅ ከራሱ የቀድሞ ውጤት ጋር ያነጻጽሩ፤ ይህን ገጽ ለራስዎ ብቻ ያቆዩ።',
+  'Score each day':
+      'የዕለት ውጤት',
+  'Score by subject':
+      'ውጤት በትምህርት ዓይነት',
+  'At a glance':
+      'በአጭሩ',
+  'Right answers':
+      'ትክክለኛ መልሶች',
+  'Days studied':
+      'የተጠኑ ቀናት',
+  'Practice sets':
+      'የልምምድ ስብስቦች',
+  'Blocked by {child}':
+      'በ{child} የታገደ',
+  '{child}\'s contacts':
+      'የ{child} ስልክ ዕውቂያዎች',
+  '{child} has not shared their contacts. To share them, on their phone open FamilyGuard, then My contacts and blocked numbers.':
+      '{child} ዕውቂያዎቻቸውን አላጋሩም። ለማጋራት በስልካቸው FamilyGuard ከፍተው My contacts and blocked numbers ይምረጡ።',
+  'As the phone had them on {date}.':
+      'ስልኩ በ{date} እንደነበሩት።',
+  'Search a name or number':
+      'ስም ወይም ቁጥር ፈልግ',
+  'Trusted':
+      'የታመነ',
+  'Search to find the others.':
+      'ሌሎቹን ለማግኘት ይፈልጉ።',
+  'Game friends':
+      'የጨዋታ ጓደኞች',
+  'In the Summit Race, friends see each other\'s first name and how high they climbed. There are no messages. Say yes only to a friend your child knows in real life.':
+      'በተራራ ውድድሩ ጓደኞች የሚያዩት የመጀመሪያ ስም እና የወጡትን ከፍታ ብቻ ነው። መልእክት የለም። ልጅዎ በአካል ለሚያውቀው ጓደኛ ብቻ ይፍቀዱ።',
+  'No friend requests yet.':
+      'እስካሁን የጓደኝነት ጥያቄ የለም።',
+  'Waiting for your answer':
+      'የእርስዎን መልስ በመጠበቅ ላይ',
+  'Racing together':
+      'አብረው እየተወዳደሩ ነው',
+  'Waiting for the other parent':
+      'የሌላውን ወላጅ በመጠበቅ ላይ',
 };

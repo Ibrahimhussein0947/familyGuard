@@ -35,14 +35,15 @@ export class BillingService {
 
   plans() {
     return this.prisma.subscriptionPlan.findMany({
-      orderBy: [{ priceCents: 'asc' }, { code: 'asc' }], select: { code: true, name: true, priceCents: true, currency: true, maxChildren: true, active: true },
+      orderBy: [{ priceCents: 'asc' }, { code: 'asc' }], select: { code: true, name: true, priceCents: true, currency: true, maxChildren: true, active: true, inviteRewardCents: true },
     });
   }
 
   async savePlan(actor: AuthUser, dto: PlanEditDto, ip: string | null) {
     const priceCents = Math.round(dto.price * 100);
     if (dto.code === 'FREE' && (priceCents !== 0 || !dto.active)) throw new BadRequestException('The free plan stays free and available');
-    const data = { name: dto.name, priceCents, currency: dto.currency, maxChildren: dto.maxChildren, active: dto.active };
+    const inviteRewardCents = dto.inviteReward === undefined ? undefined : Math.round(dto.inviteReward * 100);
+    const data = { name: dto.name, priceCents, currency: dto.currency, maxChildren: dto.maxChildren, active: dto.active, inviteRewardCents };
     await this.prisma.subscriptionPlan.upsert({ where: { code: dto.code }, create: { code: dto.code, features: { basicSafety: BASIC_SAFETY }, ...data }, update: data });
     await this.audit.record({ actorUserId: actor.id, action: 'ADMIN_PLAN_EDITED', entity: 'subscription_plans', entityId: dto.code, metadata: { reason: dto.reason, plan: dto.code, ...data }, ip });
     return { ok: true };
@@ -72,6 +73,23 @@ export class BillingService {
     }
   }
 
+  async inviteRewards() {
+    const rows = await this.prisma.inviteReward.findMany({
+      orderBy: [{ status: 'asc' }, { createdAt: 'asc' }], take: 200,
+      include: { family: { select: { payoutKind: true, payoutName: true, payoutAccount: true, owner: { select: { email: true } } } } },
+    });
+    return rows.map((r) => ({ id: r.id, createdAt: r.createdAt, amountCents: r.amountCents, status: r.status, reference: r.reference, paidAt: r.paidAt,
+      ownerEmail: r.family.owner.email, payoutKind: r.family.payoutKind, payoutName: r.family.payoutName, payoutAccount: r.family.payoutAccount }));
+  }
+
+  /** Staff have already sent the money outside this system; this only records that. */
+  async markRewardPaid(actor: AuthUser, id: string, reference: string, ip: string | null) {
+    const done = await this.prisma.inviteReward.updateMany({ where: { id, status: 'OWED' }, data: { status: 'PAID', reference: reference.trim(), paidBy: actor.id, paidAt: new Date() } });
+    if (!done.count) throw new NotFoundException('No such reward, or it is already paid');
+    await this.audit.record({ actorUserId: actor.id, action: 'ADMIN_INVITE_REWARD_PAID', entity: 'invite_rewards', entityId: id, metadata: { reason: reference }, ip });
+    return { ok: true };
+  }
+
   async payments(page = 1) {
     const monthStart = new Date();
     monthStart.setUTCDate(1);
@@ -96,6 +114,13 @@ export class BillingService {
   async voidPayment(actor: AuthUser, id: string, reason: string, ip: string | null) {
     const done = await this.prisma.payment.updateMany({ where: { id, voidedAt: null }, data: { voidedAt: new Date() } });
     if (!done.count) throw new NotFoundException('No such payment, or it is already cancelled');
+    // money not yet sent is no longer owed once the invited family has no payment left; a corrected entry earns it again
+    const payment = await this.prisma.payment.findUniqueOrThrow({ where: { id } });
+    if (payment.planCode === LEARN_PLAN && payment.familyId
+      && !(await this.prisma.payment.findFirst({ where: { familyId: payment.familyId, planCode: LEARN_PLAN, voidedAt: null }, select: { id: true } }))) {
+      const cancelled = await this.prisma.inviteReward.deleteMany({ where: { invitedFamilyId: payment.familyId, status: 'OWED' } });
+      if (cancelled.count) await this.prisma.familyAccount.update({ where: { id: payment.familyId }, data: { inviteRewardedAt: null } });
+    }
     await this.audit.record({ actorUserId: actor.id, action: 'ADMIN_PAYMENT_VOIDED', entity: 'payments', entityId: id, metadata: { reason }, ip });
     return { ok: true };
   }

@@ -1,31 +1,47 @@
-# Google Play: sensitive permissions and how to justify them (DRAFT)
+# Google Play: preparing the child app (DRAFT)
 
-Google Play reviews parental-control apps closely. This page lists what the **child app** (`child-android/`) asks for, why, and the text to show the user. Check Google's current policies when you submit: they change, and this was written from the code and general knowledge, not from a live policy check.
+Policy points were checked against Google's help pages on 28 December 2026. Check them again when you submit.
 
-**General approach.** The app is a visible, consent-based parental-control app. It never hides itself, shows a permanent notification, and the child can see what is monitored. Declare it as a family / parental-control app and complete the Data safety form honestly (see the privacy policy draft).
+## Build the Play version
+```
+cd child-android
+gradlew.bat bundleRelease -PplayStore -PapiBase=https://your-server/v1
+```
+The bundle is `app/build/outputs/bundle/release/app-release.aab`. Compared with the APK from GitHub it:
+- has no `SEND_SMS` or `READ_CALL_LOG` permission ([SMS and call log policy](https://support.google.com/googleplay/android-developer/answer/10208820): a parental-control app gets no exception), so **danger texts and call-log sharing do not work** in it (the SOS button and call blocking still do);
+- targets Android 16, API 36 ([target level rule](https://support.google.com/googleplay/android-developer/answer/11926878)).
 
-| Permission or capability | What for in this app | Where in code | Disclosure text for the user | Review risk |
-|---|---|---|---|---|
-| `PACKAGE_USAGE_STATS` (usage access) | Measure time per app for reports and daily limits | `Enforcement`, `Device` | "FamilyGuard measures how long each app is used so your parent can see totals and set limits. It does not see what you do inside apps." | Medium: declare in the form |
-| `QUERY_ALL_PACKAGES` | List installed apps so a parent can block one and see "new app" alerts | `Device.appsBatch` | "FamilyGuard lists the apps installed on this phone so your parent can manage them." | **High:** Play restricts it. Justify as core to a parental-control app, or use targeted `<queries>` if you can |
-| `SYSTEM_ALERT_WINDOW` (display over other apps) | Show the "this app is blocked" screen | `GuardService` | "FamilyGuard covers an app with a blocked screen when a rule applies." | Medium |
-| Device admin (`BIND_DEVICE_ADMIN`) | Removal protection: the app cannot be uninstalled without the parent's OK | `AdminReceiver`, `RemovalProtection` | "Your parent can stop FamilyGuard from being removed without their permission. You can ask them to allow removal in the app." | Medium to high: be explicit it is for the guardian |
-| VPN service (`BIND_VPN_SERVICE`, local DNS filter) | Block websites by domain name | `DnsFilterService` | "FamilyGuard uses a local VPN only to block website names your parent chose. Other traffic is not touched." Android also shows its own VPN icon. | **High:** must not be used to collect data beyond the stated purpose. Counts are domain-only |
-| `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION`, `ACCESS_BACKGROUND_LOCATION` | Last known location, safe zones, lost mode (**only if the family turns it on**) | `LocationReporter`, `Sync` | "If your parent turns on location sharing, FamilyGuard shares this phone's location with them." Background location needs a prominent in-app disclosure and a Play declaration. | **High:** background location is tightly reviewed. Keep it opt-in |
-| `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE` | The always-visible guard service | `GuardService` | The persistent notification: "FamilyGuard is active. Your parent can see app usage and set restrictions." | Medium: give a clear special-use justification |
-| `POST_NOTIFICATIONS` | Lost-mode, ring and guard notices | `FindPhone`, `GuardService` | Standard notification prompt | Low |
-| `RECEIVE_BOOT_COMPLETED` | Restart protection after a reboot | `BootReceiver` | n/a | Low |
-| Call screening role (`BIND_SCREENING_SERVICE`) | Trusted contacts: reject calls to or from numbers not on the parent's list (calls only) | `TrustedCallScreeningService` | "Your parent turned on Trusted contacts. FamilyGuard rejects calls to and from numbers that are not on their list. Emergency numbers always work." | Medium: Android shows its own role prompt |
-| Audio on the alarm stream (ring), battery state, shutdown broadcast | Find my phone: ring, battery in alerts, last location at shutdown | `FindPhone` | Notification: "FamilyGuard is ringing this phone." | Low |
+The parent app still shows the call-log and danger-text settings. Say in their help text that they need the direct download, or remove them before release.
 
-## Things this app deliberately does not use
-- **SMS or call-log permissions.** Texts are not read or controlled.
-- **Screen recording, keystroke logging, microphone or camera access.**
+## What Google requires of a monitoring app
+([Monitoring policy](https://support.google.com/googleplay/android-developer/answer/12955211), [stalkerware policy](https://support.google.com/googleplay/android-developer/answer/9888380))
+| Requirement | State |
+|---|---|
+| `isMonitoringTool` = `child_monitoring` in the manifest | Done |
+| Only for parents watching their own children, and said so in the listing | Listing draft updated |
+| Never hidden; a lasting notification; its own icon | Notification exists, icon added. Check on a phone that the notification is always shown |
+| Monitoring disclosed in the listing and on the phone, with consent first | Pairing screen and listing. Review every prompt on a clean phone |
 
-## Checklist before submitting
-- [ ] A prominent in-app disclosure (before the system prompt) for usage access, location, VPN, device admin and call screening.
-- [ ] Privacy policy URL that matches the Data safety form (see `PRIVACY-POLICY-DRAFT.md`).
-- [ ] Declarations for `QUERY_ALL_PACKAGES`, background location and the foreground-service special use, with a short demo video of each feature.
-- [ ] The listing says the app is for parents and guardians, is visible on the child's phone, and does not secretly monitor.
-- [ ] The child's phone says clearly what is monitored (already in the app: rules and monitoring notes).
-- [ ] Test the first-run flow on a clean phone: every prompt appears with the disclosure first.
+## Permissions to declare
+| Permission | Why |
+|---|---|
+| `QUERY_ALL_PACKAGES` | A parent sees installed apps to block them. **High review risk** |
+| `ACCESS_BACKGROUND_LOCATION` (with fine and coarse) | Location sharing and lost phone, off unless the parent turns it on. **Needs a demo video** |
+| VPN service | Local website filter; website names only |
+| Usage access, display over other apps, device admin | Time limits, block screen, removal protection |
+| Foreground service (special use), full-screen notification | The always-visible guard, ringing a lost phone |
+| Camera | Remote camera, only after the child allows it. Consider leaving it out of the first Play release |
+| Contacts | Call blocking; shared with the parent only if the child turns it on. Declare in Data safety |
+| Call screening and redirection roles | Blocked and trusted numbers |
+
+## Steps only you can do
+1. Open a Play Console developer account (fee and identity check) and verify an Android phone.
+2. Put a server on a real host with HTTPS. Reviewers must be able to use the app, and a home computer is not enough.
+3. Fill in the blanks in the privacy policy, have it reviewed, and publish it at a public address, together with a web page for asking to delete an account.
+4. Upload to **internal testing** first. A new personal account then needs a **closed test with at least 12 testers for 14 days** before public release ([rule](https://support.google.com/googleplay/android-developer/answer/14151465)).
+5. Give reviewers a test parent account and pairing instructions.
+
+## Before uploading
+- Decide the signing key. Play signs with its own key unless you upload yours, and phones with the GitHub APK would then have to remove it before installing from Play.
+- Raise `versionCode` for every upload.
+- **Family Chat has no server side yet.** Both apps show it, and a reviewer would find it failing. Finish or hide it first.

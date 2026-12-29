@@ -11,7 +11,7 @@ import { AcademicService } from './academic.service';
 import { nextSkill } from './diagnosis';
 import { Label, markSkills, skillProgress } from './skill-progress';
 import { AskDto, PracticeDto, ReportDto } from './learn.dto';
-import { ALL_GRADES, bankQuestions, PRACTICE_QUESTIONS, Question, shuffle, Subject, SUBJECT_NAMES, SUBJECTS, TOPICS } from './lessons';
+import { ALL_GRADES, bankQuestions, CORE_SUBJECTS, PRACTICE_QUESTIONS, Question, shuffle, Subject, SUBJECT_NAMES, SUBJECTS, TOPICS } from './lessons';
 import { difficultyOrder, MIXED } from './mastery';
 import { bestPassages, mentioning, reference } from './passages';
 import { MeaningSearch } from './meaning';
@@ -43,6 +43,27 @@ export class LearnService {
     return { child, day };
   }
 
+  /**
+   * The approved multiple choice and true/false questions for the child's class, for the games to play offline. Only what staff
+   * approved and published: no drafts, no unverified answers, none that need a figure.
+   */
+  async gameQuestions(childId: string) {
+    const { child } = await this.pupil(childId);
+    if (!child.grade) return { grade: null, questions: [], passages: [] };
+    const rows = await this.prisma.learningQuestion.findMany({
+      where: { grade: child.grade, language: 'en', status: 'APPROVED', live: true, hasFigure: false, answerStatus: { not: 'UNVERIFIED' }, type: { in: ['MULTIPLE_CHOICE', 'TRUE_FALSE'] }, answerIndex: { not: null } },
+      select: { subject: true, topic: true, difficulty: true, text: true, options: true, answerIndex: true, explanation: true },
+      orderBy: { createdAt: 'desc' }, take: 1000,
+    });
+    // approved book pages and video transcripts, for the game that hides a word in a sentence
+    const passages = await this.prisma.learningPassage.findMany({
+      where: { grade: child.grade, status: 'APPROVED' }, select: { subject: true, topic: true, source: true, page: true, text: true },
+      orderBy: { createdAt: 'desc' }, take: 200,
+    });
+    // a game shows the choices as they are stored, so a question without a full set is left out
+    return { grade: child.grade, passages, questions: rows.filter((q) => q.options.length >= 2 && q.answerIndex! >= 0 && q.answerIndex! < q.options.length) };
+  }
+
   private async locked(familyId: string) {
     if (!(await learnPlan(this.prisma))) return false;
     const family = await this.prisma.familyAccount.findUniqueOrThrow({ where: { id: familyId }, select: { learnUntil: true } });
@@ -53,11 +74,26 @@ export class LearnService {
   async askParent(childId: string) {
     const child = await this.prisma.childProfile.findUniqueOrThrow({ where: { id: childId }, include: { family: { select: { ownerId: true } } } });
     if (!child.learnEnabled || !(await this.locked(child.familyId))) return { asked: false };
-    const sent = await this.prisma.childProfile.updateMany({
-      where: { id: childId, OR: [{ learnAskedAt: null }, { learnAskedAt: { lt: new Date(Date.now() - 86_400_000) } }] }, data: { learnAskedAt: new Date() },
-    });
-    if (sent.count) await this.notifications.create(child.family.ownerId, 'SYSTEM', 'Learn membership', `${child.displayName} is asking for Learn.`, { kind: 'LEARN_REQUEST' });
+    await this.request(childId, 'JOIN', child.family.ownerId, 'Learn membership', `${child.displayName} is asking for Learn.`);
     return { asked: true };
+  }
+
+  /** A child cannot invite anyone; they can ask the family owner to. */
+  async askInvite(childId: string) {
+    const child = await this.prisma.childProfile.findUniqueOrThrow({ where: { id: childId }, include: { family: { select: { ownerId: true } } } });
+    if (!child.learnEnabled || !(await learnPlan(this.prisma))) return { asked: false };
+    await this.request(childId, 'INVITE', child.family.ownerId, 'Invite request', `${child.displayName} is asking you to invite another family.`);
+    return { asked: true };
+  }
+
+  /** At most one request and one notice of each kind a day, however often the button is pressed. */
+  private async request(childId: string, kind: 'JOIN' | 'INVITE', ownerId: string, title: string, body: string) {
+    const recent = await this.prisma.membershipRequest.findFirst({
+      where: { childId, kind, OR: [{ status: 'PENDING' }, { createdAt: { gt: new Date(Date.now() - 86_400_000) } }] }, select: { id: true },
+    });
+    if (recent) return;
+    const made = await this.prisma.membershipRequest.createMany({ data: [{ childId, kind }], skipDuplicates: true });
+    if (made.count) await this.notifications.create(ownerId, 'SYSTEM', title, body, { kind: 'LEARN_REQUEST' });
   }
 
   async studying(childId: string) {
@@ -172,7 +208,8 @@ export class LearnService {
     // a day not studied yet does not break the run until it is over
     for (let t = days.has(day.getTime()) ? day.getTime() : day.getTime() - 24 * 3600_000; days.has(t); t -= 24 * 3600_000) streak++;
     return {
-      subjects: SUBJECTS.map((s) => ({ subject: s, name: SUBJECT_NAMES[s], ...sum(done.filter((r) => r.subject === s)) })),
+      subjects: SUBJECTS.filter((s) => (CORE_SUBJECTS as readonly string[]).includes(s) || done.some((r) => r.subject === s))
+        .map((s) => ({ subject: s, name: SUBJECT_NAMES[s], ...sum(done.filter((r) => r.subject === s)) })),
       weakest, streak, questionsAsked: rows.filter((r) => r.kind === 'ASK').length,
     };
   }
@@ -180,7 +217,7 @@ export class LearnService {
   async home(childId: string) {
     const { child, day } = await this.pupil(childId);
     return {
-      grade: child.grade, aiReady: !!this.ai, minutes: QUIZ_MINUTES, passMark: PASS_MARK,
+      grade: child.grade, aiReady: !!this.ai, canAskInvite: !!(await learnPlan(this.prisma)), minutes: QUIZ_MINUTES, passMark: PASS_MARK,
       rewardsLeft: Math.max(0, QUIZ_REWARDS_PER_DAY - (await this.rewardsToday(childId, day))),
       ...(await this.catalogue().then(async (c) => ({ grades: await this.grades(c), topics: child.grade ? c.get(child.grade) ?? null : null }))),
       ...(await this.report(childId, day)),
@@ -215,7 +252,7 @@ export class LearnService {
       ? parseQuestions(await this.ai.write(practiceSystem(grade, dto.subject, dto.language) + reference(lesson), `Make questions on this topic: ${dto.topic}`, 4000))
       : null;
     // the built-in bank is English and covers the subject as a whole, not one topic
-    if (!reviewed && !written && !TOPICS[grade]) throw new ServiceUnavailableException('There are no questions for this topic in this language yet.');
+    if (!reviewed && !written && !TOPICS[grade]?.[dto.subject as Subject]) throw new ServiceUnavailableException('There are no questions for this topic in this language yet.');
     const questions = reviewed ?? written ?? bankQuestions(grade, dto.subject as Subject);
     const topic = reviewed || written ? dto.topic : MIXED;
     const set = await this.prisma.learnSet.create({

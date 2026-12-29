@@ -18,7 +18,8 @@ import kotlin.concurrent.thread
 class HomeworkActivity : LearnScreen() {
     private var photo: ByteArray? = null
     private var up: (() -> Unit)? = null
-    private val subjects = listOf("math" to "Math", "english" to "English", "science" to "General Science")
+    private val subjects by lazy { allSubjects.filter { it.first in subjectCodes() } }
+    private val allSubjects = listOf("math" to "Math", "english" to "English", "science" to "General Science", "physics" to "Physics", "chemistry" to "Chemistry", "biology" to "Biology")
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)

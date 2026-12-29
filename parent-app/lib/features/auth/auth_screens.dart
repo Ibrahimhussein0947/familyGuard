@@ -56,7 +56,7 @@ class WelcomeScreen extends StatelessWidget {
                       padding: const EdgeInsets.all(9),
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(13),
-                        gradient: const LinearGradient(colors: [Color(0xFF5B8CFF), Color(0xFF2F6BFF)]),
+                        gradient: brandGradient,
                       ),
                       child: const Icon(Icons.shield_rounded, color: Colors.white, size: 22),
                     ),
@@ -142,8 +142,8 @@ class _AuthShell extends StatelessWidget {
                         padding: const EdgeInsets.all(11),
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(15),
-                          gradient: const LinearGradient(colors: [Color(0xFF5B8CFF), Color(0xFF2F6BFF)]),
-                          boxShadow: [BoxShadow(color: const Color(0xFF2F6BFF).withValues(alpha: 0.45), blurRadius: 18, offset: const Offset(0, 6))],
+                          gradient: brandGradient,
+                          boxShadow: [BoxShadow(color: brandGlow.withValues(alpha: 0.5), blurRadius: 18, offset: const Offset(0, 6))],
                         ),
                         child: const Icon(Icons.shield_rounded, color: Colors.white, size: 26),
                       ),

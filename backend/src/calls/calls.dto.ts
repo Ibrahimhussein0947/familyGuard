@@ -1,14 +1,24 @@
 import { Type } from 'class-transformer';
 import { ArrayMaxSize, IsArray, IsBoolean, IsInt, IsOptional, IsString, Length, Matches, Max, Min, ValidateNested } from 'class-validator';
-import { E164, MAX_BLOCKED } from './calls-rules';
+import { E164, MAX_BLOCKED, MAX_CONTACTS, SAVED_PHONE } from './calls-rules';
 
 export class NumberDto {
   @IsString() @Length(1, 60) name: string;
   @Matches(E164, { message: 'phone must be in international format, for example +201001234567' }) phone: string;
 }
 
+export class SavedNumberDto {
+  @IsString() @Length(1, 60) name: string;
+  @Matches(SAVED_PHONE, { message: 'phone must be 7 to 15 digits, with an optional leading +' }) phone: string;
+}
+
 export class SetBlockedDto {
-  @IsArray() @ArrayMaxSize(MAX_BLOCKED) @ValidateNested({ each: true }) @Type(() => NumberDto) numbers: NumberDto[];
+  @IsArray() @ArrayMaxSize(MAX_BLOCKED) @ValidateNested({ each: true }) @Type(() => SavedNumberDto) numbers: SavedNumberDto[];
+}
+
+export class ShareContactsDto {
+  @IsBoolean() share: boolean;
+  @IsOptional() @IsArray() @ArrayMaxSize(MAX_CONTACTS) @ValidateNested({ each: true }) @Type(() => SavedNumberDto) contacts?: SavedNumberDto[];
 }
 
 export class SetCallControlsDto {

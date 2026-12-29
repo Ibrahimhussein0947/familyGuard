@@ -13,7 +13,10 @@ import 'insights_card.dart';
 import 'period_report.dart';
 import '../../l10n/l10n.dart';
 
-enum _Mode { day, week, month }
+enum _Mode { day, week, month, custom }
+
+/// The most days the server sums in one request, counting both ends.
+const _maxDays = 63;
 
 class ReportsScreen extends ConsumerStatefulWidget {
   const ReportsScreen({super.key});
@@ -24,6 +27,9 @@ class ReportsScreen extends ConsumerStatefulWidget {
 class _ReportsState extends ConsumerState<ReportsScreen> {
   DateTime day = DateTime.now();
   _Mode mode = _Mode.day;
+  /// The parent's own dates; the last two weeks until they pick others.
+  late DateTimeRange dates = DateTimeRange(start: _today.subtract(const Duration(days: 13)), end: _today);
+  static DateTime get _today => DateUtils.dateOnly(DateTime.now());
 
   @override
   Widget build(BuildContext context) => ChildPage(
@@ -33,6 +39,7 @@ class _ReportsState extends ConsumerState<ReportsScreen> {
           ref.invalidate(dailyReportProvider);
           ref.invalidate(weeklyReportProvider);
           ref.invalidate(monthlyReportProvider);
+          ref.invalidate(usageProvider);
           ref.invalidate(insightsProvider);
         },
         builder: (context, child) => _body(child),
@@ -46,7 +53,9 @@ class _ReportsState extends ConsumerState<ReportsScreen> {
               ButtonSegment(value: _Mode.day, label: Text(tr('Day'))),
               ButtonSegment(value: _Mode.week, label: Text(tr('Week'))),
               ButtonSegment(value: _Mode.month, label: Text(tr('Month'))),
+              ButtonSegment(value: _Mode.custom, label: Text(tr('Custom'))),
             ],
+            showSelectedIcon: false,
             selected: {mode},
             onSelectionChanged: (s) => setState(() => mode = s.first),
           ),
@@ -56,8 +65,77 @@ class _ReportsState extends ConsumerState<ReportsScreen> {
           _Mode.day => _dayBody(child),
           _Mode.week => _periodBody(child, monthly: false),
           _Mode.month => _periodBody(child, monthly: true),
+          _Mode.custom => _customBody(child),
         },
       ]);
+
+  Future<void> _pickDates() async {
+    final picked = await showDateRangePicker(context: context, firstDate: DateTime(_today.year - 1, _today.month, _today.day), lastDate: _today, initialDateRange: dates);
+    if (picked == null || !mounted) return;
+    // counted in UTC so a clock change cannot add or drop a day
+    final count = DateTime.utc(picked.end.year, picked.end.month, picked.end.day).difference(DateTime.utc(picked.start.year, picked.start.month, picked.start.day)).inDays + 1;
+    if (count > _maxDays) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Choose {n} days or fewer.', {'n': _maxDays}))));
+      return;
+    }
+    setState(() => dates = picked);
+  }
+
+  Widget _customBody(Child child) {
+    final range = (childId: child.id, from: isoDay(dates.start), to: isoDay(dates.end));
+    String short(DateTime d) => '${monthName(d.month, short: true)} ${d.day}';
+    final days = [for (var d = dates.start; !d.isAfter(dates.end); d = DateTime(d.year, d.month, d.day + 1)) d];
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Center(
+        child: TextButton.icon(
+          onPressed: _pickDates, icon: const Icon(Icons.date_range_rounded),
+          label: Text('${short(dates.start)} – ${short(dates.end)}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+        ),
+      ),
+      AsyncBody<Map<String, dynamic>>(
+        value: ref.watch(usageProvider(range)), onRetry: () => ref.invalidate(usageProvider(range)),
+        builder: (u) {
+          final byDate = {for (final d in u['days'] as List) d['date'] as String: (d['totalMs'] as num).toDouble()};
+          final values = [for (final d in days) byDate[isoDay(d)] ?? 0.0];
+          final total = values.fold<double>(0, (a, b) => a + b);
+          final apps = (u['apps'] as List).cast<Map>().take(10).toList();
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            SectionCard(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(fmtMs(total), style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800)),
+                Text(tr('screen time'), style: TextStyle(color: context.fg.muted)),
+                Text(tr('avg {total}/day', {'total': fmtMs(total / days.length)}), style: TextStyle(color: context.fg.muted)),
+                // longer ranges would squeeze the bars past reading
+                if (days.length <= 31 && total > 0) ...[
+                  const SizedBox(height: 12),
+                  MiniBars(values: values, labels: [for (final d in days) days.length <= 14 || d.day % 5 == 0 ? '${d.day}' : '']),
+                ],
+              ]),
+            ),
+            const SizedBox(height: 12),
+            SectionCard(
+              icon: Icons.apps_rounded,
+              title: tr('Apps'),
+              child: apps.isEmpty
+                  ? Text(tr('No usage in these dates.'), style: TextStyle(color: context.fg.muted))
+                  : Column(children: [
+                      for (final a in apps)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 6),
+                          child: Row(children: [
+                            ChildAppIcon(packageName: a['packageName'] as String?, label: a['label'] as String, size: 36),
+                            const SizedBox(width: 12),
+                            Expanded(child: Text(a['label'] as String, style: const TextStyle(fontWeight: FontWeight.w600))),
+                            Text(fmtMs(a['totalMs'] as num), style: TextStyle(color: context.fg.muted, fontWeight: FontWeight.w600)),
+                          ]),
+                        ),
+                    ]),
+            ),
+          ]);
+        },
+      ),
+    ]);
+  }
 
   Widget _periodBody(Child child, {required bool monthly}) {
     final now = DateTime.now();

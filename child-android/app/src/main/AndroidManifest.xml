@@ -12,6 +12,8 @@
     <!-- Remote camera: only after the child switches it on in the app. The camera opens on screen and Android shows its indicator. No microphone. -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.READ_CALL_LOG" />
+    <!-- Only so that Android also asks about calls with saved contacts, when the parent has call rules. Contacts are never read or uploaded. -->
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
     <!-- Danger text message: only to the number the parent chose, only after the child allows it, only on the power-button pattern. -->
     <uses-permission android:name="android.permission.SEND_SMS" />
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
@@ -32,9 +34,13 @@
     </queries>
 
     <application
+        android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:allowBackup="false"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
+
+        <!-- Tells Google Play and Play Protect what this is: a tool for parents, shown openly on the child's phone. -->
+        <meta-data android:name="isMonitoringTool" android:value="child_monitoring" />
 
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>
@@ -70,7 +76,10 @@
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
         </provider>
         <activity android:name=".LearnActivity" android:configChanges="orientation|screenSize|keyboardHidden" android:exported="false" android:windowSoftInputMode="adjustResize" />
-        <activity android:name=".ChatActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ContactsActivity" android:configChanges="orientation|screenSize|keyboardHidden" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".GamesActivity" android:configChanges="orientation|screenSize|keyboardHidden" android:exported="false" />
+        
+<activity android:name=".ChatActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".PairActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
 
         <!-- Persistent, visible notification the whole time monitoring/enforcement is active (no hidden mode). -->
@@ -105,6 +114,15 @@
             android:permission="android.permission.BIND_SCREENING_SERVICE">
             <intent-filter>
                 <action android:name="android.telecom.CallScreeningService" />
+            </intent-filter>
+        </service>
+
+        <service
+            android:name=".OutgoingCallService"
+            android:exported="true"
+            android:permission="android.permission.BIND_CALL_REDIRECTION_SERVICE">
+            <intent-filter>
+                <action android:name="android.telecom.CallRedirectionService" />
             </intent-filter>
         </service>
 

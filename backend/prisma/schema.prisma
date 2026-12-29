@@ -304,6 +304,12 @@ model FamilyAccount {
   invitedByFamilyId String?   @map("invited_by_family_id") @db.Uuid
   inviteRewardedAt  DateTime? @map("invite_rewarded_at") @db.Timestamptz(6)
 
+  /// Where staff send invite money.
+  payoutKind    String?        @map("payout_kind") @db.VarChar(20)
+  payoutName    String?        @map("payout_name") @db.VarChar(80)
+  payoutAccount String?        @map("payout_account") @db.VarChar(40)
+  inviteRewards InviteReward[]
+
   @@index([invitedByFamilyId])
 
   /**
@@ -357,6 +363,14 @@ model ChildProfile {
   removalPinSetAt        DateTime?        @map("removal_pin_set_at") @db.Timestamptz(6)
   /// When the child last asked a parent for Learn membership.
   learnAskedAt           DateTime?        @map("learn_asked_at") @db.Timestamptz(6)
+  /// When the child's phone last sent its contacts. Null: the child is not sharing them.
+  contactsSharedAt       DateTime?        @map("contacts_shared_at") @db.Timestamptz(6)
+  /// What a friend types to ask to race this child in the games. Made the first time it is needed.
+  gameCode               String?          @unique @map("game_code") @db.VarChar(8)
+  friendsAsked           GameFriend[]     @relation("asker")
+  friendsAskedOf         GameFriend[]     @relation("asked")
+  gameScores             GameScore[]
+  phoneContacts          PhoneContact[]
   trustedContactsOnly    Boolean          @default(false) @map("trusted_contacts_only") // young-child mode: calls and messages only with approved numbers
   supportBreakUntil      DateTime?        @map("support_break_until") @db.Timestamptz(6) // staff gave this child a break from schedules and limits until then
   quizEnabled            Boolean          @default(false) @map("quiz_enabled") // "Answer to unlock": questions can earn extra minutes
@@ -367,9 +381,12 @@ model ChildProfile {
   grade                  Int?             @db.SmallInt
   /// A parent turns the Learn button on: questions the child types may be sent to an AI.
   learnEnabled           Boolean          @default(true) @map("learn_enabled")
+  gamesEnabled           Boolean          @default(true) @map("games_enabled")
+  gamesMinutes           Int              @default(15) @map("games_minutes")
   /// Newly installed (or reinstalled) apps stay locked on the phone until a parent allows them.
   approveNewApps         Boolean          @default(false) @map("approve_new_apps")
   learnSets              LearnSet[]
+  membershipRequests     MembershipRequest[]
   learnReports           LearningReport[]
   learnGoals             LearnGoal[]
   learnExams             LearnExam[]
@@ -381,6 +398,7 @@ model ChildProfile {
   learnSteps             LearnStep[]
   uploadsEnabled         Boolean          @default(false) @map("uploads_enabled") // a parent's consent to homework photos and documents
   learnBadges            LearnBadge[]
+  learnRewards           LearnReward[]
   studyPlan              StudyPlan?
   learnCheer             String?          @map("learn_cheer") @db.VarChar(120) // a parent's word of encouragement, shown in the child's Learn screen
   quizAttempts           QuizAttempt[]
@@ -902,6 +920,8 @@ model SubscriptionPlan {
   currency    String  @default("USD") @db.VarChar(3)
   maxChildren Int     @map("max_children") @db.SmallInt
   features    Json // feature flags; basic safety features are never gated
+  /// LEARN only: money owed to a parent for each invited family's first payment. 0 = free days instead.
+  inviteRewardCents Int @default(0) @map("invite_reward_cents")
   active      Boolean @default(true)
 
   subscriptions Subscription[]
@@ -1236,12 +1256,27 @@ model BlockedNumber {
   childId   String   @map("child_id") @db.Uuid
   name      String   @db.VarChar(60)
   phone     String   @db.VarChar(20)
+  /// The child blocked it on their own phone, so the child may also unblock it.
+  addedByChild Boolean @default(false) @map("added_by_child")
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
   child ChildProfile @relation(fields: [childId], references: [id], onDelete: Cascade)
 
   @@unique([childId, phone])
   @@map("blocked_numbers")
+}
+
+/// Names and numbers saved on a child's phone, held only while the child shares them.
+model PhoneContact {
+  id      String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  childId String @map("child_id") @db.Uuid
+  name    String @db.VarChar(60)
+  phone   String @db.VarChar(20)
+
+  child ChildProfile @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@unique([childId, phone])
+  @@map("phone_contacts")
 }
 
 /// One call, as the child's phone reports it (number, saved name if any, when, how long). Never audio and never message text.
@@ -1406,6 +1441,39 @@ model QuizAttempt {
 }
 
 /// "Please add this number": a child asks for a trusted contact, a parent decides.
+model InviteReward {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  familyId        String    @map("family_id") @db.Uuid
+  invitedFamilyId String    @unique @map("invited_family_id") @db.Uuid
+  amountCents     Int       @map("amount_cents")
+  status          String    @default("OWED") @db.VarChar(10) // OWED, PAID
+  reference       String?   @db.VarChar(60)
+  paidBy          String?   @map("paid_by") @db.Uuid
+  paidAt          DateTime? @map("paid_at") @db.Timestamptz(6)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  family FamilyAccount @relation(fields: [familyId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+  @@index([familyId])
+  @@map("invite_rewards")
+}
+
+/// A child asks; only the family owner decides. One pending request per child and kind.
+model MembershipRequest {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  childId   String    @map("child_id") @db.Uuid
+  kind      String    @db.VarChar(10) // JOIN, INVITE
+  status    String    @default("PENDING") @db.VarChar(10) // PENDING, APPROVED, DECLINED
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  decidedAt DateTime? @map("decided_at") @db.Timestamptz(6)
+
+  child ChildProfile @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@index([childId, status])
+  @@map("membership_requests")
+}
+
 model ContactRequest {
   id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   childId   String   @map("child_id") @db.Uuid
@@ -1661,6 +1729,21 @@ model StudyPlan {
   child ChildProfile @relation(fields: [childId], references: [id], onDelete: Cascade)
 
   @@map("study_plans")
+}
+
+/// A parent's reward for learning: extra minutes, a promise in words, or both.
+model LearnReward {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  childId   String   @map("child_id") @db.Uuid
+  minutes   Int      @default(0)
+  note      String   @default("") @db.VarChar(80)
+  givenBy   String   @map("given_by") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  child ChildProfile @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@index([childId, createdAt])
+  @@map("learn_rewards")
 }
 
 model LearnBadge {
@@ -1928,4 +2011,33 @@ model Announcement {
 
   @@index([createdAt(sort: Desc)])
   @@map("announcements")
+}
+
+/// Two children who may see each other's climb in the games, once a parent on each side agrees.
+model GameFriend {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  askerId   String   @map("asker_id") @db.Uuid
+  askedId   String   @map("asked_id") @db.Uuid
+  askerOk   Boolean  @default(false) @map("asker_ok")
+  askedOk   Boolean  @default(false) @map("asked_ok")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  asker ChildProfile @relation("asker", fields: [askerId], references: [id], onDelete: Cascade)
+  asked ChildProfile @relation("asked", fields: [askedId], references: [id], onDelete: Cascade)
+
+  @@unique([askerId, askedId])
+  @@index([askedId])
+  @@map("game_friends")
+}
+
+/// One day's climb.
+model GameScore {
+  childId String   @map("child_id") @db.Uuid
+  day     DateTime @db.Date
+  metres  Int
+
+  child ChildProfile @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@id([childId, day])
+  @@map("game_scores")
 }

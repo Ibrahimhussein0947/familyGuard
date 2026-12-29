@@ -89,6 +89,8 @@ Built (idea 4, practice only), not yet tried on a phone. The last two scored pra
 
 Built (idea 6), not yet tried on a phone or with a real AI. The AI Tutor has **Teach me from the start** and **Test me** (for a chosen topic), **Compare these** (what the pupil typed) and **Help with my mistakes**. The button's way of teaching is kept while the pupil replies, until another button or a new question. Help with my mistakes says so, without using a question, when nothing is noted yet. Each reply counts towards the day's AI questions.
 
+**Help me think** (built later, not yet tried on a phone or with a real AI) takes the pupil's own question and does not give the final answer: one guiding question at a time, then hints, then a similar worked example. The other ways of asking still answer directly. It relies on the AI following that instruction, so it needs a try with the real model, including a pupil who asks for the answer.
+
 ## Goals with a date
 
 Built (idea 5), not yet tried on a phone. **My Goal** (child phone): a topic from the class and a date between a week and a year away, one goal at a time. The weeks are worked out each time the goal is opened, counted from the day it was set, so learned skills drop out and the rest move on. Skills a skill needs come first. A skill counts as learned from answers to its questions. A topic with no approved skills and questions is practised every week until it scores as strong. The phone warns when it is more than 2 new skills a week. Parents see the goal and progress in the parent app. New texts: the phone's are English only; the parent app's Amharic and Afaan Oromo need a native speaker's check.

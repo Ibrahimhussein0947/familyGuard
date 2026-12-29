@@ -11,7 +11,7 @@ import { hashPin, isWeakPin } from '../common/removal-pin';
 import { SetWebProtectionDto } from '../web-protection/web-protection.dto';
 import { SetRemoteCameraDto } from '../remote-camera/remote-camera.dto';
 import { SetBlockedDto, SetCallControlsDto } from '../calls/calls.dto';
-import { CALL_DEFAULTS } from '../calls/calls-rules';
+import { CALL_DEFAULTS, E164, MAX_BLOCKED, sameNumber } from '../calls/calls-rules';
 import { policyBlock } from '../web-protection/web-rules';
 import { pledgeSummary } from '../extras/pledge';
 import { AppActionDto, SetLimitsDto, SetLocationSharingDto, SetRemovalPinDto, SetSchedulesDto, SetWebsitesDto, UnlockDto } from './restrictions.dto';
@@ -88,6 +88,8 @@ export class RestrictionsService {
       parentUnlockUntil: parentUnlock?.toISOString() ?? null,
       quizEnabled: child.quizEnabled,
       learnEnabled: child.learnEnabled,
+      gamesEnabled: child.gamesEnabled,
+      gamesMinutes: child.gamesMinutes,
       sosSmsPhone: child.sosSmsPhone,
       // The phone cuts mobile internet once today's use reaches this. An unlock or a break does not lift it: data costs money.
       dataLimitMb: child.dataLimitMb,
@@ -102,7 +104,7 @@ export class RestrictionsService {
       ...body, limits: [], schedules: [], blockedApps: [], websiteRules: [], webProtection: policyBlock(null),
       remoteCamera: { enabled: false, maxVideoSeconds: body.remoteCamera.maxVideoSeconds },
       callControls: { ...body.callControls, blockedNumbers: [], quiet: { ...body.callControls.quiet, enabled: false }, logEnabled: false },
-      locationSharingEnabled: false, trustedContactsOnly: false, removalPin: null, extraMinutesToday: 0, latestTimeRequest: null, supportBreakUntil: null, parentUnlockUntil: null, quizEnabled: false, learnEnabled: false, sosSmsPhone: null, phoneFree: null, dataLimitMb: null, approveNewApps: false, approvedApps: [],
+      locationSharingEnabled: false, trustedContactsOnly: false, removalPin: null, extraMinutesToday: 0, latestTimeRequest: null, supportBreakUntil: null, parentUnlockUntil: null, quizEnabled: false, learnEnabled: false, gamesEnabled: false, sosSmsPhone: null, phoneFree: null, dataLimitMb: null, approveNewApps: false, approvedApps: [],
     };
     const final = { ...shown, controlsAllowed: open };
     return { ...final, signature: this.crypto.signJson(final) };
@@ -244,11 +246,41 @@ export class RestrictionsService {
   async setBlockedNumbers(userId: string, childId: string, dto: SetBlockedDto) {
     const child = await this.access.child(userId, childId);
     const unique = new Map(dto.numbers.map((n) => [n.phone, { name: n.name.trim(), phone: n.phone }]));
+    // Saving the list again keeps who blocked each number.
+    const stored = await this.prisma.blockedNumber.findMany({ where: { childId }, select: { phone: true, addedByChild: true } });
+    const own = new Set(stored.filter((b) => b.addedByChild).map((b) => b.phone));
+    // A number without a country code is accepted only when it came from the phone: already blocked, or in the shared contacts.
+    const saved = new Set([...stored, ...(await this.prisma.phoneContact.findMany({ where: { childId }, select: { phone: true } }))].map((b) => b.phone));
+    if ([...unique.keys()].some((p) => !E164.test(p) && !saved.has(p))) throw new BadRequestException('phone must be in international format, for example +201001234567');
     await this.prisma.$transaction([
       this.prisma.blockedNumber.deleteMany({ where: { childId } }),
-      this.prisma.blockedNumber.createMany({ data: [...unique.values()].map((n) => ({ childId, name: n.name, phone: n.phone })) }),
+      this.prisma.blockedNumber.createMany({ data: [...unique.values()].map((n) => ({ childId, name: n.name, phone: n.phone, addedByChild: own.has(n.phone) })) }),
     ]);
     return this.afterPolicyChange(userId, child, 'BLOCKED_NUMBERS_UPDATED', 'UPDATE_CALL_CONTROLS');
+  }
+
+  /**
+   * The blocks a child chose on their own phone. Only those are replaced: a parent's blocks stay. A number the parent approved
+   * as trusted cannot be blocked, so a child cannot cut off the people meant to reach them.
+   */
+  async setChildBlocks(deviceId: string, dto: SetBlockedDto) {
+    const { childId, child } = await this.prisma.device.findUniqueOrThrow({ where: { id: deviceId }, include: { child: true } });
+    const [theirs, trusted] = await Promise.all([
+      this.prisma.blockedNumber.findMany({ where: { childId, addedByChild: false }, select: { phone: true } }),
+      this.prisma.trustedContact.findMany({ where: { childId }, select: { phone: true } }),
+    ]);
+    const unique = new Map(dto.numbers.map((n) => [n.phone, n]));
+    for (const n of unique.values()) {
+      if (trusted.some((t) => sameNumber(t.phone, n.phone))) throw new BadRequestException(`${n.name} is on your parent's trusted list, so it cannot be blocked.`);
+    }
+    const mine = [...unique.values()].filter((n) => !theirs.some((t) => t.phone === n.phone));
+    if (mine.length + theirs.length > MAX_BLOCKED) throw new BadRequestException('Too many blocked numbers');
+    await this.prisma.$transaction([
+      this.prisma.blockedNumber.deleteMany({ where: { childId, addedByChild: true } }),
+      this.prisma.blockedNumber.createMany({ data: mine.map((n) => ({ childId, name: n.name.trim(), phone: n.phone, addedByChild: true })) }),
+    ]);
+    await this.audit.record({ familyId: child.familyId, action: 'BLOCKED_NUMBERS_SET_BY_CHILD', entity: 'child_profiles', entityId: childId });
+    return { blocked: mine.length };
   }
 
   /** Quiet hours, the call log and the unknown-caller alert. Anything left out keeps its current value. */

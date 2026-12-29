@@ -1,17 +1,29 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { AccessService } from '../common/access.service';
 import { PrismaService } from '../common/prisma.service';
 import { isoDate, localDate } from '../common/time';
 import { QUIZ_MINUTES } from '../extras/quiz';
 import { NotificationsService } from '../notifications/notifications.service';
-import { PRACTICE_QUESTIONS, Subject, SUBJECT_NAMES, SUBJECTS } from './lessons';
+import { CORE_SUBJECTS, PRACTICE_QUESTIONS, Subject, SUBJECT_NAMES, SUBJECTS } from './lessons';
 import { improved, percent, Result, topicLevels } from './mastery';
 import { skillProgress } from './skill-progress';
 import { understanding } from './diagnosis';
 
 const DAY = 86_400_000;
 const WEEKLY_HOUR = 9; // family-local hour on Monday from which last week's learning report may be announced
+
+/** A set left open longer than this was put aside, not worked on. */
+const IDLE_SECONDS = 30 * 60;
+
+/** The middle time a child took for one question, from getting a set to answering it; null with nothing to judge. */
+export function secondsPerQuestion(sets: { kind: string; correct: number | null; createdAt: Date; usedAt: Date | null }[]): number | null {
+  const times = sets.filter((r) => r.kind === 'PRACTICE' && r.correct !== null && r.usedAt)
+    .map((r) => (r.usedAt!.getTime() - r.createdAt.getTime()) / 1000).filter((s) => s > 0 && s <= IDLE_SECONDS).sort((a, b) => a - b);
+  if (!times.length) return null;
+  const mid = times.length >> 1;
+  return Math.round((times.length % 2 ? times[mid] : (times[mid - 1] + times[mid]) / 2) / PRACTICE_QUESTIONS);
+}
 
 /** The Monday of a family-local date. */
 export const monday = (day: Date) => new Date(day.getTime() - ((day.getUTCDay() + 6) % 7) * DAY);
@@ -25,7 +37,7 @@ export class AcademicService {
   private async today(familyId: string, now = new Date()) { return localDate(await this.access.familyTimezone(familyId), now); }
 
   private sets(childId: string, from: Date) {
-    return this.prisma.learnSet.findMany({ where: { childId, day: { gte: from }, kind: { not: 'WISH' } }, select: { kind: true, subject: true, topic: true, correct: true, rewarded: true, day: true, createdAt: true } });
+    return this.prisma.learnSet.findMany({ where: { childId, day: { gte: from }, kind: { not: 'WISH' } }, select: { kind: true, subject: true, topic: true, correct: true, rewarded: true, day: true, createdAt: true, usedAt: true } });
   }
 
   private results(rows: Awaited<ReturnType<AcademicService['sets']>>): Result[] {
@@ -95,7 +107,8 @@ export class AcademicService {
         sets: now.length, percent: percent(now), percentBefore: percent(past), daysStudied: new Set(current.map((r) => r.day.getTime())).size,
         questionsAsked: current.filter((r) => r.kind === 'ASK').length, minutesEarned: current.filter((r) => r.rewarded).length * QUIZ_MINUTES,
       },
-      subjects: SUBJECTS.map((subject) => {
+      // a separate science is listed once the child has practised it
+      subjects: SUBJECTS.filter((s) => (CORE_SUBJECTS as readonly string[]).includes(s) || mineNow.some((r) => r.subject === s)).map((subject) => {
         const mine = mineNow.filter((r) => r.subject === subject);
         return { subject, sets: mine.length, percent: percent(mine), topics: topics.filter((t) => t.subject === subject).map(({ topic, sets, percent: pct, level }) => ({ topic, sets, percent: pct, level })) };
       }),
@@ -109,6 +122,18 @@ export class AcademicService {
       revise: topics.filter((t) => t.level === 'NEEDS_PRACTICE').map(({ subject, topic }) => ({ subject, topic })),
       goals: await this.goals(childId, day),
       cheer: child.learnCheer,
+      activity: {
+        started: current.filter((r) => r.kind === 'PRACTICE').length,
+        finished: now.length,
+        secondsPerQuestion: secondsPerQuestion(current),
+        secondsBefore: secondsPerQuestion(inside(before, last)),
+        days: Array.from({ length: days }, (_, i) => new Date(from.getTime() + i * DAY)).map((d) => {
+          const done = this.results(inside(d, d));
+          return { date: isoDate(d), sets: done.length, percent: percent(done) };
+        }),
+      },
+      rewards: (await this.prisma.learnReward.findMany({ where: { childId }, orderBy: { createdAt: 'desc' }, take: 5 }))
+        .map((r) => ({ minutes: r.minutes, note: r.note, at: r.createdAt.toISOString() })),
       mistakes: await this.repeatedMistakes(childId),
       understanding: await this.understanding(childId),
       screenMinutesPerDay: await this.screenMinutes(childId, from, day),
@@ -145,6 +170,20 @@ export class AcademicService {
     await this.access.child(userId, childId);
     await this.prisma.childProfile.update({ where: { id: childId }, data: { learnCheer: message.trim() || null } });
     return { sent: true };
+  }
+
+  /** Extra minutes count today; the words appear on the child's Learn screen. */
+  async reward(userId: string, childId: string, minutes: number, note = '') {
+    const child = await this.access.child(userId, childId);
+    const words = note.trim();
+    if (!minutes && !words) throw new BadRequestException('Choose extra minutes or write what the reward is.');
+    const message = ['A reward from your parent!', minutes ? `${minutes} extra minutes today.` : '', words].filter(Boolean).join(' ').slice(0, 120);
+    await this.prisma.$transaction([
+      this.prisma.learnReward.create({ data: { childId, minutes, note: words, givenBy: userId } }),
+      this.prisma.childProfile.update({ where: { id: childId }, data: { learnCheer: message } }),
+      ...(minutes ? [this.prisma.timeGrant.create({ data: { childId, minutes, validDate: await this.today(child.familyId), grantedBy: userId } })] : []),
+    ]);
+    return { minutes, note: words };
   }
 
   async agree(childId: string, subject: string) {

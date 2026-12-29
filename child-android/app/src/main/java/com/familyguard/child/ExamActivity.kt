@@ -33,7 +33,12 @@ class ExamActivity : LearnScreen() {
 
     private fun load() {
         page("Exams")
-        call("GET", "/device/learn/exams", null) { showStart(it) }
+        // a refusal (no class chosen yet) or no connection must not leave a blank page
+        call("GET", "/device/learn/exams", null, {
+            note("Exams could not open. If you have not chosen your class yet, choose it in Learn first.")
+            col.addView(Ui.button(this, "Open Learn") { startActivity(android.content.Intent(this, LearnActivity::class.java)); finish() })
+            col.addView(Ui.button(this, "Try again", Ui.Kind.QUIET) { load() })
+        }) { showStart(it) }
     }
 
     private fun showStart(data: JSONObject) {

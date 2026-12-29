@@ -90,7 +90,8 @@ class PairActivity : Activity() {
                 Store.log(this, "Paired as ${r.optString("childName")}'s device")
                 SyncWorker.schedule(this)
                 GuardService.startSafely(this)
-                runOnUiThread { startActivity(Intent(this, MainActivity::class.java)); finish() }
+                // clears the welcome screen underneath, so the home screen is built fresh
+                runOnUiThread { startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)); finish() }
             } catch (e: ApiException) {
                 show(if (e.status == 400) "That code is invalid or has expired. Ask your parent for a new one." else "The server refused the request (${e.status}).")
             } catch (e: Exception) {

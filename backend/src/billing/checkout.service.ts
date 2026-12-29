@@ -5,7 +5,7 @@ import { AuditService } from '../common/audit.service';
 import { PrismaService } from '../common/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { extendPlan } from './billing.service';
-import { extendLearn, LEARN_PLAN, learnPlan, MAX_REWARDS, REWARD_DAYS, rewardMessage } from './learn-membership';
+import { extendLearn, LEARN_PLAN, learnPlan, MAX_REWARDS, REWARD_DAYS, rewardMessage, inviteMessage } from './learn-membership';
 import { TelebirrClient } from './telebirr.client';
 
 /** A parent buying a plan. Money goes from the parent to the merchant account inside Telebirr; this only learns the result. */
@@ -54,6 +54,7 @@ export class CheckoutService {
       until: family.learnUntil && family.learnUntil > new Date() ? family.learnUntil : null,
       inviteCode: family.inviteCode ?? (await this.newInviteCode(family.id)),
       canEnterCode: !family.invitedByFamilyId && !(await this.hasPaidLearn(family.id)),
+      inviteMessage: inviteMessage(family.inviteCode ?? (await this.newInviteCode(family.id))),
       rewards: Math.min(rewards, MAX_REWARDS), rewardDays: REWARD_DAYS, maxRewards: MAX_REWARDS,
       rewardCents: plan?.inviteRewardCents ?? 0, owedCents: sum('OWED'), paidCents: sum('PAID'),
       payout: family.payoutAccount ? { kind: family.payoutKind, name: family.payoutName, account: family.payoutAccount } : null,

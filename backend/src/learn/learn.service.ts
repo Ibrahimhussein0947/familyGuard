@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException, HttpException, Inject, Injectable, NotFoundException, Optional, ServiceUnavailableException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { learnPlan } from '../billing/learn-membership';
+import { learnPlan, inviteMessage } from '../billing/learn-membership';
 import { AccessService } from '../common/access.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../common/prisma.service';
@@ -68,6 +68,26 @@ export class LearnService {
     if (!(await learnPlan(this.prisma))) return false;
     const family = await this.prisma.familyAccount.findUniqueOrThrow({ where: { id: familyId }, select: { learnUntil: true } });
     return !family.learnUntil || family.learnUntil <= new Date();
+  }
+
+  /**
+   * The child's membership card. Works without a membership. Paying stays with the parent; the invitation is shown only
+   * after a parent said yes to the child's request, and never any money or payout detail.
+   */
+  async membership(childId: string) {
+    const child = await this.prisma.childProfile.findUniqueOrThrow({ where: { id: childId }, include: { family: true } });
+    const plan = await learnPlan(this.prisma);
+    if (!child.learnEnabled || !plan) return { offered: false };
+    const latest = (kind: 'JOIN' | 'INVITE') => this.prisma.membershipRequest.findFirst({ where: { childId, kind }, orderBy: { createdAt: 'desc' } });
+    const [join, invite] = await Promise.all([latest('JOIN'), latest('INVITE')]);
+    const allowed = invite?.status === 'APPROVED' && !!invite.decidedAt && Date.now() - invite.decidedAt.getTime() < 30 * 86_400_000;
+    const code = child.family.inviteCode;
+    const until = child.family.learnUntil;
+    return {
+      offered: true, priceCents: plan.priceCents, until: until && until > new Date() ? until : null,
+      join: join?.status ?? null, invite: invite?.status ?? null,
+      invitation: allowed && code ? inviteMessage(code) : null,
+    };
   }
 
   /** The child asks; only a parent can pay. At most one notice a day, however often the button is pressed. */

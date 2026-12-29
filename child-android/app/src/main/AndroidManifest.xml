@@ -77,7 +77,15 @@
         </provider>
         <activity android:name=".LearnActivity" android:configChanges="orientation|screenSize|keyboardHidden" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".ContactsActivity" android:configChanges="orientation|screenSize|keyboardHidden" android:exported="false" android:windowSoftInputMode="adjustResize" />
-        <activity android:name=".GamesActivity" android:configChanges="orientation|screenSize|keyboardHidden" android:exported="false" />
+        <!-- Opened by the app itself, or by a friend's game invitation link -->
+        <activity android:name=".GamesActivity" android:configChanges="orientation|screenSize|keyboardHidden" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="familyguard" android:host="room" />
+            </intent-filter>
+        </activity>
         
 <activity android:name=".ChatActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".PairActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />

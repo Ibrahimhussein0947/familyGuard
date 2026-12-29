@@ -68,6 +68,8 @@ dependencies {
     implementation("org.bouncycastle:bcprov-jdk18on:1.78.1")
     // Google's code scanner for pairing by QR. It runs in Google Play services and needs no camera permission in this app.
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
+    // draws the QR code that invites a friend to a game
+    implementation("com.google.zxing:core:3.5.3")
 
     // Remote camera: one photo or short video, taken on screen at a parent's request (CaptureActivity).
     val cameraX = "1.4.1"

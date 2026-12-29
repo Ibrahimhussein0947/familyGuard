@@ -29,14 +29,17 @@ import kotlin.concurrent.thread
  * the daily minutes the parent chose, resting whenever their rules would block a game, and off when they switch games off.
  */
 class GamesActivity : Activity() {
-    private lateinit var col: LinearLayout
+    internal lateinit var col: LinearLayout
     private val main = Handler(Looper.getMainLooper())
     private val prefs by lazy { getSharedPreferences("brain_garden", Context.MODE_PRIVATE) }
     private var tickedAt = 0L
+    /** Before a parent connects this phone only the games kept on it are offered: the others live on the family's server. */
+    private val connected by lazy { Store.isPaired(this) }
     private val vaultLock = Any()
     private var resting = false
     /** Changes with every new screen, so a delayed step from an old one does nothing. */
-    private var screen = 0
+    internal var screen = 0
+        private set
     /** A timed game is on screen, so leaving the app must stop it. */
     private var timed = false
     private var interrupted = false
@@ -57,6 +60,7 @@ class GamesActivity : Activity() {
     private val elements = Game("elements", "⚗️", "Element Lab", "Symbols, atoms and ions", "#AD1457", ChallengeRules.ROUNDS)
     private val scholar = Game("scholar", "🎓", "Word Scholar", "English for entrance exams", "#37474F", ChallengeRules.ROUNDS)
     private val breaker = Game("code", "🔐", "Code Breaker", "Crack the secret number", "#4E342E", 1)
+    private val dotTrails = Game("dots", "✨", "Dot Trails", "Join the glowing pairs", "#3B1C78", 1)
     private val challenges by lazy { listOf(mathMaster, logic, physics, elements, scholar, breaker) }
     private val games by lazy { listOf(detective, robot, market, twins, treasure, freeze, kind) }
     /** Picked once for a whole level, so nothing repeats inside it. */
@@ -79,9 +83,20 @@ class GamesActivity : Activity() {
         super.onCreate(savedInstanceState)
         col = Ui.column(this)
         setContentView(ScrollView(this).apply { addView(col); Ui.applyInsets(this) })
-        bank = runCatching { parseBank(JSONObject(bankFile.readText())) }.getOrDefault(emptyList())
+        if (connected) bank = runCatching { parseBank(JSONObject(bankFile.readText())) }.getOrDefault(emptyList())
         home()
-        fetchBank()
+        if (connected) {
+            fetchBank()
+            invited()
+        }
+    }
+
+    /** Opened from an invitation link: the child is asked first, and the parent's rules still come before the game. */
+    private fun invited() {
+        val code = RoomLink.code(intent?.dataString) ?: return
+        if (whyResting() != null) return
+        AlertDialog.Builder(this).setTitle("Join your friend's game?").setMessage("Room $code")
+            .setNegativeButton("Not now", null).setPositiveButton("Join") { _, _ -> join(code) }.show()
     }
 
     private fun fetchBank() {
@@ -184,7 +199,7 @@ class GamesActivity : Activity() {
 
     // ----- screens -----
 
-    private fun page(title: String) {
+    internal fun page(title: String) {
         screen++
         atHome = false
         resting = false
@@ -193,22 +208,32 @@ class GamesActivity : Activity() {
         col.addView(Ui.title(this, title))
     }
 
-    private fun home() {
+    internal fun home() {
         whyResting()?.let { rest(it); return }
         page("Brain Garden 🌼")
         val left = ((dailyMs() - playedToday()) / 60_000).coerceAtLeast(1)
         col.addView(Ui.body(this, "Play, earn stars and grow your garden. $left minutes left today.", Ui.MUTED))
-        col.addView(summitTile(), spaced(14))
-        col.addView(vaultTile(), spaced(12))
+        col.addView(tile(dotTrails).apply {
+            background = Ui.press(GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Color.parseColor("#15104A"), Color.parseColor("#7B2FF7"), Color.parseColor("#FF5C7A")))
+                .apply { cornerRadius = Ui.dp(context, 24).toFloat() })
+            setPadding(Ui.dp(context, 18), Ui.dp(context, 26), Ui.dp(context, 18), Ui.dp(context, 26))
+        })
+        if (connected) {
+            col.addView(summitTile(), spaced(14))
+            col.addView(vaultTile(), spaced(12))
+            col.addView(Ui.button(this, "🤝 Play with friends") { friendArena() })
+        } else col.addView(Ui.body(this, "Connect to your parent to race friends, open MindVault and play games from your class library.", Ui.MUTED))
         showGarden()
         for (g in games) col.addView(tile(g))
         col.addView(Ui.heading(this, "Challenge for preparatory students"))
         col.addView(Ui.body(this, "${ChallengeRules.LEVELS} levels each. Pass a level with no more than ${ChallengeRules.ALLOWED_MISTAKES} mistakes to open the next.", Ui.MUTED))
         for (g in challenges) col.addView(tile(g))
-        col.addView(Ui.heading(this, "From your class library"))
-        val library = books
-        for (g in library) col.addView(tile(g))
-        if (library.isEmpty()) col.addView(Ui.body(this, bankNote ?: "Games appear here when your teachers approve enough questions for your grade.", Ui.MUTED))
+        if (connected) {
+            col.addView(Ui.heading(this, "From your class library"))
+            val library = books
+            for (g in library) col.addView(tile(g))
+            if (library.isEmpty()) col.addView(Ui.body(this, bankNote ?: "Games appear here when your teachers approve enough questions for your grade.", Ui.MUTED))
+        }
         atHome = true
         showBadges()
         col.addView(Ui.button(this, "Close", Ui.Kind.QUIET) { finish() })
@@ -364,7 +389,7 @@ class GamesActivity : Activity() {
         setOnClickListener { summit() }
     }
 
-    private fun summit() {
+    internal fun summit() {
         page("🏔️ Summit Race")
         val from = screen
         col.addView(Ui.body(this, "Looking up the mountain…", Ui.MUTED))
@@ -502,7 +527,7 @@ class GamesActivity : Activity() {
     }
 
     private fun badges() = GameRules.badges(
-        prefs.getInt("stars", 0), prefs.getInt("levels", 0), (games + challenges).count { level(it) > 1 },
+        prefs.getInt("stars", 0), prefs.getInt("levels", 0), (games + challenges + dotTrails).count { level(it) > 1 },
         prefs.getBoolean("perfect", false), prefs.getBoolean("keptTrying", false),
     )
 
@@ -555,6 +580,7 @@ class GamesActivity : Activity() {
             }
             robot -> road(g, round, mistakes)
             twins -> matching(g)
+            dotTrails -> trails(g)
             treasure -> spelling(g, round, mistakes)
             freeze -> signal(g, round, mistakes)
             mathMaster -> challenge(g, round, mistakes, ChallengeRules.math(level(g)))
@@ -643,6 +669,25 @@ class GamesActivity : Activity() {
         })
         col.addView(Ui.button(this, "Undo last move", Ui.Kind.QUIET) { if (!running) { moves.removeLastOrNull(); showPlan() } })
         col.addView(said, spaced(10))
+        col.addView(Ui.button(this, "Back to the garden", Ui.Kind.QUIET) { home() })
+    }
+
+    private fun trails(g: Game) {
+        val board = DotRules.Board(DotRules.level(level(g)))
+        val pairs = board.level.dots.size
+        col.addView(Ui.body(this, "Drag from a dot to its twin. Trails must not cross. Fill every square for 3 stars.", Ui.NAVY))
+        val progress = label("", 17f, Ui.NAVY)
+        fun show() {
+            val full = board.trails.sumOf { it.size } * 100 / (board.level.size * board.level.size)
+            progress.text = "Pairs ${board.trails.indices.count(board::joined)} of $pairs   •   Board $full%"
+        }
+        show()
+        col.addView(progress, spaced(10))
+        val from = screen
+        // the celebration must not end on a screen the child has already left
+        val view = DotBoardView(this, board, ::show) { if (screen == from) finishLevel(g, if (board.filled) 0 else 2) }
+        col.addView(view, spaced(8))
+        col.addView(Ui.button(this, "Start again", Ui.Kind.QUIET) { if (!board.solved) { board.clear(); show(); view.invalidate() } })
         col.addView(Ui.button(this, "Back to the garden", Ui.Kind.QUIET) { home() })
     }
 
@@ -876,14 +921,14 @@ class GamesActivity : Activity() {
     }
 
     /** Runs only if the child is still on the same screen. */
-    private fun later(ms: Long, action: () -> Unit) {
+    internal fun later(ms: Long, action: () -> Unit) {
         val from = screen
         main.postDelayed({ if (screen == from && !isFinishing) action() }, ms)
     }
 
     private fun round(fill: Int) = GradientDrawable().apply { cornerRadius = Ui.dp(this@GamesActivity, 18).toFloat(); setColor(fill) }
 
-    private fun spaced(top: Int) = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = Ui.dp(this@GamesActivity, top) }
+    internal fun spaced(top: Int) = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = Ui.dp(this@GamesActivity, top) }
 
-    private fun label(t: String, size: Float, colour: Int) = TextView(this).apply { text = t; textSize = size; setTextColor(colour) }
+    internal fun label(t: String, size: Float, colour: Int) = TextView(this).apply { text = t; textSize = size; setTextColor(colour) }
 }

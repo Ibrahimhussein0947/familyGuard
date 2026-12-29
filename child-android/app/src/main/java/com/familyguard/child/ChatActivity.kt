@@ -45,9 +45,9 @@ class ChatActivity : Activity() {
                     }
                 }
             })
-            Ui.applyInsets(this)
         }
-        setContentView(col)
+        // the insets set the padding of the view they are given, so they go on a wrapper and the margins here stay
+        setContentView(android.widget.FrameLayout(this).apply { addView(col); Ui.applyInsets(this) })
     }
 
     override fun onResume() { super.onResume(); timer.post(tick) }

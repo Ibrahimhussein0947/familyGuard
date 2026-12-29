@@ -372,6 +372,8 @@ model ChildProfile {
   gameScores             GameScore[]
   vaultRuns              VaultRun[]
   rewardEntries          RewardEntry[]
+  hostedRooms            ArenaRoom[]
+  roomSeats              ArenaPlayer[]
   phoneContacts          PhoneContact[]
   trustedContactsOnly    Boolean          @default(false) @map("trusted_contacts_only") // young-child mode: calls and messages only with approved numbers
   supportBreakUntil      DateTime?        @map("support_break_until") @db.Timestamptz(6) // staff gave this child a break from schedules and limits until then
@@ -2069,7 +2071,7 @@ model RewardEntry {
   childId   String   @map("child_id") @db.Uuid
   award     String   @db.VarChar(80)
   account   String   @db.VarChar(60)
-  unit      String   @db.VarChar(6) // XP, CREDIT
+  unit      String   @db.VarChar(6) // XP, CREDIT, COIN
   amount    Int
   runId     String   @map("run_id") @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -2080,4 +2082,41 @@ model RewardEntry {
   @@index([account, unit])
   @@index([childId])
   @@map("reward_ledger")
+}
+
+/// A friend challenge: up to four approved friends answer the same questions.
+model ArenaRoom {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code      String    @unique @db.VarChar(6)
+  hostId    String    @map("host_id") @db.Uuid
+  game      String    @db.VarChar(10)
+  level     Int       @db.SmallInt
+  status    String    @default("LOBBY") @db.VarChar(8) // LOBBY, PLAYING, DONE
+  questions Json
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  startedAt DateTime? @map("started_at") @db.Timestamptz(6)
+
+  host    ChildProfile  @relation(fields: [hostId], references: [id], onDelete: Cascade)
+  players ArenaPlayer[]
+
+  @@index([hostId, status])
+  @@map("arena_rooms")
+}
+
+model ArenaPlayer {
+  roomId   String    @map("room_id") @db.Uuid
+  childId  String    @map("child_id") @db.Uuid
+  answered Int       @default(0) @db.SmallInt
+  points   Int       @default(0)
+  place    Int?      @db.SmallInt
+  coins    Int       @default(0)
+  joinedAt DateTime  @default(now()) @map("joined_at") @db.Timestamptz(6)
+  lastAt   DateTime? @map("last_at") @db.Timestamptz(6)
+
+  room  ArenaRoom    @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  child ChildProfile @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@id([roomId, childId])
+  @@index([childId])
+  @@map("arena_players")
 }

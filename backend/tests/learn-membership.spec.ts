@@ -1,4 +1,4 @@
-import { auth, createCtx, Ctx, destroyCtx, familyWithDevice, registerParent } from './helpers';
+import { auth, createCtx, Ctx, destroyCtx, familyWithDevice, PASSWORD, registerParent } from './helpers';
 import { extendLearn } from '../src/billing/learn-membership';
 
 describe('Learn membership', () => {
@@ -95,5 +95,46 @@ describe('Learn membership', () => {
     const days = (new Date(after.until).getTime() - Date.now()) / DAY;
     expect(days).toBeGreaterThan(29.9);
     expect(days).toBeLessThan(30.1);
+  });
+
+  it('shows the child the card, and an invitation only after a parent agrees', async () => {
+    await sell();
+    const f = await family();
+    const card = async () => (await ctx.http().get('/v1/device/learn/membership').set(f.deviceAuth).expect(200)).body;
+    await state(f.parent.token); // makes the family's invite code
+    expect(await card()).toMatchObject({ offered: true, priceCents: 10000, until: null, invitation: null });
+    await ctx.http().post('/v1/device/learn/ask-invite').set(f.deviceAuth).expect(200);
+    expect(await card()).toMatchObject({ invite: 'PENDING', invitation: null });
+    const { requests, inviteCode, inviteMessage } = await state(f.parent.token);
+    expect(inviteMessage).toContain(inviteCode);
+    await ctx.http().post(`/v1/billing/learn/requests/${requests[0].id}`).set(auth(f.parent.token)).send({ approve: true }).expect(200);
+    const after = await card();
+    expect(after.invitation).toContain(inviteCode);
+    expect(after).not.toHaveProperty('payout');
+  });
+
+  it('tells staff who invited whom and what was earned, and nobody else', async () => {
+    const two = process.env.ADMIN_TWO_STEP;
+    process.env.ADMIN_TWO_STEP = 'off';
+    try {
+      await sell();
+      await ctx.prisma.subscriptionPlan.update({ where: { code: 'LEARN' }, data: { inviteRewardCents: 2500 } });
+      const boss = await registerParent(ctx);
+      await ctx.prisma.user.update({ where: { email: boss.email }, data: { role: 'ADMIN' } });
+      const token = (await ctx.http().post('/v1/admin/login').send({ email: boss.email, password: PASSWORD }).expect(200)).body.accessToken;
+      const [inviter, invited] = [await registerParent(ctx), await registerParent(ctx)];
+      const { inviteCode } = await state(inviter.token);
+      await ctx.http().post('/v1/billing/learn/invite').set(auth(invited.token)).send({ code: inviteCode }).expect(200);
+      await ctx.prisma.payment.create({ data: { familyId: invited.familyId, planCode: 'LEARN', amountCents: 10000, currency: 'ETB', months: 1, method: 'BANK', reference: `I${Date.now()}`, recordedBy: boss.userId } });
+      await pay(invited.familyId);
+      await ctx.http().get('/v1/admin/invites').set(auth(inviter.token)).expect((r) => expect([401, 403]).toContain(r.status));
+      const report = (await ctx.http().get('/v1/admin/invites').set(auth(token)).expect(200)).body;
+      const row = report.inviters.find((x: { email: string }) => x.email === inviter.email);
+      expect(row).toMatchObject({ code: inviteCode, invited: 1, paying: 1, broughtCents: 10000, owedCents: 2500, paidOutCents: 0 });
+      expect(row.families[0]).toMatchObject({ email: invited.email, paidCents: 10000, reward: { amountCents: 2500, status: 'OWED' } });
+      await ctx.prisma.subscriptionPlan.update({ where: { code: 'LEARN' }, data: { inviteRewardCents: 0 } });
+    } finally {
+      process.env.ADMIN_TWO_STEP = two;
+    }
   });
 });

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/theme.dart';
@@ -89,6 +90,12 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
           ),
         ),
       ),
+      if (learn['inviteMessage'] != null)
+        OutlinedButton.icon(
+          onPressed: () => SharePlus.instance.share(ShareParams(text: '${learn['inviteMessage']}')),
+          icon: const Icon(Icons.share_rounded),
+          label: Text(tr('Send invitation')),
+        ),
       if ((learn['rewardCents'] ?? 0) > 0 || (learn['owedCents'] ?? 0) > 0 || (learn['paidCents'] ?? 0) > 0)
         _Payout(learn: learn, money: tr('Waiting to be paid to you: {owed} ETB. Already paid: {paid} ETB.', {'owed': _birr(learn['owedCents']), 'paid': _birr(learn['paidCents'])})),
       if (learn['canEnterCode'] == true) ...[

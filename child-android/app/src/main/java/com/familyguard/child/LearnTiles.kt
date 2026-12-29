@@ -38,7 +38,7 @@ object LearnTiles {
     /** The top card: who is learning, the class (with a way to change it) and today's numbers. */
     fun header(c: Context, grade: Int, streak: Int, rewardsLeft: Int, earn: String, changeClass: () -> Unit) = LinearLayout(c).apply {
         orientation = LinearLayout.VERTICAL
-        background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Color.parseColor("#2F6BFF"), Color.parseColor("#7B3FE4")))
+        background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Color.parseColor("#5146E5"), Color.parseColor("#9B45E4")))
             .apply { cornerRadius = Ui.dp(c, 24).toFloat() }
         setPadding(Ui.dp(c, 20), Ui.dp(c, 20), Ui.dp(c, 20), Ui.dp(c, 20))
         val soft = Color.parseColor("#E6FFFFFF")

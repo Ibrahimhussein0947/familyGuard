@@ -1,5 +1,7 @@
 import { ArenaController } from './arena.controller';
 import { ArenaService } from './arena.service';
+import { VaultController } from './vault.controller';
+import { VaultService } from './vault.service';
 import { PictureController } from './picture.controller';
 import { Module } from '@nestjs/common';
 import { AI_CLIENT } from '../ai/claude.client';
@@ -28,7 +30,7 @@ import { ScriptController } from './script.controller';
 import { ScriptService } from './script.service';
 
 @Module({
-  controllers: [ArenaController, PictureController, LearnController, LibraryController, SkillMapController, ToolsController, ScriptController, DatasetController],
-  providers: [ArenaService, LearnService, AcademicService, StudyService, ToolsService, ScriptService, DatasetService, QualityService, ShelfService, WishService, TargetService, CardsService, MeaningSearch, { provide: TRANSCRIBER, useFactory: () => transcriberFromEnv() }, { provide: LINK_FETCHER, useValue: fetchLink }, { provide: EMBEDDER, useFactory: () => OllamaEmbedder.fromEnv() }, { provide: AI_CLIENT, useFactory: () => aiFromEnv() }, { provide: PDF_READER, useValue: readPdf }],
+  controllers: [VaultController, ArenaController, PictureController, LearnController, LibraryController, SkillMapController, ToolsController, ScriptController, DatasetController],
+  providers: [VaultService, ArenaService, LearnService, AcademicService, StudyService, ToolsService, ScriptService, DatasetService, QualityService, ShelfService, WishService, TargetService, CardsService, MeaningSearch, { provide: TRANSCRIBER, useFactory: () => transcriberFromEnv() }, { provide: LINK_FETCHER, useValue: fetchLink }, { provide: EMBEDDER, useFactory: () => OllamaEmbedder.fromEnv() }, { provide: AI_CLIENT, useFactory: () => aiFromEnv() }, { provide: PDF_READER, useValue: readPdf }],
 })
 export class LearnModule {}

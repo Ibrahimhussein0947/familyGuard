@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- The colours match Ui.kt. Text boxes and dialogs get their rounded shape here, so every screen has it. -->
+    <style name="AppTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:colorPrimary">#5146E5</item>
+        <item name="android:colorAccent">#5146E5</item>
+        <item name="android:colorBackground">#F4F3FE</item>
+        <item name="android:statusBarColor">#F4F3FE</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:editTextBackground">@drawable/input</item>
+        <item name="android:dialogCornerRadius" tools:targetApi="28">24dp</item>
+    </style>
+</resources>

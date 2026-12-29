@@ -42,12 +42,11 @@ class MainActivity : Activity() {
     companion object { const val EXTRA_ASK_SUPPORT = "askSupport"; const val EXTRA_QUIZ = "quiz" }
 
     private lateinit var log: TextView
+    private var welcome = false
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
-        if (!Store.isPaired(this)) {
-            startActivity(Intent(this, PairActivity::class.java)); finish(); return
-        }
+        if (!Store.isPaired(this)) { showWelcome(); return }
         requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 1)
         val col = Ui.column(this)
 
@@ -119,6 +118,47 @@ class MainActivity : Activity() {
         setContentView(ScrollView(this).apply { addView(col); Ui.applyInsets(this) })
     }
 
+    /**
+     * Before a parent connects this phone: the child sees what is inside. Nothing is collected or sent. Brain Garden's
+     * own games and the contact list work from the phone alone; the other buttons lead to the consent and pairing screen.
+     */
+    private fun showWelcome() {
+        welcome = true
+        val col = Ui.column(this)
+        val hero = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = Ui.gradient(context, Color.parseColor("#2A1E78"), Color.parseColor("#7A45E8"), 28)
+            elevation = Ui.dp(context, 6).toFloat()
+            setPadding(Ui.dp(context, 24), Ui.dp(context, 26), Ui.dp(context, 24), Ui.dp(context, 26))
+        }
+        hero.addView(Ui.body(this, "FamilyGuard", Color.parseColor("#D9CCFF")))
+        hero.addView(Ui.title(this, "Welcome 👋").apply { setTextColor(Color.WHITE); textSize = 26f })
+        hero.addView(Ui.body(this, "Play in Brain Garden now. Connect to your parent to open everything else.", Color.WHITE))
+        col.addView(hero, spaced(0))
+        col.addView(Ui.button(this, "Connect to my parent") { connect() }, spaced(14))
+        val locked = { name: String ->
+            AlertDialog.Builder(this).setTitle("$name opens after you connect")
+                .setMessage("Ask your parent for the 6-digit code or QR code from the FamilyGuard parent app.")
+                .setPositiveButton("Connect") { _, _ -> connect() }
+                .setNegativeButton("Not now", null).show()
+            Unit
+        }
+        fun lockedTile(icon: String, name: String, colour: String) = tile(icon, name, colour) { locked(name) }
+        col.addView(row(lockedTile("📚", "Learn", "#4338CA"), tile("🌼", "Brain Garden", "#047857") { startActivity(Intent(this, GamesActivity::class.java)) }), spaced(14))
+        col.addView(row(lockedTile("📝", "Exit Exam", "#8B21A8"), lockedTile("💬", "Family Chat", "#C2560C")), spaced(10))
+        col.addView(row(tile("📇", "My contacts", "#0369A1") { startActivity(Intent(this, ContactsActivity::class.java)) }, lockedTile("⏳", "Ask for more time", "#BE185D")), spaced(10))
+        // never let a child think an alert went out when there is nobody to receive it yet
+        col.addView(Ui.button(this, "SOS: I need help", Ui.Kind.DANGER) {
+            AlertDialog.Builder(this).setTitle("SOS is not connected yet")
+                .setMessage("No alert can be sent until this phone is connected to your parent. If you are in danger, call someone you trust or the emergency number now.")
+                .setPositiveButton("Connect") { _, _ -> connect() }
+                .setNegativeButton("Close", null).show()
+        })
+        setContentView(ScrollView(this).apply { addView(col); Ui.applyInsets(this) })
+    }
+
+    private fun connect() = startActivity(Intent(this, PairActivity::class.java))
+
     private fun spaced(top: Int) = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = Ui.dp(this@MainActivity, top) }
 
     private fun tile(icon: String, name: String, colour: String, onClick: () -> Unit) = LinearLayout(this).apply {
@@ -170,7 +210,8 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        if (!Store.isPaired(this)) { startActivity(Intent(this, PairActivity::class.java)); finish(); return }
+        // unpaired since this screen was built: rebuild it as the welcome screen
+        if (!Store.isPaired(this)) { if (!welcome) recreate(); return }
         if (!GuardService.running) GuardService.startSafely(this)
         SyncWorker.schedule(this)
         refresh()
@@ -180,6 +221,13 @@ class MainActivity : Activity() {
     }
 
     private fun openLearn(screen: Class<*> = LearnActivity::class.java) {
+        // before the rules are allowed the server sends everything switched off, which is not the parent's doing
+        if (Store.policy(this)?.optBoolean("controlsAllowed", true) == false) {
+            AlertDialog.Builder(this).setTitle("One step first")
+                .setMessage("Learn opens once you allow your parent's limits and rules, at the top of this screen.")
+                .setPositiveButton("OK", null).show()
+            return
+        }
         if (Store.policy(this)?.optBoolean("learnEnabled", true) == true) { startActivity(Intent(this, screen)); return }
         AlertDialog.Builder(this).setTitle("Learn is turned off")
             .setMessage("Your parent turned the Learn button off. They can turn it on again in the parent app under Family extras.")
@@ -597,7 +645,7 @@ class MainActivity : Activity() {
             }
             runOnUiThread {
                 Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
-                if (!Store.isPaired(this)) { startActivity(Intent(this, PairActivity::class.java)); finish() }
+                if (!Store.isPaired(this)) recreate()
             }
         }
     }
@@ -637,7 +685,7 @@ class MainActivity : Activity() {
             val r = Sync.runOnce(this)
             runOnUiThread {
                 Toast.makeText(this, if (r == "ok") "Synced" else r, Toast.LENGTH_LONG).show()
-                if (Store.isPaired(this)) refresh() else { startActivity(Intent(this, PairActivity::class.java)); finish() }
+                if (Store.isPaired(this)) refresh() else recreate()
             }
         }
     }

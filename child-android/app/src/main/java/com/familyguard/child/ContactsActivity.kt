@@ -74,6 +74,11 @@ class ContactsActivity : Activity() {
         render()
         thread {
             val found = read()
+            // not connected to a parent yet: the list is only shown, and there is no server to ask
+            if (!Store.isPaired(this)) {
+                runOnUiThread { people = found; render() }
+                return@thread
+            }
             val state = runCatching { Api.obj(this, "GET", "/device/contacts") }.getOrNull()
             // The parent sees the list as it is now, so it is sent again each time this screen is opened.
             if (state?.optBoolean("shared") == true && allowed()) runCatching { send(true, found) }
@@ -103,6 +108,7 @@ class ContactsActivity : Activity() {
             top.addView(Ui.body(this, "FamilyGuard needs your OK to show your saved contacts.", Ui.NAVY))
             top.addView(Ui.button(this, "Allow contacts") { requestPermissions(arrayOf(Manifest.permission.READ_CONTACTS), 1) })
         }
+        if (!Store.isPaired(this)) top.addView(Ui.body(this, "Your contacts stay on this phone. To block a number, connect to your parent first.", Ui.NAVY))
         if (loaded) top.addView(Ui.card(this).apply {
             addView(Ui.body(context, if (shared) "Your parent can see the names and numbers in your contacts, and can block them. Messages and what you say in calls are never shared."
                 else "Your contacts stay on this phone. You can share the names and numbers with your parent so they can help you block people.", Ui.NAVY))

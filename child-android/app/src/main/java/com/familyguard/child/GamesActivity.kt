@@ -33,6 +33,8 @@ class GamesActivity : Activity() {
     private val main = Handler(Looper.getMainLooper())
     private val prefs by lazy { getSharedPreferences("brain_garden", Context.MODE_PRIVATE) }
     private var tickedAt = 0L
+    /** Before a parent connects this phone only the games kept on it are offered: the others live on the family's server. */
+    private val connected by lazy { Store.isPaired(this) }
     private val vaultLock = Any()
     private var resting = false
     /** Changes with every new screen, so a delayed step from an old one does nothing. */
@@ -80,10 +82,12 @@ class GamesActivity : Activity() {
         super.onCreate(savedInstanceState)
         col = Ui.column(this)
         setContentView(ScrollView(this).apply { addView(col); Ui.applyInsets(this) })
-        bank = runCatching { parseBank(JSONObject(bankFile.readText())) }.getOrDefault(emptyList())
+        if (connected) bank = runCatching { parseBank(JSONObject(bankFile.readText())) }.getOrDefault(emptyList())
         home()
-        fetchBank()
-        invited()
+        if (connected) {
+            fetchBank()
+            invited()
+        }
     }
 
     /** Opened from an invitation link: the child is asked first, and the parent's rules still come before the game. */
@@ -208,18 +212,22 @@ class GamesActivity : Activity() {
         page("Brain Garden 🌼")
         val left = ((dailyMs() - playedToday()) / 60_000).coerceAtLeast(1)
         col.addView(Ui.body(this, "Play, earn stars and grow your garden. $left minutes left today.", Ui.MUTED))
-        col.addView(summitTile(), spaced(14))
-        col.addView(vaultTile(), spaced(12))
-        col.addView(Ui.button(this, "🤝 Play with friends") { friendArena() })
+        if (connected) {
+            col.addView(summitTile(), spaced(14))
+            col.addView(vaultTile(), spaced(12))
+            col.addView(Ui.button(this, "🤝 Play with friends") { friendArena() })
+        } else col.addView(Ui.body(this, "Connect to your parent to race friends, open MindVault and play games from your class library.", Ui.MUTED))
         showGarden()
         for (g in games) col.addView(tile(g))
         col.addView(Ui.heading(this, "Challenge for preparatory students"))
         col.addView(Ui.body(this, "${ChallengeRules.LEVELS} levels each. Pass a level with no more than ${ChallengeRules.ALLOWED_MISTAKES} mistakes to open the next.", Ui.MUTED))
         for (g in challenges) col.addView(tile(g))
-        col.addView(Ui.heading(this, "From your class library"))
-        val library = books
-        for (g in library) col.addView(tile(g))
-        if (library.isEmpty()) col.addView(Ui.body(this, bankNote ?: "Games appear here when your teachers approve enough questions for your grade.", Ui.MUTED))
+        if (connected) {
+            col.addView(Ui.heading(this, "From your class library"))
+            val library = books
+            for (g in library) col.addView(tile(g))
+            if (library.isEmpty()) col.addView(Ui.body(this, bankNote ?: "Games appear here when your teachers approve enough questions for your grade.", Ui.MUTED))
+        }
         atHome = true
         showBadges()
         col.addView(Ui.button(this, "Close", Ui.Kind.QUIET) { finish() })

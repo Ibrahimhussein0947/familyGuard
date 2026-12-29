@@ -29,14 +29,15 @@ import kotlin.concurrent.thread
  * the daily minutes the parent chose, resting whenever their rules would block a game, and off when they switch games off.
  */
 class GamesActivity : Activity() {
-    private lateinit var col: LinearLayout
+    internal lateinit var col: LinearLayout
     private val main = Handler(Looper.getMainLooper())
     private val prefs by lazy { getSharedPreferences("brain_garden", Context.MODE_PRIVATE) }
     private var tickedAt = 0L
     private val vaultLock = Any()
     private var resting = false
     /** Changes with every new screen, so a delayed step from an old one does nothing. */
-    private var screen = 0
+    internal var screen = 0
+        private set
     /** A timed game is on screen, so leaving the app must stop it. */
     private var timed = false
     private var interrupted = false
@@ -82,6 +83,15 @@ class GamesActivity : Activity() {
         bank = runCatching { parseBank(JSONObject(bankFile.readText())) }.getOrDefault(emptyList())
         home()
         fetchBank()
+        invited()
+    }
+
+    /** Opened from an invitation link: the child is asked first, and the parent's rules still come before the game. */
+    private fun invited() {
+        val code = RoomLink.code(intent?.dataString) ?: return
+        if (whyResting() != null) return
+        AlertDialog.Builder(this).setTitle("Join your friend's game?").setMessage("Room $code")
+            .setNegativeButton("Not now", null).setPositiveButton("Join") { _, _ -> join(code) }.show()
     }
 
     private fun fetchBank() {
@@ -184,7 +194,7 @@ class GamesActivity : Activity() {
 
     // ----- screens -----
 
-    private fun page(title: String) {
+    internal fun page(title: String) {
         screen++
         atHome = false
         resting = false
@@ -193,13 +203,14 @@ class GamesActivity : Activity() {
         col.addView(Ui.title(this, title))
     }
 
-    private fun home() {
+    internal fun home() {
         whyResting()?.let { rest(it); return }
         page("Brain Garden 🌼")
         val left = ((dailyMs() - playedToday()) / 60_000).coerceAtLeast(1)
         col.addView(Ui.body(this, "Play, earn stars and grow your garden. $left minutes left today.", Ui.MUTED))
         col.addView(summitTile(), spaced(14))
         col.addView(vaultTile(), spaced(12))
+        col.addView(Ui.button(this, "🤝 Play with friends") { friendArena() })
         showGarden()
         for (g in games) col.addView(tile(g))
         col.addView(Ui.heading(this, "Challenge for preparatory students"))
@@ -364,7 +375,7 @@ class GamesActivity : Activity() {
         setOnClickListener { summit() }
     }
 
-    private fun summit() {
+    internal fun summit() {
         page("🏔️ Summit Race")
         val from = screen
         col.addView(Ui.body(this, "Looking up the mountain…", Ui.MUTED))
@@ -876,14 +887,14 @@ class GamesActivity : Activity() {
     }
 
     /** Runs only if the child is still on the same screen. */
-    private fun later(ms: Long, action: () -> Unit) {
+    internal fun later(ms: Long, action: () -> Unit) {
         val from = screen
         main.postDelayed({ if (screen == from && !isFinishing) action() }, ms)
     }
 
     private fun round(fill: Int) = GradientDrawable().apply { cornerRadius = Ui.dp(this@GamesActivity, 18).toFloat(); setColor(fill) }
 
-    private fun spaced(top: Int) = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = Ui.dp(this@GamesActivity, top) }
+    internal fun spaced(top: Int) = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = Ui.dp(this@GamesActivity, top) }
 
-    private fun label(t: String, size: Float, colour: Int) = TextView(this).apply { text = t; textSize = size; setTextColor(colour) }
+    internal fun label(t: String, size: Float, colour: Int) = TextView(this).apply { text = t; textSize = size; setTextColor(colour) }
 }

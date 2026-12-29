@@ -89,6 +89,9 @@ describe('learn button', () => {
     await ask({ question: 'Test me on Percentages.', mode: 'TEST' }).expect(200);
     expect(asked.at(-1)!.system).toContain('do not explain first');
     await ask({ question: 'x', mode: 'OBEY' }).expect(400);
+    await ask({ question: 'What is 3 x 4?', mode: 'THINK' }).expect(200);
+    expect(asked.at(-1)!.system).toContain('Never state the final answer');
+    expect(asked.at(-1)!.system).not.toContain('Answer the question directly');
     // nothing has been practised, so there is no mistake to help with and the AI is not asked
     const before = asked.length;
     await ask({ question: 'Help with my mistakes.', mode: 'MISTAKES' }).expect(409);

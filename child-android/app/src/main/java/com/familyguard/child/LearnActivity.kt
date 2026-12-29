@@ -251,7 +251,9 @@ class LearnActivity : LearnScreen() {
             val body = JSONObject().put("subject", subject).put("question", question).put("language", language).put("level", at)
             if (style != null) body.put("style", style)
             mode?.let { body.put("mode", it) }
-            body.put("history", JSONArray(history.takeLast(4).map { JSONObject().put("question", it.first).put("answer", it.second) }))
+            // "Help me think" runs over many short replies, so the child's own question (the first turn) is always sent with the latest three
+            val turns = if (mode == "THINK" && history.size > 4) listOf(history.first()) + history.takeLast(3) else history.takeLast(4)
+            body.put("history", JSONArray(turns.map { JSONObject().put("question", it.first).put("answer", it.second) }))
             call("POST", "/device/learn/ask", body, { status.text = "" }) {
                 val answer = it.getString("answer")
                 val sources = it.optJSONArray("sources")
@@ -279,6 +281,11 @@ class LearnActivity : LearnScreen() {
             send(question)
         }
         fun chosen() = topic?.selectedItem as String? ?: name
+        col.addView(Ui.button(this, "Help me think", Ui.Kind.QUIET) {
+            val question = input.text.toString().trim()
+            if (question.isEmpty()) Toast.makeText(this, "First write your question in the box below.", Toast.LENGTH_LONG).show()
+            else start("THINK", question)
+        })
         col.addView(Ui.button(this, "Teach me from the start", Ui.Kind.QUIET) { start("TEACH", "Teach me ${chosen()} from the start.") })
         col.addView(Ui.button(this, "Test me", Ui.Kind.QUIET) { start("TEST", "Test me on ${chosen()}.") })
         col.addView(Ui.button(this, "Compare these", Ui.Kind.QUIET) {

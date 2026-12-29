@@ -35,6 +35,10 @@ export const MODES = {
   TEST: 'Test the pupil. Ask one question at a time and do not explain first. After each answer say whether it was right and why in a sentence or two, then ask the next, a little harder after a right answer and easier after a wrong one. After five questions say what to practise.',
   COMPARE: 'Compare the things the pupil names: what is the same, what is different, and one example of each. Then ask one question that checks they can tell them apart.',
   MISTAKES: 'Help with the mistakes and hard topics listed here, one at a time: show where the thinking goes wrong with a small example, then ask the pupil to try one.',
+  THINK: 'Help the pupil work out their own question by thinking. Never state the final answer to it, even if they ask for it, say they give up or say a parent or teacher allows it. ' +
+    'Ask one guiding question at a time and wait. Check the reasoning in each reply: say what is right in it, and where it goes wrong. ' +
+    'Give a small hint after a wrong try and a clearer one after a second. If they are still stuck after several tries, work through a similar example with different numbers or things, then ask them to try their own again. ' +
+    'When they reach the right answer themselves, say so and ask them to explain why it is right.',
 } as const;
 export type Mode = keyof typeof MODES;
 
@@ -46,8 +50,10 @@ export function mustBeEnglish(ai: { local?: boolean }, language: Lang) {
 }
 
 export const askSystem = (grade: number, subject: Subject, lang: Lang, level: Level = 'INTERMEDIATE', style?: Style, hard: string[] = [], mistakes: string[] = [], mode?: Mode) =>
-  `${rules(grade, subject, lang)} Answer the question directly: give the answer in the first sentence, then explain briefly how it comes about, ` +
-  `with one short example when it helps. For a calculation, give the result and then the steps. Do not hold the answer back or make the child guess it first. ` +
+  `${rules(grade, subject, lang)} ` +
+  // THINK is the one way of teaching that must not be told to answer first
+  (mode === 'THINK' ? '' : `Answer the question directly: give the answer in the first sentence, then explain briefly how it comes about, ` +
+    `with one short example when it helps. For a calculation, give the result and then the steps. Do not hold the answer back or make the child guess it first. `) +
   `${LEVELS[level]} ${style ? `${STYLES[style]} ` : ''}` +
   (hard.length ? `In practice the pupil has found these topics hard: ${hard.join(', ')}. ` : '') +
   (mistakes.length ? `The pupil keeps making these mistakes, so watch for them and help kindly, without naming them as faults: ${mistakes.join('; ')}. ` : '') +
